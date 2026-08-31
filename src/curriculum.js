@@ -65,7 +65,7 @@ const GRADES_9_10 = {
       { name: "Reading Comprehension", freq: 95 },
       { name: "Vocabulary & Word Formation", freq: 88 },
       { name: "Grammar (Tenses, Parts of Speech)", freq: 92 },
-      { name: "Translation (Urdu → English)", freq: 90 },
+      { name: "Translation (Urdu to English)", freq: 90 },
       { name: "Essay / Paragraph Writing", freq: 87 },
       { name: "Letter / Application Writing", freq: 85 },
       { name: "Comprehension & Close Test", freq: 91 },
@@ -74,22 +74,22 @@ const GRADES_9_10 = {
   },
   "Urdu": {
     chapters: [
-      { name: "Prose — اقتباسی نثر (Passage-based Questions)", freq: 93 },
-      { name: "Poetry — نظمیں و غزلیں", freq: 90 },
-      { name: "Comprehension — مفہوم", freq: 88 },
-      { name: "Letter / Application Writing — خطنوشہ", freq: 85 },
-      { name: "Essay Writing — تقریر / مضمون", freq: 91 },
-      { name: "Translation — انگریزی سے اردو", freq: 87 },
-      { name: "Grammar — اعراب", freq: 86 },
-      { name: "Vocabulary — لغت", freq: 78 },
+      { name: "Prose (Passage-based Questions)", freq: 93 },
+      { name: "Poetry (Nazmein aur Ghazlein)", freq: 90 },
+      { name: "Comprehension (Mafaheem)", freq: 88 },
+      { name: "Letter / Application Writing", freq: 85 },
+      { name: "Essay Writing", freq: 91 },
+      { name: "Translation (English to Urdu)", freq: 87 },
+      { name: "Grammar (I'rab)", freq: 86 },
+      { name: "Vocabulary (Lughat)", freq: 78 },
     ],
   },
   "Islamiyat": {
     chapters: [
-      { name: "Quran — سورتیں (Selected Ayat)", freq: 92 },
-      { name: "Hadith — Selected Ahadith", freq: 88 },
+      { name: "Quran (Selected Ayat)", freq: 92 },
+      { name: "Hadith (Selected Ahadith)", freq: 88 },
       { name: "Iman-e-Mufassal & Mujmal", freq: 85 },
-      { name: "Seerat-un-Nabi ﷺ", freq: 90 },
+      { name: "Seerat-un-Nabi", freq: 90 },
       { name: "Umoomat-e-Islamia", freq: 84 },
       { name: "Akhlaq-o-Adab", freq: 82 },
       { name: "Islamic History", freq: 78 },
@@ -99,7 +99,7 @@ const GRADES_9_10 = {
     chapters: [
       { name: "Ideology of Pakistan", freq: 90 },
       { name: "Geography of Pakistan", freq: 88 },
-      { name: "History of Pakistan (1947–Present)", freq: 92 },
+      { name: "History of Pakistan (1947 - Present)", freq: 92 },
       { name: "Economy of Pakistan", freq: 85 },
       { name: "Society & Culture of Pakistan", freq: 80 },
       { name: "Foreign Policy of Pakistan", freq: 86 },
@@ -117,7 +117,7 @@ const GRADES_9_10 = {
   },
 };
 
-// Grades 9–10 all students take the same subjects (Science Group)
+// Grades 9-10 all students take the same subjects (Science Group)
 const getGrade9Subjects = () => [
   "Mathematics", "Physics", "Chemistry", "Biology",
   "English", "Urdu", "Islamiyat", "Computer Science",
@@ -128,31 +128,44 @@ const getGrade10Subjects = () => [
 ];
 
 // ── Grades 11 & 12: Stream-based subjects ──────────────────────────────────────
+// Corrected structure from reference:
+// CS stream: Physics OR Statistics (student picks)
+// Commerce: Different subjects in 1st vs 2nd year
 
 const STREAMS_11_12 = {
   "Pre-Engineering": {
-    subjects: ["Mathematics", "Physics", "Chemistry", "English", "Urdu"],
+    electives: ["Mathematics", "Physics", "Chemistry"],
+    compulsory: ["English", "Urdu"],
     compulsory11: "Islamiyat",
     compulsory12: "Pakistan Studies",
   },
   "Pre-Medical": {
-    subjects: ["Biology", "Physics", "Chemistry", "English", "Urdu"],
+    electives: ["Biology", "Physics", "Chemistry"],
+    compulsory: ["English", "Urdu"],
     compulsory11: "Islamiyat",
     compulsory12: "Pakistan Studies",
   },
   "Computer Science": {
-    subjects: ["Computer Science", "Mathematics", "Physics", "English", "Urdu"],
+    // Student picks either Physics or Statistics as 3rd elective
+    electives: ["Computer Science", "Mathematics"],
+    electivesChoice: ["Physics", "Statistics"], // pick one
+    compulsory: ["English", "Urdu"],
     compulsory11: "Islamiyat",
     compulsory12: "Pakistan Studies",
   },
   "Commerce": {
-    subjects: ["Accounting", "Economics", "Business Mathematics", "English", "Urdu"],
+    // 1st year: Accounting, Economics, Business Mathematics
+    // 2nd year: Accounting, Commercial Geography, Banking & Business Statistics
+    electives: ["Accounting", "Economics"],
+    electives11: ["Business Mathematics"],
+    electives12: ["Commercial Geography", "Banking & Business Statistics"],
+    compulsory: ["English", "Urdu"],
     compulsory11: "Islamiyat",
     compulsory12: "Pakistan Studies",
   },
 };
 
-// Higher-level subjects for grades 11–12
+// Higher-level subjects for grades 11-12
 const GRADES_11_12 = {
   "Mathematics": {
     chapters: [
@@ -161,7 +174,7 @@ const GRADES_11_12 = {
       { name: "Vectors", freq: 88 },
       { name: "Sequences & Series", freq: 90 },
       { name: "Analytic Geometry", freq: 86 },
-      { name: "Calculus — Limits & Continuity", freq: 93 },
+      { name: "Calculus - Limits & Continuity", freq: 93 },
       { name: "Differentiation", freq: 95 },
       { name: "Integration", freq: 91 },
     ],
@@ -188,7 +201,7 @@ const GRADES_11_12 = {
       { name: "Thermochemistry", freq: 89 },
       { name: "Chemical Equilibrium", freq: 92 },
       { name: "Acids, Bases & pH", freq: 90 },
-      { name: "Organic Chemistry — Hydrocarbons", freq: 88 },
+      { name: "Organic Chemistry - Hydrocarbons", freq: 88 },
       { name: "Reaction Kinetics", freq: 86 },
     ],
   },
@@ -214,6 +227,18 @@ const GRADES_11_12 = {
       { name: "Pointers", freq: 88 },
       { name: "Object-Oriented Programming", freq: 92 },
       { name: "Data Structures", freq: 85 },
+    ],
+  },
+  "Statistics": {
+    chapters: [
+      { name: "Descriptive Statistics", freq: 90 },
+      { name: "Measures of Central Tendency", freq: 92 },
+      { name: "Measures of Dispersion", freq: 88 },
+      { name: "Correlation & Regression", freq: 91 },
+      { name: "Probability", freq: 93 },
+      { name: "Random Variables", freq: 86 },
+      { name: "Binomial & Normal Distribution", freq: 89 },
+      { name: "Sampling & Estimation", freq: 84 },
     ],
   },
   "Accounting": {
@@ -247,6 +272,26 @@ const GRADES_11_12 = {
       { name: "Financial Mathematics", freq: 82 },
     ],
   },
+  "Commercial Geography": {
+    chapters: [
+      { name: "Introduction to Commercial Geography", freq: 85 },
+      { name: "Resources & Production", freq: 88 },
+      { name: "Trade Routes & Transportation", freq: 86 },
+      { name: "Industries of Pakistan", freq: 90 },
+      { name: "World Trade & Commerce", freq: 84 },
+      { name: "Economic Regions of Pakistan", freq: 82 },
+    ],
+  },
+  "Banking & Business Statistics": {
+    chapters: [
+      { name: "Introduction to Banking", freq: 87 },
+      { name: "Types of Banks & Functions", freq: 90 },
+      { name: "Credit Creation", freq: 88 },
+      { name: "Business Statistics - Mean, Median, Mode", freq: 91 },
+      { name: "Index Numbers", freq: 86 },
+      { name: "Time Series Analysis", freq: 84 },
+    ],
+  },
 };
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -255,13 +300,22 @@ export function getSubjectsForUser(grade, stream) {
   const g = parseInt(grade);
   if (g === 9) return getGrade9Subjects();
   if (g === 10) return getGrade10Subjects();
+
   // grades 11 & 12
   const cfg = STREAMS_11_12[stream];
   if (!cfg) return [];
-  const base = [...cfg.subjects];
-  if (g === 11) base.push(cfg.compulsory11);
-  if (g === 12) base.push(cfg.compulsory12);
-  return base;
+
+  const subjects = [...cfg.electives, ...cfg.compulsory];
+
+  // Add grade-specific electives
+  if (g === 11 && cfg.electives11) subjects.push(...cfg.electives11);
+  if (g === 12 && cfg.electives12) subjects.push(...cfg.electives12);
+
+  // Add year-specific compulsory
+  if (g === 11 && cfg.compulsory11) subjects.push(cfg.compulsory11);
+  if (g === 12 && cfg.compulsory12) subjects.push(cfg.compulsory12);
+
+  return subjects;
 }
 
 export function getChaptersForSubject(subject, grade) {
@@ -276,4 +330,9 @@ export function getAllSubjects() {
     ...Object.keys(GRADES_11_12),
   ]);
   return [...all];
+}
+
+// For CS stream - let student pick between Physics and Statistics
+export function getStreamChoices(stream) {
+  return STREAMS_11_12[stream]?.electivesChoice || [];
 }
