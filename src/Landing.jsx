@@ -1,0 +1,139 @@
+// src/Landing.jsx
+import { T, G, btnPrimary, btnSecondary } from "./theme";
+
+function Logo() {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ width: 30, height: 30, borderRadius: 8, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 700, fontSize: 14 }}>W</div>
+      <div style={{ fontWeight: 700, fontSize: 16, color: T.text }}>WARAQ</div>
+    </div>
+  );
+}
+
+export default function Landing({ onGetStarted, onSignIn }) {
+  return (
+    <div style={{ background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif", minHeight: "100vh" }}>
+      {/* NAV */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 32px", borderBottom: `1px solid ${T.border}`, background: T.card }}>
+        <Logo />
+        <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+          <div style={{ display: "flex", gap: 24, fontSize: 13, color: T.sub, fontWeight: 500 }}>
+            <span>Features</span>
+            <span>About</span>
+            <span>FAQ</span>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={onSignIn} style={btnSecondary}>Sign in</button>
+            <button onClick={onGetStarted} style={btnPrimary}>Get started</button>
+          </div>
+        </div>
+      </div>
+
+      {/* HERO */}
+      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "64px 32px 32px", textAlign: "center" }}>
+        <div style={{ display: "inline-block", background: "#EEF0FF", color: T.primary, fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 20, marginBottom: 18 }}>MADE FOR PAKISTAN 🇵🇰</div>
+        <div style={{ fontSize: 42, fontWeight: 800, color: T.text, lineHeight: 1.2, letterSpacing: "-0.5px" }}>
+          Pakistan's board exam prep, done right.
+        </div>
+        <div style={{ fontSize: 16, color: T.sub, maxWidth: 560, margin: "16px auto 0", lineHeight: 1.6 }}>
+          Chapters ranked by exam frequency, an AI tutor that actually explains things, and a live leaderboard against students across Sindh — all in one place.
+        </div>
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 24 }}>
+          <button onClick={onGetStarted} style={{ ...btnPrimary, padding: "13px 24px", fontSize: 14 }}>Get started free →</button>
+          <button style={{ ...btnSecondary, padding: "13px 24px", fontSize: 14 }}>See how it works</button>
+        </div>
+        <div style={{ display: "flex", gap: 20, justifyContent: "center", marginTop: 20, fontSize: 12, color: T.sub }}>
+          <span>✓ Free, no card needed</span>
+          <span>✓ BSEK & BIEK</span>
+          <span>✓ Grades 9–12</span>
+        </div>
+      </div>
+
+      {/* PREVIEW MOCK CARDS */}
+      <div style={{ maxWidth: 900, margin: "20px auto 60px", display: "flex", justifyContent: "center" }}>
+        <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 18, width: 300, transform: "rotate(-3deg)", marginRight: -24, zIndex: 1, boxShadow: "0 8px 24px rgba(21,24,33,0.06)" }}>
+          <div style={{ fontSize: 11, color: T.sub, marginBottom: 6 }}>Leaderboard</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>#6 · 2,840 pts</div>
+          <div style={{ height: 5, background: T.bg, borderRadius: 3, marginTop: 10 }}><div style={{ height: 5, width: "70%", background: T.primary, borderRadius: 3 }} /></div>
+        </div>
+        <div style={{ background: T.sidebar, borderRadius: 14, padding: 18, width: 300, zIndex: 2, color: "#fff", boxShadow: "0 12px 32px rgba(21,24,33,0.2)" }}>
+          <div style={{ fontSize: 11, opacity: 0.65, marginBottom: 6 }}>AI Tutor</div>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>"Explain Newton's Second Law"</div>
+          <div style={{ fontSize: 12, opacity: 0.75, marginTop: 8, lineHeight: 1.5 }}>Force equals mass times acceleration (F=ma)...</div>
+        </div>
+        <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 18, width: 300, transform: "rotate(3deg)", marginLeft: -24, zIndex: 1, boxShadow: "0 8px 24px rgba(21,24,33,0.06)" }}>
+          <div style={{ fontSize: 11, color: T.sub, marginBottom: 6 }}>MCQ Practice</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Physics — Kinematics</div>
+          <div style={{ fontSize: 11, color: T.success, fontWeight: 700, marginTop: 8 }}>8/10 correct</div>
+        </div>
+      </div>
+
+      {/* HOW IT WORKS */}
+      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "20px 32px 60px" }}>
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <div style={{ display: "inline-block", background: "#E6F5F1", color: T.accent, fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 20, marginBottom: 12 }}>HOW IT WORKS</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: T.text }}>Everything you need, nothing you don't</div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
+          {[
+            ["📚", "Subjects", "Chapters ranked by how often they show up in real exams."],
+            ["🤖", "AI Tutor", "Ask anything, get a clear explanation in seconds."],
+            ["📄", "Past Papers", "Official BSEK & BIEK papers, organized by year."],
+            ["🏆", "Leaderboard", "See your rank against your grade, board, and school."],
+          ].map(([icon, title, desc]) => (
+            <div key={title} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, padding: 20 }}>
+              <div style={{ width: 38, height: 38, borderRadius: 9, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, marginBottom: 12 }}>{icon}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginBottom: 6 }}>{title}</div>
+              <div style={{ fontSize: 12, color: T.sub, lineHeight: 1.5 }}>{desc}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ABOUT US */}
+      <div style={{ background: T.sidebar, padding: "56px 32px" }}>
+        <div style={{ maxWidth: 700, margin: "0 auto", textAlign: "center" }}>
+          <div style={{ display: "inline-block", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 20, marginBottom: 16 }}>ABOUT US</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#fff", marginBottom: 14 }}>Built by a student, for students</div>
+          <div style={{ fontSize: 14, color: "#9AA3B5", lineHeight: 1.7 }}>
+            WARAQ started as one student's frustration with scattered, outdated exam prep material for the Sindh Board.
+            No app told you what actually mattered — what chapters show up year after year, what's worth your limited time before exams.
+            So we built one. Free, made in Pakistan, for students preparing for BSEK and BIEK boards every year.
+          </div>
+        </div>
+      </div>
+
+      {/* FOOTER */}
+      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "48px 32px", display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 1fr", gap: 24 }}>
+        <div>
+          <Logo />
+          <div style={{ fontSize: 12, color: T.sub, marginTop: 10, lineHeight: 1.6 }}>Pakistan's board exam prep app — AI tutor, past papers, and live rankings, all free.</div>
+        </div>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>PRODUCT</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: T.sub }}>
+            <span>How it works</span>
+            <span>Subjects</span>
+            <span>Leaderboard</span>
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>SUPPORT</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: T.sub }}>
+            <span>support@waraq.app</span>
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>LEGAL</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: T.sub }}>
+            <span>Terms of Use</span>
+            <span>Privacy Policy</span>
+          </div>
+        </div>
+      </div>
+      <div style={{ borderTop: `1px solid ${T.border}`, padding: "16px 32px", fontSize: 12, color: T.muted, textAlign: "center" }}>
+        © 2026 WARAQ APEX · Made in Pakistan 🇵🇰
+      </div>
+    </div>
+  );
+}
