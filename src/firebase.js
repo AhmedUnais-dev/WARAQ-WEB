@@ -232,6 +232,18 @@ async function mutatePublicDoc(uid, apply, fallback = {}) {
   try {
     await apply(ref);
   } catch {
+    // Public doc is missing (legacy user). Seed it from the real /users profile
+    // so the leaderboard entry carries the correct name/board/grade, then apply
+    // the intended delta. This avoids a leaderboard entry stuck at generic
+    // "Student"/BSEK/9 or a missed points write.
+    if (!Object.keys(fallback).length) {
+      try {
+        const prof = await getUserProfile(uid);
+        if (prof) {
+          fallback = { name: prof.name, school: prof.school, board: prof.board, grade: prof.grade };
+        }
+      } catch { /* keep defaults */ }
+    }
     await setDoc(ref, buildPublicDoc(fallback));
     await apply(ref);
   }
@@ -284,8 +296,10 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   });
 
   // Mirror the stat deltas onto the public leaderboard doc so the /users doc
-  // (with its email/createdAt) is never part of leaderboard reads.
-  mutatePublicDoc(
+  // (with its email/createdAt) is never part of leaderboard reads. This write
+  // is AWAITED so leaderboard points update reliably — a swallowed failure here
+  // silently dropped points off the leaderboard even though /users counted them.
+  await mutatePublicDoc(
     uid,
     (ref) =>
       updateDoc(ref, {
@@ -293,7 +307,7 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
         quizzesCompleted: increment(1),
         correctAnswers: increment(score),
       })
-  ).catch(() => {});
+  );
 }
 
 /**
