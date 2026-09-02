@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Git / branch
+- **Always push to `main`** — it is the only branch and the GitHub/Vercel default. `master` was deleted (was a duplicate of `main`); do NOT reintroduce it.
+- Verify branch before committing/pushing: `git branch --show-current` should print `main`.
+
 ## Commands
 - `npm run dev` — Vite dev server (HMR)
 - `npm run build` — production build
