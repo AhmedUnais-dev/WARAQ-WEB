@@ -1,0 +1,78 @@
+// src/mcqPoolUrdu9.js — Grade 9 Urdu (BSEK Sindh Board 2026)
+// 50 questions across 6 topics: Prose, Poetry, Grammar, Letter Writing, Essay, Translation
+
+export const MCQ_POOL_URDU_9 = [
+  // ══════════════════════════════════════════════════════════════════════
+  // Topic 1: نثر — Prose (8 questions)
+  // ══════════════════════════════════════════════════════════════════════
+  { subject: "Urdu", grades: [9], question: "슥بق 'اخلاقِ نبویؐ' کے مصنف کون ہیں؟", options: ["سر سید احمد خان", "مولانا شبلی نعمانی", "الطاف حسین حالی", "ڈاکٹر غلام مصطفیٰ خان"], correct: 1, explanation: "یہ سبق مولانا شبلی نعمانی کی مشہور کتاب 'سیرۃ النبیؐ' سے لیا گیا ہے۔", difficulty: "Medium", chapter: "نثر" },
+  { subject: "Urdu", grades: [9], question: "سبق 'امید کی خوشی' کس مصنف کی تحریر ہے؟", options: ["سر سید احمد خان", "نذیر احمد", "مرزا غالب", "منشی پریم چند"], correct: 0, explanation: "یہ مضمون سر سید احمد خان کے رسالہ تہذیب الاخلاق کا حصہ ہے۔", difficulty: "Medium", chapter: "نثر" },
+  { subject: "Urdu", grades: [9], question: "صغری کس قسم کی لڑکی تھی؟", options: ["فضول خرچ", "سلیقہ شعار اور عقل مند", "کاہل", "لڑاکا"], correct: 1, explanation: "ڈپٹی نذیر احمد کے ناول میں صغرا سلیقہ شعار اور اکبری بے وقوف تھی۔", difficulty: "Easy", chapter: "نثر" },
+  { subject: "Urdu", grades: [9], question: "بوڑھی کاکی کے ساتھ اس کے بھتیجے کا سلوک کیسا تھا؟", options: ["انتہائی ہمدردانہ", "غفلت اور بے حسی پر مبنی", "دشمن جیسا", "احترام والا"], correct: 1, explanation: "اس کا بھتیجا اور اس کی بیوی بوڑھی کاکی کے حقوق ادا نہیں کرتے تھے۔", difficulty: "Medium", chapter: "نثر" },
+  { subject: "Urdu", grades: [9], question: "nwv 'قومی حمد درد' کیا ہے؟", options: ["شعر", "ivirus", "قصہ", "مضمون"], correct: 3, explanation: "قومی حمد درد ایک مضمون ہے جس میں قوم کی حالت بیان کی گئی ہے۔", difficulty: "Easy", chapter: "نثر" },
+  { subject: "Urdu", grades: [9], question: "سبق 'گوپال ٹافٹہ' میں گوپال کیا تھا؟", options: ["شریر لڑکا", "سلیقہ شعار لڑکا", "نڈر لڑکا", "کمزور لڑکا"], correct: 0, explanation: "گوپال ایک شریر اور چالاک لڑکا تھا جو مается پر رہتا تھا۔", difficulty: "Hard", chapter: "نثر" },
+  { subject: "Urdu", grades: [9], question: "usses 'رشتہ ناتا' میں کس چیز کی بات کی گئی ہے؟", options: ["بارش", "خاندانی رشتے", "تعلیم", "تجارت"], correct: 1, explanation: "یہ سبق خاندانی رشتہ ناتوں کی اہمیت اور ان کی حفاظت کے بارے میں ہے۔", difficulty: "Easy", chapter: "نثر" },
+  { subject: "Urdu", grades: [9], question: "uss 'شہید' میں شہید کس کو کہا گیا ہے؟", options: [" Soldier کو", "علماء کو", " academics کو", "merchants کو"], correct: 0, explanation: "شہید سبق میں جنگ میں شہید ہونے والے بہادر سپاہی کی کہانی ہے۔", difficulty: "Easy", chapter: "نثر" },
+
+  // ══════════════════════════════════════════════════════════════════════
+  // Topic 2: نظم — Poetry (8 questions)
+  // ══════════════════════════════════════════════════════════════════════
+  { subject: "Urdu", grades: [9], question: "حمد کے کیا معنی ہیں؟", options: ["نبیؐ کی تعریف", "صحابہ کی تعریف", "اللہ تعالیٰ کی تعریف", "ولی کی تعریف"], correct: 2, explanation: "جس نظم میں اللہ تعالیٰ کی تعریف و توصیف بیان کی جائے اسے حمد کہتے ہیں۔", difficulty: "Easy", chapter: "نظم" },
+  { subject: "Urdu", grades: [9], question: "نظم 'برسات کا تماشا' کس مشہور شاعر کی تخلیق ہے؟", options: ["علامہ اقبال", "نظیر اکبر آبادی", "میر تقی میر", "غالب"], correct: 1, explanation: "نظیر اکبر آبادی عوامی شاعر تھے اور انہوں نے موسموں اور تہواروں پر کثرت سے نظمیں لکھیں۔", difficulty: "Hard", chapter: "نظم" },
+  { subject: "Urdu", grades: [9], question: "نعت کسے کہتے ہیں؟", options: ["جس میں قدرتی مناظر ہوں", "جس میں اللہ کی بڑائی ہو", "جس میں حضرت محمدؐ کی تعریف ہو", "جس میں جنگ کا ذکر ہو"], correct: 2, explanation: "نبی کریم ﷺ کی شان میں لکھی گئی نظم کو نعت کہا جاتا ہے۔", difficulty: "Easy", chapter: "نظم" },
+  { subject: "Urdu", grades: [9], question: "غزل کے پہلے شعر کو کیا کہتے ہیں؟", options: ["مقطع", "مطلع", "قافیہ", "ردیف"], correct: 1, explanation: "مطلع کے معنی طلوع ہونے کی جگہ ہے، اور یہ غزل کا پہلا شعر ہوتا ہے۔", difficulty: "Medium", chapter: "نظم" },
+  { subject: "Urdu", grades: [9], question: "وہ نظم کیا کہلاتی ہے جس میں شاعر اپنا تخلص استعمال کرتا ہے؟", options: ["مطلع", "مقطع", "ردیف", "قافیہ"], correct: 1, explanation: "مقطع عموماً غزل کا آخری شعر ہوتا ہے جس میں شاعر اپنا نام (تخلص) لاتا ہے۔", difficulty: "Medium", chapter: "نظم" },
+  { subject: "Urdu", grades: [9], question: "نظم 'جنگِ آزادی' کا شاعر کون ہے؟", options: ["علامہ اقبال", "asurer", "ظفر اقبال", "فیض احمد فیض"], correct: 2, explanation: "ظفر اقبال پاکستان کے مشہور شاعر ہیں۔", difficulty: "Easy", chapter: "نظم" },
+  { subject: "Urdu", grades: [9], question: "نظم 'جیوے جیوے پاکستان' میں کس جذبے کا اظہار ہے؟", options: ["غصہ", "وطن پرستی", "عشق", " Fear"], correct: 1, explanation: "یہ نظم وطن پرستی اور پاکستان سے محبت کا اظہار کرتی ہے۔", difficulty: "Easy", chapter: "نظم" },
+  { subject: "Urdu", grades: [9], question: "قافیہ کیا ہوتا ہے؟", options: ["شعر کا آخری لفظ", "ہم آواز الفاظ", "شاعر کا نام", "شعر کا پہلا مصرع"], correct: 1, explanation: "قافیہ وہ ہم آواز الفاظ ہیں جو شعر کے آخر میں آتے ہیں۔", difficulty: "Medium", chapter: "نظم" },
+
+  // ══════════════════════════════════════════════════════════════════════
+  // Topic 3: قواعد — Grammar (14 questions)
+  // ══════════════════════════════════════════════════════════════════════
+  { subject: "Urdu", grades: [9], question: "کلمہ کی کتنی اقسام ہیں؟", options: ["دو", "تین", "چار", "پانچ"], correct: 1, explanation: "کلمہ کی تین بڑی اقسام ہیں: اسم، فعل اور حرف۔", difficulty: "Easy", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: "وہ لفظ جو کسی نام کی جگہ استعمال ہو اسے کیا کہتے ہیں؟", options: ["اسم", "صفت", "ضمیر", "فعل"], correct: 2, explanation: "ضمیر وہ کلمہ ہے جو کسی اسم کی جگہ بولا جائے جیسے وہ، تم، میں۔", difficulty: "Easy", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: "ان میں سے کون سا اسم معرفہ (خاص اسم) ہے؟", options: ["شہر", "دریا", "کراچی", "لڑکا"], correct: 2, explanation: "کراچی ایک مخصوص شہر کا نام ہے، اس لیے اسم معرفہ ہے۔", difficulty: "Easy", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: "جملہ 'علی کتاب پڑھ رہا ہے' میں 'علی' کیا ہے؟", options: ["فعل", "مفعول", "فاعل", "حرف"], correct: 2, explanation: "کام کرنے والے کو فاعل کہا جاتا ہے۔", difficulty: "Medium", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: "'آسمان سے باتیں کرنا' محاورے کا کیا مطلب ہے؟", options: ["بہت بلند ہونا یا مغرور ہونا", "شور مچانا", "ہوائی جہاز اڑانا", "خدا سے دعا کرنا"], correct: 0, explanation: "یہ محاورہ بہت زیادہ بلندی یا غرور کے لیے استعمال ہوتا ہے۔", difficulty: "Hard", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: "صفت کسے کہتے ہیں؟", options: ["کام کرنے کو", "کسی چیز کی اچھائی یا برائی کو", "نام کو", "جگہ کو"], correct: 1, explanation: "صفت وہ کلمہ ہے جو کسی اسم کی اچھائی، برائی یا حالت ظاہر کرے۔", difficulty: "Easy", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: "محاورہ مکمل کریں: 'آب آب ہونا' کے کیا معنی ہیں؟", options: ["پانی پینا", "شرمندہ ہونا", "غرق ہونا", "خوش ہونا"], correct: 1, explanation: "آب آب ہونا یعنی بہت زیادہ شرمندہ ہونا۔", difficulty: "Hard", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: "فعل کی اقسام کون کون سی ہیں؟", options: ["حاضر، ماضی، مستقبل", "اسم، صفت، حرف", "فاعل، مفعول، حرف", "تعرف، نکرہ، جمع"], correct: 0, explanation: "فعل کی تین اقسام ہیں: فعل حاضر، فعل ماضی اور فعل مستقبل۔", difficulty: "Easy", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: " اسم معرفہ کی مثال ہے:", options: ["کتاب", "لڑکا", "محمد", "گھر"], correct: 2, explanation: "محمد ایک مخصوص نام ہے، اس لیے اسم معرفہ ہے۔", difficulty: "Easy", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: " جملہ 'میں نے کھانا کھایا' میں 'کھایا' کیا ہے؟", options: ["اسم", "فعل ماضی", "صفت", "حرف"], correct: 1, explanation: "'کھایا' فعل ماضی ہے کیونکہ یہ گزشتہ وقت کا کام ظاہر کرتا ہے۔", difficulty: "Medium", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: " محاورہ 'ہاتھ پاؤں مارنا' کا مطلب ہے:", options: ["بہت بھاگنا", "ہاتھوں پاؤں سے کام کرنا", "بہت خوش ہونا", "کچھ نہ کرنا"], correct: 0, explanation: "ہاتھ پاؤں مارنا محاورہ ہے جس کا مطلب بہت زیادہ بھاگنا یا پریشان ہونا ہے۔", difficulty: "Hard", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: " 'ہم کالم' کا کیا معنی ہے؟", options: ["ایک ساتھ بولنا", "خاموش رہنا", "لکھنا", "سننا"], correct: 0, explanation: "ہم کالم کا مطلب ہے ایک ساتھ بولنا یا گفتگو کرنا۔", difficulty: "Medium", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: "اسمِ معرفہ اور اسمِ نکرہ میں فرق کیا ہے؟", options: ["معرفہ مخصوص، نکرہ عام", "فرق نہیں", "فرق صرف امل میں ہے", "فرق صرف معنی میں ہے"], correct: 0, explanation: "اسم معرفہ مخصوص نام ہوتا ہے جبکہ اسم نکرہ عام نام ہوتا ہے۔", difficulty: "Medium", chapter: "قواعد" },
+  { subject: "Urdu", grades: [9], question: " 'دیوار' اور 'دیواریں' میں فرق کیا ہے؟", options: [" inherits", "جمع ہے", "واحد ہے", "فرق نہیں"], correct: 1, explanation: "'دیواریں' جمع ہے کیونکہ اس میں 'یں' لگایا گیا ہے۔", difficulty: "Easy", chapter: "قواعد" },
+
+  // ══════════════════════════════════════════════════════════════════════
+  // Topic 4: خط نویسی — Letter Writing (6 questions)
+  // ══════════════════════════════════════════════════════════════════════
+  { subject: "Urdu", grades: [9], question: "سرکاری یا دفتری خطوط میں القابات کیسے ہوتے ہیں؟", options: ["پیارے", "جنابِ عالی / محترم", "میرے دوست", "برخوردار"], correct: 1, explanation: "دفتری خطوط میں رسمی اور مؤدبانہ الفاظ جیسے جنابِ عالی استعمال ہوتے ہیں۔", difficulty: "Easy", chapter: "خط نویسی" },
+  { subject: "Urdu", grades: [9], question: "خط کے اختتام پر دوست کو کیا لکھا جاتا ہے؟", options: ["آپ کا تابع فرماں", "آپ کا مخلص / تمہار دوست", "العارض", "فقط آپ کا خادم"], correct: 1, explanation: "غیر رسمی خط میں دوستی اور محبت کا اظہار ہوتا ہے۔", difficulty: "Medium", chapter: "خط نویسی" },
+  { subject: "Urdu", grades: [9], question: "خصوصی خط کسے کہتے ہیں؟", options: ["سرکاری خط", "دوستوں کو لکھا جانے والا خط", "اخبار کو لکھا جانے والا خط", "opp", "دفتری خط"], correct: 1, explanation: "خصوصی خط وہ ہوتا ہے جو دوستوں یا رشتوں کو لکھا جاتا ہے۔", difficulty: "Easy", chapter: "خط نویسی" },
+  { subject: "Urdu", grades: [9], question: "درخواست کسے کہتے ہیں؟", options: ["خط جو دوستوں کو لکھا جائے", "خط جو سرکاری افسر کو لکھا جائے", "خط جو اخبار کو لکھا جائے", "خط جو استاد کو لکھا جائے"], correct: 1, explanation: "درخواست ایک رسمی خط ہوتا ہے جو کسی افسر یا ادارے کو لکھا جاتا ہے۔", difficulty: "Easy", chapter: "خط نویسی" },
+  { subject: "Urdu", grades: [9], question: "خط شروع کرنے کا طریقہ کیا ہے؟", options: ["صرف نام لکھیں", "تاریخ، القاب، پیشوق", "صرف سلام", "صرف اپنا نام"], correct: 1, explanation: "خط میں سب سے پہلے تاریخ، پھر القاب اور پیشوق لکھا جاتا ہے۔", difficulty: "Medium", chapter: "خط نویسی" },
+  { subject: "Urdu", grades: [9], question: "اخبار کو خط لکھتے وقت کون سا القاب استعمال ہوتا ہے؟", options: ["محترم", "جنابِ سرپرست", "با عرض", "میرے پیارے"], correct: 2, explanation: "اخبار کے خط میں 'با عرض' یا 'با عرض و عرض' استعمال ہوتا ہے۔", difficulty: "Hard", chapter: "خط نویسی" },
+
+  // ══════════════════════════════════════════════════════════════════════
+  // Topic 5: مضمون نویسی — Essay Writing (4 questions)
+  // ══════════════════════════════════════════════════════════════════════
+  { subject: "Urdu", grades: [9], question: "مضمون کے بنیادی طور پر کتنے حصے ہوتے ہیں؟", options: ["دو", "تین", "چار", "پانچ"], correct: 1, explanation: "مضمون کے تین حصے ہوتے ہیں: تمہید، نفسِ مضمون اور اختتامیہ۔", difficulty: "Medium", chapter: "مضمون نویسی" },
+  { subject: "Urdu", grades: [9], question: "مضمون لکھتے وقت سب سے پہلے کیا لکھتے ہیں؟", options: ["خاتمہ", "تعارف", "اصل مضمون", "حوالہ"], correct: 1, explanation: "مضمون کا آغاز تعارف سے ہوتا ہے۔", difficulty: "Easy", chapter: "مضمون نویسی" },
+  { subject: "Urdu", grades: [9], question: "مضمون کے آخر میں کیا لکھتے ہیں؟", options: ["تمہید", "تاریخ", "اختتامیہ", "تعارف"], correct: 2, explanation: "مضمون کا آخری حصہ اختتامیہ ہوتا ہے جس میں نتیجہ نکالا جاتا ہے۔", difficulty: "Easy", chapter: "مضمون نویسی" },
+  { subject: "Urdu", grades: [9], question: "مضمون نویسی میں 'نفسِ مضمون' کا کیا مقصد ہے؟", options: ["تعارف", "اصل مضمون کی تفصیل", "اختتام", "تاریخ"], correct: 1, explanation: "نفسِ مضمون میں اصل موضوع کی تفصیلی بحث کی جاتی ہے۔", difficulty: "Medium", chapter: "مضمون نویسی" },
+
+  // ══════════════════════════════════════════════════════════════════════
+  // Topic 6: ترجمة — Translation (10 questions)
+  // ══════════════════════════════════════════════════════════════════════
+  { subject: "Urdu", grades: [9], question: "Translate: 'He is writing a letter.'", options: ["وہ خط لکھتا ہے۔", "وہ خط لکھے گا۔", "وہ خط لکھ رہا ہے۔", "اس نے خط لکھا۔"], correct: 2, explanation: "Present continuous tense 'is writing' translates to 'لکھ رہا ہے'.", difficulty: "Easy", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'میں نے کھانا کھا لیا ہے۔'", options: ["I eat food.", "I ate food.", "I have eaten food.", "I will eat food."], correct: 2, explanation: "Present perfect tense 'کھا لیا ہے' translates to 'have eaten'.", difficulty: "Hard", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'They play cricket every evening.'", options: ["وہ ہر شام کرکیٹ کھیلتے ہیں۔", "وہ کرکیٹ کھیل رہے ہیں۔", "وہ نے کرکیٹ کھیلا۔", "وہ کرکیٹ کھیلیں گے۔"], correct: 0, explanation: "Present simple habitual action translates to 'کھیلتے ہیں'.", difficulty: "Easy", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'The sun rises in the east.'", options: ["آفتاب مغرب میں نکلتا ہے۔", "آفتاب مشرق میں نکلتا ہے۔", "آفتاب مشرق میں غروب ہوتا ہے۔", "آفتاب مغرب میں غروب ہوتا ہے۔"], correct: 1, explanation: "Sun rises in the east = آفتاب مشرق میں نکلتا ہے۔", difficulty: "Medium", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'I was reading a book when she came.'", options: ["میں ایک کتاب پڑھ رہی تھی جب وہ آئی۔", "میں نے ایک کتاب پڑھی۔", "میں کتاب پڑھوں گا۔", "میں کتاب پڑھتا ہوں۔"], correct: 0, explanation: "Past continuous 'was reading' + when she came translates to 'پڑھ رہی تھی جب وہ آئی'.", difficulty: "Hard", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'Pakistan is our beloved homeland.'", options: ["پاکستان ہمارا سرزمین ہے۔", "پاکستان ہمارا پیارا وطن ہے۔", "پاکستان ایک ملک ہے۔", "پاکستان بہت اچھا ہے۔"], correct: 1, explanation: "Beloved homeland = پیارا وطن۔", difficulty: "Easy", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'She is a very intelligent girl.'", options: ["وہ ایک عام لڑکی ہے۔", "وہ ایک بہت ذہین لڑکی ہے۔", "وہ ایک خوبصورت لڑکی ہے۔", "وہ ایک ہوشیار لڑکی ہے۔"], correct: 1, explanation: "Intelligent = ذہین۔", difficulty: "Easy", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'We should respect our elders.'", options: ["ہمیں بڑوں سے نفرت کرنی چاہیے۔", "ہمیں بڑوں کی عزت کرنی چاہیے۔", "ہمیں بڑوں سے ڈرنا چاہیے۔", "ہمیں بڑوں کو دیکھنا چاہیے۔"], correct: 1, explanation: "Respect = عزت کرنا۔", difficulty: "Easy", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'Quaid-e-Azam founded Pakistan.'", options: ["قائد اعظم نے پاکستان بنایا۔", "قائد اعظم پاکستان میں آئے۔", "قائد اعظم پاکستان سے آئے۔", "قائد اعظم کو پاکستان پسند ہے۔"], correct: 0, explanation: "Founded = بنایا۔", difficulty: "Medium", chapter: "ترجمة" },
+  { subject: "Urdu", grades: [9], question: "Translate: 'Knowledge is power.'", options: ["علم طاقت ہے۔", "توانائی علم ہے۔", "علم بہت زیادہ ہے۔", "علم سب کچھ ہے۔"], correct: 0, explanation: "Knowledge is power = علم طاقت ہے۔", difficulty: "Easy", chapter: "ترجمة" },
+];

@@ -79,7 +79,7 @@ function saveToPool(q) {
 function getFromPool(subject, grade, difficulty) {
   const g = parseInt(grade);
   const byGrade = (q) => !q.grades || q.grades.includes(g);
-  const byDifficulty = (q) => !q.difficulty || q.difficulty === difficulty;
+  const byDifficulty = (q) => !q.difficulty || String(q.difficulty).toLowerCase() === String(difficulty).toLowerCase();
   const bySubject = (q) => q.subject === subject;
   const localFiltered = getPool().filter((q) => bySubject(q) && byGrade(q) && byDifficulty(q));
   const staticFiltered = MCQ_POOL.filter((q) => bySubject(q) && byGrade(q) && byDifficulty(q));
