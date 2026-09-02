@@ -12,19 +12,23 @@ export default function Leaderboard({ user, onNavigate }) {
   const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
     const boardFilter = filterBoard === "Global" ? "all" : filterBoard;
     getLeaderboard({ board: boardFilter })
-      .then((data) => { setPlayers(data); setLoading(false); })
+      .then((data) => { if (active) { setPlayers(data); setLoading(false); } })
       .catch(() => {
+        if (!active) return;
         getLeaderboard({})
           .then((data) => {
+            if (!active) return;
             let fallback = boardFilter !== "all" ? data.filter((u) => u.board === boardFilter) : data;
             setPlayers(fallback);
             setLoading(false);
           })
-          .catch(() => { setPlayers([]); setLoading(false); });
+          .catch(() => { if (active) { setPlayers([]); setLoading(false); } });
       });
+    return () => { active = false; };
   }, [filterBoard]);
 
   // Find current user's rank

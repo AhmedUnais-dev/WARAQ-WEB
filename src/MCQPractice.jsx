@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { T, G, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
+import { G, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import { saveQuizResult, updateStreak, getAuthIdToken } from "./firebase";
 import { MCQ_POOL } from "./mcqPool";
@@ -44,6 +44,31 @@ function normalizeQuestion(parsed, source) {
   return { question: parsed.question, options, correct, explanation: parsed.explanation || "", source };
 }
 
+// --- Auto-tag questions missing difficulty or grades ---
+const SUBJECT_GRADE_MAP = {
+  "Physics": [9], "Chemistry": [9], "Biology": [9], "Mathematics": [9],
+  "English": [9], "Urdu": [9], "Islamiyat": [9], "Computer Science": [9],
+  "Pakistan Studies": [10, 12], "Economics": [11, 12], "Statistics": [11, 12],
+};
+function autoTag(q, grade, difficulty) {
+  if (!q) return q;
+  const out = { ...q };
+  if (!out.difficulty) {
+    out.difficulty = difficulty || "medium";
+  }
+  if (!out.grades) {
+    const g = parseInt(grade);
+    if (g) {
+      out.grades = [g];
+    } else if (out.subject && SUBJECT_GRADE_MAP[out.subject]) {
+      out.grades = SUBJECT_GRADE_MAP[out.subject];
+    } else {
+      out.grades = [9];
+    }
+  }
+  return out;
+}
+
 async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK") {
   const diffLabel = difficulty === "easy" ? "easy (basic concept recall)" : difficulty === "hard" ? "hard (application-level, tricky options)" : "medium (standard board exam level)";
   const prompt = `You are a ${subject} exam question generator for the ${board} (Sindh Board) Class ${grade} curriculum. Generate exactly 1 multiple-choice question that is STRICTLY about ${subject}, specifically about the topic "${chapter}". Do NOT generate a question about any other subject or topic.\n\nRequirements:\n- Exactly 4 options, and exactly ONE must be the single correct answer.\n- The options must be plausible and not obviously wrong.\n- The correct answer index must be an integer 0-3.\n- Include a brief 1-2 sentence explanation.\n- Difficulty: ${diffLabel}.\n\nReturn ONLY valid JSON, with no extra text:\n{"question":"...","options":["A)...","B)...","C)...","D)..."],"correct":0,"explanation":"..."}`;
@@ -72,7 +97,7 @@ function getPool() { try { return JSON.parse(localStorage.getItem("waraq_mcq_poo
 function saveToPool(q) {
   const pool = getPool();
   if (!pool.some((p) => p.question === q.question)) {
-    pool.push({ ...q, savedAt: Date.now() });
+    pool.push({ ...autoTag(q), savedAt: Date.now() });
     localStorage.setItem("waraq_mcq_pool", JSON.stringify(pool));
   }
 }
@@ -122,7 +147,6 @@ export default function MCQPractice({ user, onNavigate }) {
   const [selected, setSelected] = useState(null);
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30);
-  const [generating, setGenerating] = useState(false);
   const [answers, setAnswers] = useState([]);
   const [saveStatus, setSaveStatus] = useState(null);
   const timerRef = useRef(null);
@@ -150,7 +174,6 @@ export default function MCQPractice({ user, onNavigate }) {
   const startQuiz = async (count) => {
     const numQ = count ?? selectedCount;
     setStep("generating");
-    setGenerating(true);
     cancelRef.current = false;
     setSaveStatus(null);
     const chapters = getChaptersForSubject(selectedSubject, selectedClass);
@@ -191,13 +214,13 @@ export default function MCQPractice({ user, onNavigate }) {
 
       setQuestions(pickRandom(generated, Math.min(numQ, generated.length)));
       setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(30);
-      setGenerating(false); setStep("quiz");
+      setStep("quiz");
     } catch {
-      setGenerating(false); setStep("count");
+      setStep("count");
     }
   };
 
-  const cancelGeneration = () => { cancelRef.current = true; setGenerating(false); setStep("count"); };
+  const cancelGeneration = () => { cancelRef.current = true; setStep("count"); };
 
   const persistResult = (uid, finalScore, earnedPoints) => {
     setSaveStatus("saving");

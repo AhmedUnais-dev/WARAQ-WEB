@@ -528,24 +528,3 @@ export const MCQ_POOL = [
   { subject: "Banking & Business Statistics", grades: [11, 12], question: "Central tendency measures:", options: ["Mean only","Mean, Median, Mode","Variance only","Range only"], correct: 1, explanation: "Measures of central tendency: mean, median and mode." },
   { subject: "Banking & Business Statistics", grades: [11, 12], question: "Credit creation is performed by:", options: ["Central bank loans","Commercial banks","Customs","Post offices"], correct: 1, explanation: "Commercial banks create credit by lending out deposited funds." },
 ];
-
-// General science quiz pool (bonus questions — not subject-specific)
-export const QUIZ_POOL = [
-  { question: "Which planet is the Red Planet?", options: ["Venus","Mars","Jupiter","Saturn"], correct: 1, explanation: "Mars gets reddish color from iron oxide (rust) on its surface." },
-  { question: "Water boils at ___ °C at sea level:", options: ["90","95","100","105"], correct: 2, explanation: "Water boils at exactly 100°C at sea level (1 atm)." },
-  { question: "Speed of sound in air:", options: ["340 m/s","3400 m/s","34 m/s","3.4 m/s"], correct: 0, explanation: "Sound travels at ~340 m/s in air at room temperature." },
-  { question: "Number of bones in adult human:", options: ["206","208","196","212"], correct: 0, explanation: "Adults have 206 bones (babies have ~270 which fuse)." },
-  { question: "Symbol for Iron:", options: ["Ir","In","Fe","Fr"], correct: 2, explanation: "Fe from Latin 'Ferrum' — symbol for Iron." },
-  { question: "Mitosis produces ___ daughter cells:", options: ["4","3","2","8"], correct: 2, explanation: "Mitosis produces 2 genetically identical daughter cells." },
-  { question: "1 kilometer = ___ meters:", options: ["10","100","1000","10000"], correct: 2, explanation: "1 km = 1000 m. Kilo = 1000 in SI." },
-  { question: "Acid has pH:", options: ["Above 7","Equal to 7","Below 7","Above 10"], correct: 2, explanation: "Acids have pH < 7. Neutral = 7. Bases > 7." },
-  { question: "Which metal is liquid at room temp?", options: ["Lead","Mercury","Gallium","Tin"], correct: 1, explanation: "Mercury (Hg) is the only metal liquid at room temperature." },
-  { question: "Farthest planet from Sun:", options: ["Saturn","Uranus","Neptune","Pluto"], correct: 2, explanation: "Neptune is farthest planet in our solar system." },
-  { question: "Study of heredity is called:", options: ["Ecology","Genetics","Physiology","Taxonomy"], correct: 1, explanation: "Genetics deals with heredity and variation." },
-  { question: "Plants release ___ in photosynthesis:", options: ["CO₂","N₂","O₂","H₂"], correct: 2, explanation: "Plants release O₂ as byproduct of photosynthesis." },
-  { question: "Refraction of light occurs due to:", options: ["Reflection","Change in speed","Absorption","Diffraction"], correct: 1, explanation: "Refraction occurs when light changes speed between media." },
-  { question: "DNA stands for:", options: ["Deoxyribose Nucleic Acid","Deoxyribonucleic Acid","Diribose Nucleic Acid","Double Nucleic Acid"], correct: 1, explanation: "DNA = Deoxyribonucleic Acid — carries genetic information." },
-  { question: "Newton's Third Law:", options: ["F=ma","Equal & opposite reaction","Objects at rest stay","Energy conserved"], correct: 1, explanation: "Every action has equal and opposite reaction." },
-  { question: "Which gas do plants absorb?", options: ["O₂","N₂","CO₂","H₂"], correct: 2, explanation: "Plants absorb CO₂ for photosynthesis." },
-  { question: "Voltage = Current × ___", options: ["Power","Resistance","Charge","Energy"], correct: 1, explanation: "V = IR (Ohm's Law). Voltage = Current × Resistance." },
-];

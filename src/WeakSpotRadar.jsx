@@ -124,13 +124,15 @@ export default function WeakSpotRadar({ user }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     if (user?.uid) {
       getQuizHistory(user.uid, 100)
-        .then((data) => { setHistory(data); setLoading(false); })
-        .catch(() => { setHistory([]); setLoading(false); });
+        .then((data) => { if (active) { setHistory(data); setLoading(false); } })
+        .catch(() => { if (active) { setHistory([]); setLoading(false); } });
     } else {
       setLoading(false);
     }
+    return () => { active = false; };
   }, [user?.uid]);
 
   const performance = analyzePerformance(history);

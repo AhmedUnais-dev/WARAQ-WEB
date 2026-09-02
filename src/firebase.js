@@ -494,18 +494,3 @@ export async function updateStreak(uid) {
     weeklyActivity: filteredWeekly,
   };
 }
-
-/**
- * Get the user's current streak data.
- */
-export async function getStreak(uid) {
-  const snap = await getDoc(doc(db, "users", uid));
-  if (!snap.exists()) return { currentStreak: 0, longestStreak: 0, weeklyActivity: [] };
-  const data = snap.data();
-  return {
-    currentStreak: data.currentStreak || 0,
-    longestStreak: data.longestStreak || 0,
-    lastActiveDate: data.lastActiveDate || "",
-    weeklyActivity: data.weeklyActivity || [],
-  };
-}

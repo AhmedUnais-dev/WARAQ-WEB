@@ -50,7 +50,6 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
           ) : (
             <>
               <button onClick={onGetStarted} style={{ ...btnPrimary, padding: "13px 24px", fontSize: 14 }}>Get started free →</button>
-              <button style={{ ...btnSecondary, padding: "13px 24px", fontSize: 14 }}>See how it works</button>
             </>
           )}
         </div>

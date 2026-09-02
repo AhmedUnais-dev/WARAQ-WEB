@@ -107,6 +107,6 @@ export default function App() {
 
   if (screen === "loading") return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
   if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} />;
-  if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} onGoToMain={() => setScreen("landing")} />;
+  if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} />;
   return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={() => setScreen("dashboard")} />;
 }

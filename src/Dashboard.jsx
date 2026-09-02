@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { T, G, NAV, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser, IconChevronRight } from "./theme";
+import { T, G, NAV, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser } from "./theme";
 import "./Dashboard.css";
 import Subjects from "./Subjects";
 import AITutor from "./AITutor";
@@ -47,9 +47,11 @@ function hotTopics(user, count = 4) {
 function Home({ user, onNavigate }) {
   const [stats, setStats] = useState(null);
   useEffect(() => {
+    let active = true;
     if (user?.uid) {
-      getQuizStats(user.uid).then(setStats).catch(() => setStats(null));
+      getQuizStats(user.uid).then((s) => active && setStats(s)).catch(() => active && setStats(null));
     }
+    return () => { active = false; };
   }, [user?.uid]);
 
   const pts = user.points || 0;
@@ -65,7 +67,7 @@ function Home({ user, onNavigate }) {
     Physics: "var(--teal, #0fb8a8)", Chemistry: "var(--gold, #eab308)",
     Biology: "#22C77A", Mathematics: "var(--indigo, #5b4ef4)",
     English: "var(--ember, #ff7a45)", Urdu: "#EC4899",
-    "Pak Studies": "#06B6D4", Islamiyat: "#8B5CF6",
+    "Pakistan Studies": "#06B6D4", Islamiyat: "#8B5CF6",
     "Computer Science": "#3B82F6", Economics: "#10B981", Statistics: "#F97316",
   };
 
@@ -159,8 +161,17 @@ function Home({ user, onNavigate }) {
 }
 
 function VerificationBanner() {
-  const [verified] = useState(() => isEmailVerified());
+  const [verified, setVerified] = useState(() => isEmailVerified());
   const [status, setStatus] = useState("idle"); // idle | sending | ok | error
+
+  // Re-check verification periodically so the banner disappears on its own
+  // once the user confirms their email (previously it was frozen at mount).
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (isEmailVerified()) setVerified(true);
+    }, 5000);
+    return () => clearInterval(id);
+  }, []);
 
   if (verified) return null;
 
@@ -290,7 +301,7 @@ function computeStreakData(quizDates, totalQuizzesThisMonth = 0) {
   return { streak, today: todayName, week, bestStreak, quizzesThisMonth, nextBadgeDays };
 }
 
-export default function Dashboard({ user, onLogout, onGoToMain }) {
+export default function Dashboard({ user, onLogout }) {
   const [active, setActive] = useState("home");
   const [streakData, setStreakData] = useState(null);
   const initials = (user.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
@@ -298,13 +309,15 @@ export default function Dashboard({ user, onLogout, onGoToMain }) {
 
   // Fetch quiz dates and compute streak data
   useEffect(() => {
+    let active = true;
     if (user?.uid) {
       getAllQuizDates(user.uid)
         .then(({ dates, totalQuizzes }) => {
-          setStreakData(computeStreakData(dates, totalQuizzes));
+          if (active) setStreakData(computeStreakData(dates, totalQuizzes));
         })
-        .catch(() => setStreakData(computeStreakData([], 0)));
+        .catch(() => active && setStreakData(computeStreakData([], 0)));
     }
+    return () => { active = false; };
   }, [user?.uid]);
 
   return (
@@ -340,11 +353,9 @@ export default function Dashboard({ user, onLogout, onGoToMain }) {
               <div style={{ fontSize: 11.5, color: T.sub }}>{user.school} · {user.board} · Class {user.grade}{user.stream!=="none" ? ` · ${user.stream}` : ""}</div>
             </div>
           </div>
-          {onGoToMain && (
-            <button onClick={onGoToMain} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+          <button onClick={() => setActive("home")} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
               ← Home
             </button>
-          )}
         </div>
         )}
         {active==="home" && <Home user={user} onNavigate={setActive} />}
@@ -358,7 +369,7 @@ export default function Dashboard({ user, onLogout, onGoToMain }) {
         {active==="streak" && (
           <DailyStreak
             streak={streakData?.streak ?? 0}
-            today={streakData?.today ?? "Mon"}
+            today={streakData?.today ?? toShortDay(dayStr())}
             week={streakData?.week ?? []}
             bestStreak={streakData?.bestStreak ?? 0}
             quizzesThisMonth={streakData?.quizzesThisMonth ?? 0}

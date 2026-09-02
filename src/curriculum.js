@@ -368,16 +368,3 @@ export function getChaptersForSubject(subject, grade) {
   if (g <= 10) return GRADES_9_10[subject]?.chapters || [];
   return GRADES_11_12[subject]?.chapters || [];
 }
-
-export function getAllSubjects() {
-  const all = new Set([
-    ...Object.keys(GRADES_9_10),
-    ...Object.keys(GRADES_11_12),
-  ]);
-  return [...all];
-}
-
-// For CS stream - let student pick between Physics and Statistics
-export function getStreamChoices(stream) {
-  return STREAMS_11_12[stream]?.electivesChoice || [];
-}
