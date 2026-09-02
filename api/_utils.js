@@ -1,0 +1,121 @@
+// Shared helpers for WARAQ Vercel serverless AI proxies.
+// Holds the AI keys server-side via non-VITE_ env vars so they never ship to
+// the browser bundle. Verifies the caller's Firebase ID token so only signed-in
+// users can burn AI quota, and rate-limits per user.
+
+import { initializeApp, getApps } from "firebase-admin/app";
+
+export function getFirebaseAdmin() {
+  if (getApps().length) return getApps()[0];
+  // Firebase ID token verification only needs the project ID + public certs;
+  // no service account secrets are used here.
+  return initializeApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID });
+}
+
+/**
+ * Verify a Firebase ID token from the Authorization header.
+ * Returns { uid } or null if missing/invalid.
+ */
+export async function readAuth(req) {
+  try {
+    const header = req.headers?.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+    if (!token) return null;
+    const { getAuth } = await import("firebase-admin/auth");
+    const app = getFirebaseAdmin();
+    const decoded = await getAuth(app).verifyIdToken(token);
+    return { uid: decoded.uid };
+  } catch {
+    return null;
+  }
+}
+
+// In-memory per-UID rate limiter. Resets each cold start (periodic, coalesced
+// per key). Good enough to stop scripted abuse; not a durable cross-instance
+// throttle.
+const buckets = new Map();
+function incr(key, now, windowMs) {
+  const cur = buckets.get(key);
+  if (!cur || now - cur.start > windowMs) {
+    buckets.set(key, { start: now, count: 1 });
+    return 1;
+  }
+  cur.count += 1;
+  return cur.count;
+}
+export function rateLimitUser(uid, { max = 30, windowMs = 60000 } = {}) {
+  const now = Date.now();
+  const count = incr(`u:${uid}`, now, windowMs);
+  return {
+    ok: count <= max,
+    count,
+    retryAfterMs: Math.max(0, windowMs - (now - (buckets.get(`u:${uid}`)?.start || now))),
+  };
+}
+
+/** Send a small JSON error. */
+export function sendError(res, status, message) {
+  return res.status(status).json({ ok: false, error: message });
+}
+
+/** Read + size-limit the JSON body. Throws if oversized. */
+export async function readBody(req, maxBytes = 16 * 1024) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxBytes) throw new Error("Payload too large");
+    chunks.push(chunk);
+  }
+  const raw = Buffer.concat(chunks).toString("utf8");
+  if (!raw) return {};
+  try { return JSON.parse(raw); } catch { return {}; }
+}
+
+const abort = (ms) => AbortSignal.timeout(ms);
+
+/** Gemini call -> text | null */
+export async function geminiText(prompt, { temperature, maxOutputTokens }) {
+  const key = process.env.GEMINI_KEY;
+  if (!key) return null;
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.5-flash"}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature, maxOutputTokens },
+      }),
+      signal: abort(8000),
+    }
+  );
+  if (!res.ok) return null;
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return typeof text === "string" && text.trim() ? text : null;
+}
+
+/** Groq call (OpenAI-compat) -> text | null */
+export async function groqText(messages, { temperature, max_tokens }) {
+  const key = process.env.GROQ_KEY;
+  if (!key) return null;
+  const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, messages, temperature, max_tokens }),
+    signal: abort(8000),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const text = data?.choices?.[0]?.message?.content;
+  return typeof text === "string" && text.trim() ? text : null;
+}
+
+/** Gemini -> Groq fallback returning text or null. */
+export async function pickText(prompt, groqMessages, opts) {
+  const g = await geminiText(prompt, opts.gemini);
+  if (g) return g;
+  return groqText(groqMessages, opts.groq);
+}

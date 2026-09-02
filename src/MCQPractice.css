@@ -1,0 +1,147 @@
+/* MCQPractice.css — Claude's redesign */
+.mcq-card {
+  --ink: #14151f;
+  --paper: #f3f4fa;
+  --card: #ffffff;
+  --indigo: #5b4ef4;
+  --indigo-soft: #eeecff;
+  --ember: #ff7a45;
+  --ember-deep: #e85d2b;
+  --ember-soft: #fff1e9;
+  --text: #1c1d27;
+  --text-muted: #8a8d9f;
+  --line: #e7e8f2;
+
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px -25px rgba(20, 21, 31, 0.18);
+  font-family: "Inter", sans-serif;
+  color: var(--text);
+}
+
+/* ---------- Top strip ---------- */
+.mcq-top-strip {
+  background: linear-gradient(155deg, #191a26 0%, #14151f 60%, #1a1327 100%);
+  padding: 16px 34px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  color: #fff;
+  flex-wrap: wrap;
+}
+.mcq-strip-label { font-size: 11px; color: #a9abc0; font-weight: 600; letter-spacing: 0.03em; }
+.mcq-subject-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.mcq-chip {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 5px 11px; border-radius: 100px; font-size: 11.5px; font-weight: 600;
+}
+.mcq-chip svg { width: 13px; height: 13px; }
+
+.mcq-content { padding: 26px 34px 0; }
+
+.mcq-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.mcq-identity { display: flex; align-items: center; gap: 12px; }
+.mcq-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--indigo-soft); color: var(--indigo); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; }
+.mcq-identity h1 { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 600; margin: 0; }
+.mcq-tag-row { display: flex; gap: 6px; margin-top: 3px; }
+.mcq-tag { font-size: 11px; font-weight: 600; color: var(--text-muted); background: var(--paper); border: 1px solid var(--line); padding: 2px 8px; border-radius: 100px; }
+.mcq-home-btn { background: var(--indigo); color: #fff; border: none; padding: 9px 16px; border-radius: 9px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- Stepper ---------- */
+.mcq-stepper { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 26px; }
+.mcq-step { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; flex: 1; }
+.mcq-step-line { position: absolute; top: 13px; left: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+.mcq-step:last-child .mcq-step-line { display: none; }
+.mcq-step-circle { width: 26px; height: 26px; border-radius: 50%; background: var(--card); border: 2px solid var(--line); color: var(--text-muted); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+.mcq-step.active .mcq-step-circle { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.mcq-step.done .mcq-step-circle { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.mcq-step-label { font-size: 11.5px; color: var(--text-muted); font-weight: 500; }
+.mcq-step.active .mcq-step-label { color: var(--indigo); font-weight: 700; }
+
+/* ---------- Body ---------- */
+.mcq-body { display: grid; grid-template-columns: 1.5fr 1fr; gap: 26px; }
+.mcq-step-heading { font-size: 13px; color: var(--text-muted); font-weight: 600; margin-bottom: 16px; }
+.mcq-step-heading strong { color: var(--text); }
+
+/* Class grid */
+.mcq-class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mcq-class-card {
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 18px 18px 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+.mcq-class-card:hover { border-color: var(--indigo); transform: translateY(-2px); }
+.mcq-class-info { display: flex; flex-direction: column; gap: 3px; }
+.mcq-class-grade { font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 700; }
+.mcq-class-sub { font-size: 11.5px; color: var(--text-muted); }
+.mcq-class-arrow { width: 32px; height: 32px; border-radius: 50%; background: var(--indigo-soft); color: var(--indigo); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mcq-class-card.current { border-color: var(--indigo); background: var(--indigo-soft); }
+.mcq-class-card.current .mcq-class-arrow { background: var(--indigo); color: #fff; }
+
+/* Subject grid */
+.mcq-subject-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.mcq-subject-card {
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 18px 14px; text-align: center; cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+.mcq-subject-card:hover { border-color: var(--indigo); transform: translateY(-2px); background: var(--indigo-soft); }
+.mcq-subject-icon { font-size: 24px; margin-bottom: 6px; }
+.mcq-subject-name { font-size: 12.5px; font-weight: 600; color: var(--text); line-height: 1.3; }
+
+/* Difficulty */
+.mcq-diff-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.mcq-diff-card {
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 18px 16px; text-align: center; cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.mcq-diff-card:hover { border-color: var(--indigo); transform: translateY(-2px); }
+.mcq-diff-dot { width: 12px; height: 12px; border-radius: 50%; margin: 0 auto 8px; }
+.mcq-diff-label { font-size: 14px; font-weight: 700; color: var(--text); }
+.mcq-diff-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Count */
+.mcq-count-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.mcq-count-card {
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 18px 14px; text-align: center; cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.mcq-count-card:hover { border-color: var(--indigo); transform: translateY(-2px); }
+.mcq-count-num { font-family: "Space Grotesk", sans-serif; font-size: 24px; font-weight: 800; color: var(--indigo); }
+.mcq-count-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Summary panel */
+.mcq-summary { background: linear-gradient(155deg, #191a26 0%, #14151f 100%); border-radius: 16px; padding: 22px 22px 20px; color: #fff; display: flex; flex-direction: column; gap: 14px; }
+.mcq-summary h4 { font-family: "Space Grotesk", sans-serif; font-size: 13.5px; font-weight: 600; margin: 0; color: #d6d7ea; }
+.mcq-sum-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.mcq-sum-row:last-of-type { border-bottom: none; }
+.mcq-sum-label { font-size: 12px; color: #9698ac; }
+.mcq-sum-value { font-size: 12.5px; font-weight: 700; }
+.mcq-sum-value.pending { color: #6b6d82; font-weight: 500; }
+.mcq-sum-note { font-size: 11.5px; color: #8385a0; line-height: 1.5; margin-top: auto; padding-top: 6px; }
+
+/* Footer tip */
+.mcq-footer { margin-top: 28px; padding: 18px 34px; background: var(--ember-soft); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; }
+.mcq-footer-icon { width: 36px; height: 36px; border-radius: 10px; background: #fff; color: var(--ember-deep); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mcq-footer-text strong { font-size: 12.5px; display: block; margin-bottom: 2px; }
+.mcq-footer-text span { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+/* Back button */
+.mcq-back { display: flex; align-items: center; gap: 6px; margin-top: 16px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+.mcq-back:hover { color: var(--indigo); }
+
+@media (max-width: 820px) {
+  .mcq-body { grid-template-columns: 1fr; }
+  .mcq-subject-grid { grid-template-columns: 1fr 1fr; }
+  .mcq-diff-grid { grid-template-columns: 1fr; }
+  .mcq-count-grid { grid-template-columns: 1fr 1fr; }
+}

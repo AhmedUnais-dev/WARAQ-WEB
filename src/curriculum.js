@@ -292,6 +292,51 @@ const GRADES_11_12 = {
       { name: "Time Series Analysis", freq: 84 },
     ],
   },
+  "English": {
+    chapters: [
+      { name: "Reading Comprehension", freq: 95 },
+      { name: "Grammar (Tenses, Parts of Speech)", freq: 93 },
+      { name: "Essay / Paragraph Writing", freq: 90 },
+      { name: "Translation (Urdu to English)", freq: 86 },
+      { name: "Comprehension & Close Test", freq: 88 },
+      { name: "Idioms & Phrases", freq: 80 },
+      { name: "Vocabulary & Word Formation", freq: 84 },
+      { name: "Letter / Application Writing", freq: 89 },
+    ],
+  },
+  "Urdu": {
+    chapters: [
+      { name: "Prose (Passage-based Questions)", freq: 94 },
+      { name: "Poetry (Nazmein aur Ghazlein)", freq: 92 },
+      { name: "Comprehension (Mafaheem)", freq: 90 },
+      { name: "Essay Writing", freq: 88 },
+      { name: "Grammar (I'rab)", freq: 85 },
+      { name: "Letter / Application Writing", freq: 84 },
+      { name: "Vocabulary (Lughat)", freq: 82 },
+      { name: "Translation (English to Urdu)", freq: 80 },
+    ],
+  },
+  "Islamiyat": {
+    chapters: [
+      { name: "Quran (Selected Ayat)", freq: 95 },
+      { name: "Hadith (Selected Ahadith)", freq: 93 },
+      { name: "Iman-e-Mufassal & Mujmal", freq: 88 },
+      { name: "Seerat-un-Nabi", freq: 92 },
+      { name: "Umoomat-e-Islamia", freq: 84 },
+      { name: "Akhlaq-o-Adab", freq: 83 },
+      { name: "Islamic History", freq: 81 },
+    ],
+  },
+  "Pakistan Studies": {
+    chapters: [
+      { name: "Ideology of Pakistan", freq: 92 },
+      { name: "Geography of Pakistan", freq: 88 },
+      { name: "History of Pakistan (1947 - Present)", freq: 94 },
+      { name: "Economy of Pakistan", freq: 87 },
+      { name: "Society & Culture of Pakistan", freq: 82 },
+      { name: "Foreign Policy of Pakistan", freq: 86 },
+    ],
+  },
 };
 
 // ── Helpers ────────────────────────────────────────────────────────────────────

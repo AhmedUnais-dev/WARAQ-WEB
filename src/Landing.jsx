@@ -10,7 +10,7 @@ function Logo() {
   );
 }
 
-export default function Landing({ onGetStarted, onSignIn }) {
+export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
   return (
     <div style={{ background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif", minHeight: "100vh" }}>
       {/* NAV */}
@@ -23,8 +23,14 @@ export default function Landing({ onGetStarted, onSignIn }) {
             <span>FAQ</span>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={onSignIn} style={btnSecondary}>Sign in</button>
-            <button onClick={onGetStarted} style={btnPrimary}>Get started</button>
+            {user ? (
+              <button onClick={onDashboard} style={btnPrimary}>Dashboard</button>
+            ) : (
+              <>
+                <button onClick={onSignIn} style={btnSecondary}>Sign in</button>
+                <button onClick={onGetStarted} style={btnPrimary}>Get started</button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -39,8 +45,14 @@ export default function Landing({ onGetStarted, onSignIn }) {
           Chapters ranked by exam frequency, an AI tutor that actually explains things, and a live leaderboard against students across Sindh — all in one place.
         </div>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 24 }}>
-          <button onClick={onGetStarted} style={{ ...btnPrimary, padding: "13px 24px", fontSize: 14 }}>Get started free →</button>
-          <button style={{ ...btnSecondary, padding: "13px 24px", fontSize: 14 }}>See how it works</button>
+          {user ? (
+            <button onClick={onDashboard} style={{ ...btnPrimary, padding: "13px 24px", fontSize: 14 }}>Go to Dashboard →</button>
+          ) : (
+            <>
+              <button onClick={onGetStarted} style={{ ...btnPrimary, padding: "13px 24px", fontSize: 14 }}>Get started free →</button>
+              <button style={{ ...btnSecondary, padding: "13px 24px", fontSize: 14 }}>See how it works</button>
+            </>
+          )}
         </div>
         <div style={{ display: "flex", gap: 20, justifyContent: "center", marginTop: 20, fontSize: 12, color: T.sub }}>
           <span>✓ Free, no card needed</span>

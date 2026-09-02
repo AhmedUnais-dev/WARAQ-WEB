@@ -1,320 +1,620 @@
 import { useState, useEffect, useRef } from "react";
-import { T, G, IconClock, IconCheck, IconX } from "./theme";
+import { T, G, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
+import { saveQuizResult, updateStreak, getAuthIdToken } from "./firebase";
+import { MCQ_POOL } from "./mcqPool";
+import "./MCQPractice.css";
 
-// Gemini -> Groq -> pool fallback for MCQ generation
-async function generateMCQ(subject, chapter, grade) {
-  const prompt = `Generate exactly 1 multiple choice question for a Class ${grade} Sindh Board student on the topic "${chapter}" in ${subject}. Return ONLY valid JSON with this exact format: {"question":"...","options":["A)...","B)...","C)...","D)..."],"correct":0,"explanation":"..."} where correct is the 0-based index of the right answer. No markdown, no extra text.`;
+const STEPS = ["Class", "Subject", "Difficulty", "Questions"];
 
-  // Try Gemini
-  try {
-    const key = import.meta.env.VITE_GEMINI_KEY;
-    if (key) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-          signal: AbortSignal.timeout(5000),
-        }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          const parsed = JSON.parse(text.replace(/```json\n?/g, "").replace(/```/g, "").trim());
-          if (parsed.question && parsed.options?.length === 4) return { ...parsed, source: "gemini" };
-        }
-      }
-    }
-  } catch (e) { /* try groq */ }
+const POINTS_PER_Q = { easy: 5, medium: 10, hard: 20 };
 
-  // Try Groq
-  try {
-    const key = import.meta.env.VITE_GROQ_KEY;
-    if (key) {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages: [{ role: "user", content: prompt }],
-          temperature: 0.8,
-          max_tokens: 512,
-        }),
-        signal: AbortSignal.timeout(5000),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content;
-        if (text) {
-          const parsed = JSON.parse(text.replace(/```json\n?/g, "").replace(/```/g, "").trim());
-          if (parsed.question && parsed.options?.length === 4) return { ...parsed, source: "groq" };
-        }
-      }
-    }
-  } catch (e) { /* use pool */ }
+const SUBJECT_ICONS = {
+  "Physics": "\u26A1", "Chemistry": "\uD83E\uDDEA", "Biology": "\uD83E\uDDEC",
+  "Mathematics": "\uD83D\uDCD0", "English": "\uD83D\uDCD6", "Urdu": "\u270D\uFE0F",
+  "Islamiyat": "\uD83D\uDD4C", "Pakistan Studies": "\uD83C\uDDF5\uD83C\uDDF0",
+  "Computer Science": "\uD83D\uDCBB", "Economics": "\uD83D\uDCC8", "Statistics": "\uD83D\uDCCA",
+};
 
-  // Fallback: pull from local pool
-  return null;
+const DIFFICULTY_OPTIONS = [
+  { id: "easy", label: "Easy", desc: "5 pts/q", color: "#22C77A", bg: "#EEFBF3" },
+  { id: "medium", label: "Medium", desc: "10 pts/q", color: "#F5A623", bg: "#FFF8E1" },
+  { id: "hard", label: "Hard", desc: "20 pts/q", color: "#F04A4A", bg: "#FEF0EE" },
+];
+
+const QUESTION_COUNTS = [5, 10, 15, 20];
+
+const TIPS = [
+  { title: "Tip: mix your difficulty", text: "Students who practice a blend of easy and hard questions each session tend to retain topics longer than those who stick to one level." },
+  { title: "Tip: review your mistakes", text: "Reading the explanation after each wrong answer helps you remember the correct concept next time." },
+  { title: "Tip: consistency beats cramming", text: "10 questions daily beats 100 questions the night before. Your streak matters!" },
+];
+
+// --- AI generation + pool fallback ---
+function cleanOptionText(opt) {
+  return String(opt).replace(/^[A-D][.)]\s*/i, "").trim();
 }
 
-// Local question pool stored in localStorage
-function getPool() {
-  try {
-    return JSON.parse(localStorage.getItem("waraq_mcq_pool") || "[]");
-  } catch { return []; }
+function normalizeQuestion(parsed, source) {
+  if (!parsed || !parsed.question) return null;
+  const options = (parsed.options || []).map(cleanOptionText);
+  if (options.length !== 4) return null;
+  const correct = parsed.correct;
+  if (!Number.isInteger(correct) || correct < 0 || correct > 3) return null;
+  return { question: parsed.question, options, correct, explanation: parsed.explanation || "", source };
 }
 
+async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK") {
+  const diffLabel = difficulty === "easy" ? "easy (basic concept recall)" : difficulty === "hard" ? "hard (application-level, tricky options)" : "medium (standard board exam level)";
+  const prompt = `You are a ${subject} exam question generator for the ${board} (Sindh Board) Class ${grade} curriculum. Generate exactly 1 multiple-choice question that is STRICTLY about ${subject}, specifically about the topic "${chapter}". Do NOT generate a question about any other subject or topic.\n\nRequirements:\n- Exactly 4 options, and exactly ONE must be the single correct answer.\n- The options must be plausible and not obviously wrong.\n- The correct answer index must be an integer 0-3.\n- Include a brief 1-2 sentence explanation.\n- Difficulty: ${diffLabel}.\n\nReturn ONLY valid JSON, with no extra text:\n{"question":"...","options":["A)...","B)...","C)...","D)..."],"correct":0,"explanation":"..."}`;
+
+  const token = await getAuthIdToken();
+  if (!token) return null;
+
+  try {
+    const res = await fetch("/api/ai-mcq", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ prompt }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.ok || !data.text) return null;
+    const parsed = JSON.parse(data.text.replace(/```json\n?/g, "").replace(/```/g, "").trim());
+    return normalizeQuestion(parsed, "ai");
+  } catch {
+    return null;
+  }
+}
+
+function getPool() { try { return JSON.parse(localStorage.getItem("waraq_mcq_pool") || "[]"); } catch { return []; } }
 function saveToPool(q) {
   const pool = getPool();
-  // Avoid exact duplicates
   if (!pool.some((p) => p.question === q.question)) {
     pool.push({ ...q, savedAt: Date.now() });
     localStorage.setItem("waraq_mcq_pool", JSON.stringify(pool));
   }
 }
-
-function getFromPool(subject, chapter) {
-  const pool = getPool();
-  const filtered = pool.filter((q) => q.subject === subject && q.chapter === chapter);
-  if (filtered.length === 0) {
-    // Try same subject, any chapter
-    return pool.filter((q) => q.subject === subject);
+function getFromPool(subject, grade, difficulty) {
+  const g = parseInt(grade);
+  const byGrade = (q) => !q.grades || q.grades.includes(g);
+  const byDifficulty = (q) => !q.difficulty || q.difficulty === difficulty;
+  const bySubject = (q) => q.subject === subject;
+  const localFiltered = getPool().filter((q) => bySubject(q) && byGrade(q) && byDifficulty(q));
+  const staticFiltered = MCQ_POOL.filter((q) => bySubject(q) && byGrade(q) && byDifficulty(q));
+  const combined = [...localFiltered, ...staticFiltered];
+  if (combined.length === 0) {
+    // Relaxed: try subject + grade only (ignore difficulty)
+    const relaxed = [...getPool().filter((q) => bySubject(q) && byGrade(q)), ...MCQ_POOL.filter((q) => bySubject(q) && byGrade(q))];
+    if (relaxed.length > 0) return pickRandom(relaxed, relaxed.length);
+    // Ultra relaxed: subject only (last resort)
+    const ultraRelaxed = [...getPool().filter((q) => bySubject(q)), ...MCQ_POOL.filter((q) => bySubject(q))];
+    return pickRandom(ultraRelaxed, ultraRelaxed.length);
   }
-  return filtered;
+  return pickRandom(combined, combined.length);
+}
+function pickRandom(arr, n) { return [...arr].sort(() => Math.random() - 0.5).slice(0, n); }
+
+function GradeCircle({ pct }) {
+  let grade, color, bg;
+  if (pct >= 90) { grade = "A+"; color = "#22C77A"; bg = "#EEFBF3"; }
+  else if (pct >= 80) { grade = "A"; color = "#22C77A"; bg = "#EEFBF3"; }
+  else if (pct >= 70) { grade = "B"; color = "#5b4ef4"; bg = "#EEF0FF"; }
+  else if (pct >= 60) { grade = "C"; color = "#F5A623"; bg = "#FFF8E1"; }
+  else if (pct >= 50) { grade = "D"; color = "#F04A4A"; bg = "#FEF0EE"; }
+  else { grade = "F"; color = "#F04A4A"; bg = "#FEF0EE"; }
+  return (
+    <div style={{ width: 80, height: 80, borderRadius: "50%", background: bg, display: "flex", alignItems: "center", justifyContent: "center", border: `3px solid ${color}`, margin: "0 auto" }}>
+      <div style={{ fontSize: 28, fontWeight: 800, color }}>{grade}</div>
+    </div>
+  );
 }
 
-function pickRandom(arr, n) {
-  const shuffled = [...arr].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, n);
-}
-
-export default function MCQPractice({ user }) {
-  const [phase, setPhase] = useState("select"); // select | quiz | result
-  const [subject, setSubject] = useState(null);
+export default function MCQPractice({ user, onNavigate }) {
+  const [step, setStep] = useState("class");
+  const [selectedClass, setSelectedClass] = useState(null);
+  const [selectedSubject, setSelectedSubject] = useState(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState(null);
+  const [selectedCount, setSelectedCount] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState(null);
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30);
   const [generating, setGenerating] = useState(false);
+  const [answers, setAnswers] = useState([]);
+  const [saveStatus, setSaveStatus] = useState(null);
   const timerRef = useRef(null);
-  const subjects = getSubjectsForUser(user.grade, user.stream);
+  const pendingTimeRef = useRef(null);
+  const cancelRef = useRef(false);
+  const nextQuestionRef = useRef(null);
+  const scheduleNextRef = useRef(null);
 
-  const QUIZ_LENGTH = 10;
+  const subjects = selectedClass ? getSubjectsForUser(selectedClass, user.stream) : [];
+  const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
 
   // Timer
   useEffect(() => {
-    if (phase !== "quiz") return;
+    if (step !== "quiz") return;
     timerRef.current = setInterval(() => {
       setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current);
-          // Auto move to next
-          setTimeout(() => nextQuestion(), 500);
-          return 0;
-        }
+        if (prev <= 1) { clearInterval(timerRef.current); scheduleNextRef.current?.(500); return 0; }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(timerRef.current);
-  }, [phase, current]);
+  }, [step, current]);
 
-  const startQuiz = async (sub) => {
-    setSubject(sub);
+  const startQuiz = async (count) => {
+    const numQ = count ?? selectedCount;
+    setStep("generating");
     setGenerating(true);
-    setPhase("quiz");
-    setCurrent(0);
-    setScore(0);
-    setSelected(null);
-
-    const chapters = getChaptersForSubject(sub, user.grade);
+    cancelRef.current = false;
+    setSaveStatus(null);
+    const chapters = getChaptersForSubject(selectedSubject, selectedClass);
+    const noChapters = !chapters || chapters.length === 0;
     const generated = [];
 
-    // Try to generate QUIZ_LENGTH questions
-    for (let i = 0; i < QUIZ_LENGTH; i++) {
-      const ch = chapters[i % chapters.length];
-      const q = await generateMCQ(sub, ch.name, user.grade);
-      if (q) {
-        q.subject = sub;
-        q.chapter = ch.name;
-        generated.push(q);
-        saveToPool(q); // Auto-save to pool
+    try {
+      for (let i = 0; i < numQ; i++) {
+        if (cancelRef.current) return;
+        const ch = noChapters ? { name: "General" } : chapters[i % chapters.length];
+        const q = await generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK");
+        if (q) {
+          q.subject = selectedSubject;
+          q.chapter = ch.name;
+          generated.push(q);
+          try { saveToPool(q); } catch { /* storage full */ }
+        }
       }
-    }
+      if (cancelRef.current) return;
 
-    // If not enough generated, fill from pool
-    if (generated.length < QUIZ_LENGTH) {
-      const poolQs = getFromPool(sub, chapters[0]?.name || sub);
-      const needed = QUIZ_LENGTH - generated.length;
-      const extra = pickRandom(poolQs, needed);
-      generated.push(...extra);
-    }
+      if (generated.length < numQ) {
+        const poolQs = getFromPool(selectedSubject, selectedClass, selectedDifficulty);
+        const available = poolQs.filter((q) => !generated.some((g) => g.question === q.question));
+        const fill = pickRandom(available, numQ - generated.length);
+        fill.forEach((q, k) => {
+          if (!q.chapter) q.chapter = noChapters ? "General" : chapters[(generated.length + k) % chapters.length].name;
+          generated.push(q);
+        });
+      }
 
-    // If still not enough, use fallback questions
-    while (generated.length < 5) {
-      generated.push({
-        question: `Sample question for ${sub} — review your textbook for this topic.`,
-        options: ["Option A", "Option B", "Option C", "Option D"],
-        correct: 0,
-        explanation: "Please study this topic from your textbook.",
-        subject: sub,
-        chapter: chapters[0]?.name || "General",
-        source: "fallback",
+      if (generated.length === 0) {
+        generated.push({
+          question: `No ${selectedSubject} questions available right now. Try again in a moment.`,
+          options: ["OK", "Retry", "Back", "\u2014"], correct: 0, explanation: "Please try again.",
+          subject: selectedSubject, chapter: "General", source: "empty",
+        });
+      }
+
+      setQuestions(pickRandom(generated, Math.min(numQ, generated.length)));
+      setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(30);
+      setGenerating(false); setStep("quiz");
+    } catch {
+      setGenerating(false); setStep("count");
+    }
+  };
+
+  const cancelGeneration = () => { cancelRef.current = true; setGenerating(false); setStep("count"); };
+
+  const persistResult = (uid, finalScore, earnedPoints) => {
+    setSaveStatus("saving");
+    const attempt = (triesLeft) => {
+      Promise.allSettled([
+        saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints),
+        updateStreak(uid),
+      ]).then(([save, streak]) => {
+        if (save.status === "fulfilled" && streak.status === "fulfilled") setSaveStatus("saved");
+        else if (triesLeft > 1) setTimeout(() => attempt(triesLeft - 1), 3000);
+        else setSaveStatus("error");
       });
-    }
-
-    setQuestions(pickRandom(generated, Math.min(QUIZ_LENGTH, generated.length)));
-    setGenerating(false);
-    setTimeLeft(30);
+    };
+    attempt(2);
   };
 
   const nextQuestion = () => {
     clearInterval(timerRef.current);
-    setSelected(null);
-    setTimeLeft(30);
+    const q = questions[current];
+    if (!q) return;
+    const newAnswers = [...answers, { question: q.question, selected, correct: q.correct, options: q.options, explanation: q.explanation, chapter: q.chapter }];
+    setAnswers(newAnswers);
+    if (selected === q.correct) setScore((prev) => prev + 1);
+    setSelected(null); setTimeLeft(30);
     if (current + 1 >= questions.length) {
-      setPhase("result");
-    } else {
-      setCurrent((prev) => prev + 1);
-    }
+      setStep("result");
+      if (user?.uid) {
+        const finalScore = score + (selected === q.correct ? 1 : 0);
+        const ptsPerQ = POINTS_PER_Q[selectedDifficulty] || 10;
+        persistResult(user.uid, finalScore, finalScore * ptsPerQ);
+      } else setSaveStatus("error");
+    } else setCurrent((prev) => prev + 1);
   };
+
+  useEffect(() => {
+    nextQuestionRef.current = nextQuestion;
+    scheduleNextRef.current = (delay) => {
+      if (pendingTimeRef.current) clearTimeout(pendingTimeRef.current);
+      pendingTimeRef.current = setTimeout(() => { pendingTimeRef.current = null; nextQuestionRef.current?.(); }, delay);
+    };
+  });
 
   const handleAnswer = (idx) => {
-    if (selected !== null) return; // Already answered
+    if (selected !== null) return;
     clearInterval(timerRef.current);
     setSelected(idx);
-    if (idx === questions[current].correct) setScore((prev) => prev + 1);
-    setTimeout(() => nextQuestion(), 1500);
+    scheduleNextRef.current?.(1500);
   };
 
-  // Select phase
-  if (phase === "select") {
+  const reset = () => {
+    if (pendingTimeRef.current) clearTimeout(pendingTimeRef.current);
+    setStep("class"); setSelectedClass(null); setSelectedSubject(null);
+    setSelectedDifficulty(null); setSelectedCount(null); setQuestions([]);
+    setCurrent(0); setSelected(null); setScore(0); setAnswers([]); setSaveStatus(null);
+  };
+
+  const stepNum = { class: 1, subject: 2, difficulty: 3, count: 4, generating: 4, quiz: 4, result: 4 };
+  const currentStepNum = stepNum[step] || 1;
+
+  // Summary data
+  const summaryItems = [
+    { label: "Class", value: selectedClass ? `${selectedClass}th` : null },
+    { label: "Subject", value: selectedSubject },
+    { label: "Difficulty", value: selectedDifficulty ? selectedDifficulty.charAt(0).toUpperCase() + selectedDifficulty.slice(1) : null },
+    { label: "Questions", value: selectedCount ? String(selectedCount) : null },
+  ];
+
+  // --- QUIZ PHASE ---
+  if (step === "quiz") {
+    const q = questions[current];
+    if (!q) return null;
     return (
-      <div>
-        <div style={{ fontSize: 13, color: T.sub, marginBottom: 16 }}>Pick a subject to start a {QUIZ_LENGTH}-question quiz</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
-          {subjects.map((s) => (
-            <div
-              key={s}
-              onClick={() => startQuiz(s)}
-              style={{
-                background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: "16px 18px",
-                cursor: "pointer", transition: "border-color 0.15s",
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = T.primary; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = T.border; }}
-            >
-              <div style={{ fontSize: 14, fontWeight: 700, color: T.text }}>{s}</div>
-              <div style={{ fontSize: 11.5, color: T.sub, marginTop: 4 }}>Start quiz →</div>
+      <div className="mcq-card">
+        <div className="mcq-content">
+          <div className="mcq-topbar">
+            <div className="mcq-identity">
+              <div className="mcq-avatar">{initials}</div>
+              <div>
+                <h1>MCQ Practice</h1>
+                <div className="mcq-tag-row">
+                  <span className="mcq-tag">{user.board}</span>
+                  <span className="mcq-tag">Class {user.grade}</span>
+                </div>
+              </div>
             </div>
+            <button className="mcq-home-btn" onClick={() => onNavigate?.("home") || reset()}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
+              Home
+            </button>
+          </div>
+
+          {/* Progress bar */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <div style={{ fontSize: 12, color: "#8a8d9f", fontWeight: 500, minWidth: 60 }}>{current + 1}/{questions.length}</div>
+            <div style={{ flex: 1, height: 4, background: "#e7e8f2", borderRadius: 2, overflow: "hidden" }}>
+              <div style={{ width: `${((current + 1) / questions.length) * 100}%`, height: "100%", background: G, borderRadius: 2, transition: "width 0.3s" }} />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, color: timeLeft <= 10 ? "#F04A4A" : "#1c1d27" }}>
+              <IconClock /> {timeLeft}s
+            </div>
+          </div>
+
+          {/* Question */}
+          <div style={{ background: "#fff", border: "1px solid #e7e8f2", borderRadius: 12, padding: "20px 24px", marginBottom: 16 }}>
+            <div style={{ fontSize: 11, color: "#8a8d9f", marginBottom: 8 }}>{q.chapter}</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: "#1c1d27", lineHeight: 1.6 }}>{q.question}</div>
+          </div>
+
+          {/* Options */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {q.options.map((opt, idx) => {
+              const isCorrect = idx === q.correct;
+              const isSelected = idx === selected;
+              let bg = "#fff", border = "#e7e8f2", color = "#1c1d27";
+              if (selected !== null) {
+                if (isCorrect) { bg = "#EEFBF3"; border = "#22C77A"; color = "#22C77A"; }
+                else if (isSelected) { bg = "#FEF0EE"; border = "#F04A4A"; color = "#F04A4A"; }
+              }
+              return (
+                <div key={idx} onClick={() => handleAnswer(idx)}
+                  style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 10, border: `1px solid ${border}`, background: bg, cursor: selected !== null ? "default" : "pointer", fontSize: 13.5, color, fontWeight: 500, transition: "all 0.15s" }}>
+                  <div style={{ width: 24, height: 24, borderRadius: 6, border: `1px solid ${border}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
+                    {selected !== null && isCorrect ? <IconCheck /> : selected !== null && isSelected ? <IconX /> : String.fromCharCode(65 + idx)}
+                  </div>
+                  {opt}
+                </div>
+              );
+            })}
+          </div>
+
+          {selected !== null && q.explanation && (
+            <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 8, background: "#F8F9FA", border: "1px solid #e7e8f2", fontSize: 12.5, color: "#8a8d9f", lineHeight: 1.6 }}>
+              {q.explanation}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // --- RESULT PHASE ---
+  if (step === "result") {
+    const pct = Math.round((score / questions.length) * 100);
+    const ptsPerQ = POINTS_PER_Q[selectedDifficulty] || 10;
+    const pts = score * ptsPerQ;
+    const getMessage = (p) => {
+      if (p >= 90) return "Excellent!";
+      if (p >= 70) return "Good Job!";
+      if (p >= 50) return "Keep Studying!";
+      return "Needs Improvement";
+    };
+
+    return (
+      <div className="mcq-card">
+        <div className="mcq-content">
+          <div className="mcq-topbar">
+            <div className="mcq-identity">
+              <div className="mcq-avatar">{initials}</div>
+              <div>
+                <h1>MCQ Practice</h1>
+                <div className="mcq-tag-row">
+                  <span className="mcq-tag">{user.board}</span>
+                  <span className="mcq-tag">Class {user.grade}</span>
+                </div>
+              </div>
+            </div>
+            <button className="mcq-home-btn" onClick={() => onNavigate?.("home") || reset()}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
+              Home
+            </button>
+          </div>
+
+          <div style={{ textAlign: "center", marginBottom: 24 }}>
+            <GradeCircle pct={pct} />
+            <div style={{ fontSize: 20, fontWeight: 800, color: "#1c1d27", marginTop: 14 }}>{getMessage(pct)}</div>
+            <div style={{ fontSize: 13, color: "#8a8d9f", marginTop: 4 }}>{selectedSubject} · {selectedClass}th · {selectedDifficulty} ({ptsPerQ} pts/q)</div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 20 }}>
+            {[
+              { label: "Correct", value: score, color: "#22C77A", bg: "#EEFBF3" },
+              { label: "Wrong", value: questions.length - score, color: "#F04A4A", bg: "#FEF0EE" },
+              { label: "Points", value: `+${pts}`, color: "#F5A623", bg: "#FFF8E1" },
+            ].map((s) => (
+              <div key={s.label} style={{ background: s.bg, borderRadius: 10, padding: "14px 12px", textAlign: "center" }}>
+                <div style={{ fontSize: 20, fontWeight: 800, color: s.color }}>{s.value}</div>
+                <div style={{ fontSize: 11, color: "#8a8d9f", marginTop: 2 }}>{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ background: "#FFF8E1", border: "1px solid #F5E6B8", borderRadius: 10, padding: "12px 16px", marginBottom: 20, display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 18 }}>{String.fromCodePoint(0x1F3C6)}</span>
+            <div>
+              {saveStatus === "error" ? (
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#F04A4A" }}>Couldn't save your result. Please try again.</div>
+              ) : saveStatus === "saving" ? (
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#F5A623" }}>+{pts} points saving...</div>
+              ) : (
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#F5A623" }}>+{pts} points added to Leaderboard!</div>
+              )}
+            </div>
+          </div>
+
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#1c1d27", marginBottom: 12 }}>Review Answers</div>
+          {answers.map((a, i) => (
+            <div key={i} style={{ background: "#fff", border: "1px solid #e7e8f2", borderRadius: 10, padding: "14px 16px", marginBottom: 10 }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 8 }}>
+                <div style={{ width: 20, height: 20, borderRadius: 4, background: a.selected === a.correct ? "#EEFBF3" : "#FEF0EE", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>
+                  {a.selected === a.correct ? <IconCheck /> : <IconX />}
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#1c1d27" }}>Q{i + 1}. {a.question}</div>
+              </div>
+              <div style={{ marginLeft: 28, fontSize: 12, lineHeight: 1.6 }}>
+                <div style={{ color: "#22C77A", marginBottom: 2 }}>&#10003; {a.options[a.correct]}</div>
+                {a.selected !== a.correct && a.selected !== null && (
+                  <div style={{ color: "#F04A4A", marginBottom: 2 }}>&#10007; Your answer: {a.options[a.selected]}</div>
+                )}
+                {a.explanation && <div style={{ color: "#8a8d9f", marginTop: 4 }}>{a.explanation}</div>}
+              </div>
+            </div>
+          ))}
+
+          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 20 }}>
+            <div onClick={reset} style={{ padding: "10px 20px", borderRadius: 8, border: "1px solid #e7e8f2", background: "#fff", color: "#1c1d27", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
+              Try another subject
+            </div>
+            <div onClick={() => { setStep("generating"); startQuiz(); }} style={{ padding: "10px 20px", borderRadius: 8, background: G, color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+              Retry {selectedSubject}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- GENERATING PHASE ---
+  if (step === "generating") {
+    return (
+      <div className="mcq-card">
+        <div className="mcq-content" style={{ textAlign: "center", padding: "60px 34px" }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "#1c1d27" }}>Generating questions...</div>
+          <div style={{ fontSize: 12, color: "#8a8d9f", marginTop: 6 }}>{selectedSubject} · {selectedDifficulty} · {selectedCount} questions</div>
+          <div style={{ width: 200, height: 4, background: "#e7e8f2", borderRadius: 2, margin: "16px auto", overflow: "hidden" }}>
+            <div style={{ width: "60%", height: "100%", background: G, borderRadius: 2 }} />
+          </div>
+          <div onClick={cancelGeneration} style={{ marginTop: 18, fontSize: 12.5, color: "#8a8d9f", cursor: "pointer", textDecoration: "underline" }}>Cancel</div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- SETUP STEPS (class / subject / difficulty / count) ---
+  const SUBJECT_CHIPS = subjects.map(s => ({ name: s.name || s, icon: SUBJECT_ICONS[s.name || s] || "\uD83D\uDCDA" }));
+
+  return (
+    <div className="mcq-card">
+      {/* Top strip */}
+      <div className="mcq-top-strip">
+        <span className="mcq-strip-label">SUBJECTS COVERED</span>
+        <div className="mcq-subject-chips">
+          {SUBJECT_CHIPS.map((s) => (
+            <span className="mcq-chip" key={s.name}>
+              <span>{s.icon}</span> {s.name}
+            </span>
           ))}
         </div>
       </div>
-    );
-  }
 
-  // Generating
-  if (generating) {
-    return (
-      <div style={{ textAlign: "center", padding: 60 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>Generating questions...</div>
-        <div style={{ fontSize: 12, color: T.sub, marginTop: 6 }}>Preparing your {subject} quiz</div>
-        <div style={{ width: 200, height: 4, background: T.bg, borderRadius: 2, margin: "16px auto", overflow: "hidden" }}>
-          <div style={{ width: "60%", height: "100%", background: G, borderRadius: 2, animation: "pulse 1.5s infinite" }} />
-        </div>
-      </div>
-    );
-  }
-
-  // Result phase
-  if (phase === "result") {
-    const pct = Math.round((score / questions.length) * 100);
-    return (
-      <div style={{ maxWidth: 480, margin: "0 auto", textAlign: "center", padding: "40px 0" }}>
-        <div style={{ fontSize: 48, fontWeight: 800, color: pct >= 70 ? T.success : T.danger }}>{pct}%</div>
-        <div style={{ fontSize: 16, fontWeight: 600, color: T.text, marginTop: 8 }}>
-          {score}/{questions.length} correct
-        </div>
-        <div style={{ fontSize: 13, color: T.sub, marginTop: 4 }}>
-          {pct >= 90 ? "Excellent work!" : pct >= 70 ? "Good job!" : pct >= 50 ? "Keep practicing!" : "Review the topic and try again."}
-        </div>
-        <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 24 }}>
-          <div onClick={() => { setPhase("select"); setSubject(null); }} style={{ padding: "10px 20px", borderRadius: 8, border: `1px solid ${T.border}`, background: "#fff", color: T.text, fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
-            Try another subject
-          </div>
-          <div onClick={() => { setCurrent(0); setScore(0); setSelected(null); setPhase("quiz"); setTimeLeft(30); }} style={{ padding: "10px 20px", borderRadius: 8, background: G, color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-            Retry {subject}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Quiz phase
-  const q = questions[current];
-  if (!q) return null;
-
-  return (
-    <div style={{ maxWidth: 600 }}>
-      {/* Progress bar */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-        <div style={{ fontSize: 12, color: T.sub, fontWeight: 500, minWidth: 60 }}>
-          {current + 1}/{questions.length}
-        </div>
-        <div style={{ flex: 1, height: 4, background: T.bg, borderRadius: 2, overflow: "hidden" }}>
-          <div style={{ width: `${((current + 1) / questions.length) * 100}%`, height: "100%", background: G, borderRadius: 2, transition: "width 0.3s" }} />
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, color: timeLeft <= 10 ? T.danger : T.text }}>
-          <IconClock /> {timeLeft}s
-        </div>
-      </div>
-
-      {/* Question */}
-      <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, padding: "20px 24px", marginBottom: 16 }}>
-        <div style={{ fontSize: 11, color: T.sub, marginBottom: 8 }}>{q.chapter}</div>
-        <div style={{ fontSize: 15, fontWeight: 600, color: T.text, lineHeight: 1.6 }}>{q.question}</div>
-      </div>
-
-      {/* Options */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {q.options.map((opt, idx) => {
-          const isCorrect = idx === q.correct;
-          const isSelected = idx === selected;
-          let bg = T.card;
-          let border = T.border;
-          let color = T.text;
-          if (selected !== null) {
-            if (isCorrect) { bg = "#EEFBF3"; border = T.success; color = T.success; }
-            else if (isSelected && !isCorrect) { bg = "#FEF0EE"; border = T.danger; color = T.danger; }
-          }
-          return (
-            <div
-              key={idx}
-              onClick={() => handleAnswer(idx)}
-              style={{
-                display: "flex", alignItems: "center", gap: 12, padding: "14px 16px",
-                borderRadius: 10, border: `1px solid ${border}`, background: bg, cursor: selected !== null ? "default" : "pointer",
-                fontSize: 13.5, color, fontWeight: 500, transition: "all 0.15s",
-              }}
-            >
-              <div style={{ width: 24, height: 24, borderRadius: 6, border: `1px solid ${border}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
-                {selected !== null && isCorrect ? <IconCheck /> : selected !== null && isSelected ? <IconX /> : String.fromCharCode(65 + idx)}
+      <div className="mcq-content">
+        {/* Topbar */}
+        <div className="mcq-topbar">
+          <div className="mcq-identity">
+            <div className="mcq-avatar">{initials}</div>
+            <div>
+              <h1>MCQ Practice</h1>
+              <div className="mcq-tag-row">
+                <span className="mcq-tag">{user.board}</span>
+                <span className="mcq-tag">Class {user.grade}</span>
               </div>
-              {opt}
             </div>
-          );
-        })}
+          </div>
+          <button className="mcq-home-btn" onClick={() => onNavigate?.("home") || reset()}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
+            Home
+          </button>
+        </div>
+
+        {/* Stepper */}
+        <div className="mcq-stepper">
+          {STEPS.map((label, i) => {
+            const num = i + 1;
+            const isActive = num === currentStepNum;
+            const isDone = num < currentStepNum;
+            return (
+              <div className={`mcq-step${isActive ? " active" : ""}${isDone ? " done" : ""}`} key={label}>
+                <div className="mcq-step-line" />
+                <div className="mcq-step-circle">{isDone ? "\u2713" : num}</div>
+                <span className="mcq-step-label">{label}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mcq-body">
+          <div>
+            {/* Step 1: Class */}
+            {step === "class" && (
+              <>
+                <div className="mcq-step-heading">Step 1 — <strong>Select your class</strong></div>
+                <div className="mcq-class-grid">
+                  {["9", "10", "11", "12"].map((g) => (
+                    <div key={g} className={`mcq-class-card${g === user.grade ? " current" : ""}`}
+                      onClick={() => { setSelectedClass(g); setStep("subject"); }}>
+                      <div className="mcq-class-info">
+                        <span className="mcq-class-grade">{g}th</span>
+                        <span className="mcq-class-sub">{g === user.grade ? "Your current class" : `Grade ${g}`}</span>
+                      </div>
+                      <div className="mcq-class-arrow">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* Step 2: Subject */}
+            {step === "subject" && (
+              <>
+                <div className="mcq-step-heading">Step 2 — <strong>Select subject</strong></div>
+                <div className="mcq-subject-grid">
+                  {subjects.map((s) => {
+                    const name = s.name || s;
+                    return (
+                      <div key={name} className="mcq-subject-card"
+                        onClick={() => { setSelectedSubject(name); setStep("difficulty"); }}>
+                        <div className="mcq-subject-icon">{SUBJECT_ICONS[name] || "\uD83D\uDCDA"}</div>
+                        <div className="mcq-subject-name">{name}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mcq-back" onClick={() => setStep("class")}>
+                  <IconArrowLeft /> Back
+                </div>
+              </>
+            )}
+
+            {/* Step 3: Difficulty */}
+            {step === "difficulty" && (
+              <>
+                <div className="mcq-step-heading">Step 3 — <strong>Select difficulty</strong></div>
+                <div className="mcq-diff-grid">
+                  {DIFFICULTY_OPTIONS.map((d) => (
+                    <div key={d.id} className="mcq-diff-card"
+                      onClick={() => { setSelectedDifficulty(d.id); setStep("count"); }}>
+                      <div className="mcq-diff-dot" style={{ background: d.color }} />
+                      <div className="mcq-diff-label">{d.label}</div>
+                      <div className="mcq-diff-desc">{d.desc}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mcq-back" onClick={() => setStep("subject")}>
+                  <IconArrowLeft /> Back
+                </div>
+              </>
+            )}
+
+            {/* Step 4: Count */}
+            {step === "count" && (
+              <>
+                <div className="mcq-step-heading">Step 4 — <strong>Number of questions</strong></div>
+                <div className="mcq-count-grid">
+                  {QUESTION_COUNTS.map((n) => (
+                    <div key={n} className="mcq-count-card"
+                      onClick={() => { setSelectedCount(n); startQuiz(n); }}>
+                      <div className="mcq-count-num">{n}</div>
+                      <div className="mcq-count-label">questions</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mcq-back" onClick={() => setStep("difficulty")}>
+                  <IconArrowLeft /> Back
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Live summary */}
+          <div className="mcq-summary">
+            <h4>Your quiz so far</h4>
+            {summaryItems.map((s) => (
+              <div className="mcq-sum-row" key={s.label}>
+                <span className="mcq-sum-label">{s.label}</span>
+                <span className={`mcq-sum-value${s.value ? "" : " pending"}`}>{s.value || "Not set"}</span>
+              </div>
+            ))}
+            <p className="mcq-sum-note">
+              {selectedClass ? "Great, pick a subject next!" : "Pick a class to continue — each choice fills in here as you go."}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Explanation */}
-      {selected !== null && (
-        <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 8, background: "#F8F9FA", border: `1px solid ${T.border}`, fontSize: 12.5, color: T.sub, lineHeight: 1.6 }}>
-          {q.explanation}
+      {/* Footer tip */}
+      <div className="mcq-footer">
+        <div className="mcq-footer-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.5.5.8 1.1.8 1.8V16h6.4v-.7c0-.7.3-1.3.8-1.8A6 6 0 0012 3z" />
+          </svg>
         </div>
-      )}
+        <div className="mcq-footer-text">
+          <strong>{tip.title}</strong>
+          <span>{tip.text}</span>
+        </div>
+      </div>
     </div>
   );
 }

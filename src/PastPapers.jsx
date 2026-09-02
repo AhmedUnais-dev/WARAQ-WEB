@@ -1,130 +1,253 @@
 import { useState } from "react";
-import { T } from "./theme";
+import "./PastPapers.css";
 
-// Static past paper data — organized by year and subject
+// Subject icons and colors
+const SUBJECT_STYLES = {
+  "Physics": { icon: "\u26A1", bg: "#FFE8D9", fg: "#EA580C" },
+  "Chemistry": { icon: "\uD83E\uDDEA", bg: "#CCFBF1", fg: "#0D9488" },
+  "Biology": { icon: "\uD83E\uDDEC", bg: "#DCFCE7", fg: "#16A34A" },
+  "Mathematics": { icon: "\uD83D\uDCD0", bg: "#EDE9FE", fg: "#7C3AED" },
+  "English": { icon: "\uD83D\uDCD6", bg: "#FCE7F3", fg: "#DB2777" },
+  "Urdu": { icon: "\u270D\uFE0F", bg: "#FEF3C7", fg: "#D97706" },
+  "Islamiyat": { icon: "\uD83D\uDD4C", bg: "#E0E7FF", fg: "#4F46E5" },
+  "Pak Studies": { icon: "\uD83C\uDDF5\uD83C\uDDF0", bg: "#CFFAFE", fg: "#0891B2" },
+  "Computer Science": { icon: "\uD83D\uDCBB", bg: "#DBEAFE", fg: "#2563EB" },
+  "Economics": { icon: "\uD83D\uDCC8", bg: "#D1FAE5", fg: "#059669" },
+  "Statistics": { icon: "\uD83D\uDCCA", bg: "#FEF3C7", fg: "#D97706" },
+};
+
+// Comprehensive past paper data
 const PAST_PAPERS = [
-  // Grade 9
-  { grade: "9", subject: "Physics", year: 2024, board: "BSEK", chapters: ["Kinematics", "Dynamics", "Work & Energy"] },
-  { grade: "9", subject: "Physics", year: 2023, board: "BSEK", chapters: ["Dynamics", "Sound", "Light"] },
-  { grade: "9", subject: "Physics", year: 2022, board: "BSEK", chapters: ["Kinematics", "Gravitation", "Electricity"] },
-  { grade: "9", subject: "Chemistry", year: 2024, board: "BSEK", chapters: ["Chemical Bonding", "Acids & Bases", "Organic Chemistry"] },
-  { grade: "9", subject: "Chemistry", year: 2023, board: "BSEK", chapters: ["Periodic Table", "Chemical Reactions", "States of Matter"] },
-  { grade: "9", subject: "Biology", year: 2024, board: "BSEK", chapters: ["Cells & Tissues", "Enzymes", "Reproduction"] },
-  { grade: "9", subject: "Biology", year: 2023, board: "BSEK", chapters: ["Cell Division", "Kingdom Plantae", "Nutrition"] },
-  { grade: "9", subject: "Mathematics", year: 2024, board: "BSEK", chapters: ["Algebraic Expressions", "Factorisation", "Quadratic Equations"] },
-  { grade: "9", subject: "Mathematics", year: 2023, board: "BSEK", chapters: ["Matrices", "Linear Equations", "Trigonometry"] },
-  { grade: "9", subject: "English", year: 2024, board: "BSEK", chapters: ["Comprehension", "Grammar", "Essay Writing"] },
-  { grade: "9", subject: "Urdu", year: 2024, board: "BSEK", chapters: ["Prose", "Poetry", "Essay"] },
-  // Grade 10
-  { grade: "10", subject: "Physics", year: 2024, board: "BSEK", chapters: ["Current Electricity", "Electromagnetism", "Sound"] },
-  { grade: "10", subject: "Physics", year: 2023, board: "BSEK", chapters: ["Light", "Simple Machines", "Work & Energy"] },
-  { grade: "10", subject: "Chemistry", year: 2024, board: "BSEK", chapters: ["Chemical Equilibrium", "Organic Chemistry", "Acids & Bases"] },
-  { grade: "10", subject: "Biology", year: 2024, board: "BSEK", chapters: ["Homeostasis", "Reproduction", "Genetics"] },
-  { grade: "10", subject: "Mathematics", year: 2024, board: "BSEK", chapters: ["Quadratic Equations", "Matrices", "Trigonometry"] },
-  { grade: "10", subject: "English", year: 2024, board: "BSEK", chapters: ["Comprehension", "Translation", "Letter Writing"] },
-  { grade: "10", subject: "Urdu", year: 2024, board: "BSEK", chapters: ["Prose", "Poetry", "Grammar"] },
-  // Grade 11
-  { grade: "11", subject: "Physics", year: 2024, board: "BSEK", chapters: ["Electrostatics", "Current Electricity", "Waves"] },
-  { grade: "11", subject: "Physics", year: 2023, board: "BSEK", chapters: ["Motion & Force", "Circular Motion", "Optics"] },
-  { grade: "11", subject: "Chemistry", year: 2024, board: "BSEK", chapters: ["Atomic Structure", "Chemical Bonding", "Equilibrium"] },
-  { grade: "11", subject: "Biology", year: 2024, board: "BSEK", chapters: ["Homeostasis", "Nervous Coordination", "Reproduction"] },
-  { grade: "11", subject: "Mathematics", year: 2024, board: "BSEK", chapters: ["Complex Numbers", "Matrices", "Calculus"] },
-  { grade: "11", subject: "Computer Science", year: 2024, board: "BSEK", chapters: ["C++ Programming", "Data Types", "Control Structures"] },
-  { grade: "11", subject: "English", year: 2024, board: "BSEK", chapters: ["Comprehension", "Grammar", "Essay"] },
-  { grade: "11", subject: "Urdu", year: 2024, board: "BSEK", chapters: ["Prose", "Poetry", "Essay"] },
-  // Grade 12
-  { grade: "12", subject: "Physics", year: 2024, board: "BSEK", chapters: ["Nuclear Physics", "Electromagnetism", "Electrostatics"] },
-  { grade: "12", subject: "Physics", year: 2023, board: "BSEK", chapters: ["Optics", "Current Electricity", "Waves"] },
-  { grade: "12", subject: "Chemistry", year: 2024, board: "BSEK", chapters: ["Organic Chemistry", "Reaction Kinetics", "Thermochemistry"] },
-  { grade: "12", subject: "Biology", year: 2024, board: "BSEK", chapters: ["Inheritance", "Evolution", "Biotechnology"] },
-  { grade: "12", subject: "Mathematics", year: 2024, board: "BSEK", chapters: ["Integration", "Differentiation", "Vectors"] },
-  { grade: "12", subject: "Computer Science", year: 2024, board: "BSEK", chapters: ["OOP", "Pointers", "Data Structures"] },
-  { grade: "12", subject: "English", year: 2024, board: "BSEK", chapters: ["Comprehension", "Translation", "Grammar"] },
-  { grade: "12", subject: "Urdu", year: 2024, board: "BSEK", chapters: ["Prose", "Poetry", "Grammar"] },
+  // BSEK 9th
+  { subject: "Physics", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2023, session: "Supplementary", board: "BSEK", grade: "9", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2022, session: "Annual", board: "BSEK", grade: "9", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2021, session: "Annual", board: "BSEK", grade: "9", mcqs: 25, marks: 75 },
+  { subject: "Chemistry", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 20, marks: 68 },
+  { subject: "Chemistry", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 20, marks: 68 },
+  { subject: "Chemistry", year: 2023, session: "Supplementary", board: "BSEK", grade: "9", mcqs: 20, marks: 68 },
+  { subject: "Chemistry", year: 2022, session: "Annual", board: "BSEK", grade: "9", mcqs: 20, marks: 68 },
+  { subject: "Biology", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 20, marks: 75 },
+  { subject: "Biology", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 20, marks: 75 },
+  { subject: "Biology", year: 2022, session: "Annual", board: "BSEK", grade: "9", mcqs: 20, marks: 75 },
+  { subject: "Mathematics", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 75 },
+  { subject: "Mathematics", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 75 },
+  { subject: "Mathematics", year: 2022, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 75 },
+  { subject: "English", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 0, marks: 75 },
+  { subject: "English", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 0, marks: 75 },
+  { subject: "Urdu", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 0, marks: 75 },
+  { subject: "Urdu", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 0, marks: 75 },
+  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 50 },
+  { subject: "Pak Studies", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 50 },
+  { subject: "Islamiyat", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 50 },
+  { subject: "Islamiyat", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 50 },
+  { subject: "Computer Science", year: 2024, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 50 },
+  { subject: "Computer Science", year: 2023, session: "Annual", board: "BSEK", grade: "9", mcqs: 15, marks: 50 },
+  // BSEK 10th
+  { subject: "Physics", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2023, session: "Supplementary", board: "BSEK", grade: "10", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2022, session: "Annual", board: "BSEK", grade: "10", mcqs: 25, marks: 75 },
+  { subject: "Chemistry", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 20, marks: 68 },
+  { subject: "Chemistry", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 20, marks: 68 },
+  { subject: "Chemistry", year: 2022, session: "Annual", board: "BSEK", grade: "10", mcqs: 20, marks: 68 },
+  { subject: "Biology", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 20, marks: 75 },
+  { subject: "Biology", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 20, marks: 75 },
+  { subject: "Biology", year: 2022, session: "Annual", board: "BSEK", grade: "10", mcqs: 20, marks: 75 },
+  { subject: "Mathematics", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 75 },
+  { subject: "Mathematics", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 75 },
+  { subject: "Mathematics", year: 2022, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 75 },
+  { subject: "English", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 0, marks: 75 },
+  { subject: "English", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 0, marks: 75 },
+  { subject: "Urdu", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 0, marks: 75 },
+  { subject: "Urdu", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 0, marks: 75 },
+  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
+  { subject: "Islamiyat", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
+  { subject: "Computer Science", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
+  // BIEK 9th
+  { subject: "Physics", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2023, session: "Annual", board: "BIEK", grade: "9", mcqs: 25, marks: 75 },
+  { subject: "Chemistry", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 20, marks: 68 },
+  { subject: "Chemistry", year: 2023, session: "Annual", board: "BIEK", grade: "9", mcqs: 20, marks: 68 },
+  { subject: "Biology", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 20, marks: 75 },
+  { subject: "Mathematics", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 15, marks: 75 },
+  { subject: "Mathematics", year: 2023, session: "Annual", board: "BIEK", grade: "9", mcqs: 15, marks: 75 },
+  { subject: "English", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 0, marks: 75 },
+  { subject: "Urdu", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 0, marks: 75 },
+  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 15, marks: 50 },
+  { subject: "Islamiyat", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 15, marks: 50 },
+  // BIEK 10th
+  { subject: "Physics", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 25, marks: 75 },
+  { subject: "Physics", year: 2023, session: "Annual", board: "BIEK", grade: "10", mcqs: 25, marks: 75 },
+  { subject: "Chemistry", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 20, marks: 68 },
+  { subject: "Biology", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 20, marks: 75 },
+  { subject: "Mathematics", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 75 },
+  { subject: "English", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 0, marks: 75 },
+  { subject: "Urdu", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 0, marks: 75 },
+  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 50 },
 ];
 
-export default function PastPapers({ user }) {
-  const [selectedYear, setSelectedYear] = useState("all");
-  const [selectedSubject, setSelectedSubject] = useState("all");
+export default function PastPapers({ user, onNavigate }) {
+  const [board, setBoard] = useState("BSEK");
+  const [grade, setGrade] = useState("9");
+  const [yearFilter, setYearFilter] = useState("All");
+  const [subjectFilter, setSubjectFilter] = useState("All");
+  const [openSubject, setOpenSubject] = useState(null);
 
-  const years = [...new Set(PAST_PAPERS.map((p) => p.year))].sort((a, b) => b - a);
-  const subjects = [...new Set(PAST_PAPERS.filter((p) => p.grade === user.grade).map((p) => p.subject))].sort();
+  const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
+  // Filter papers
   const filtered = PAST_PAPERS.filter((p) => {
-    if (p.grade !== user.grade) return false;
-    if (selectedYear !== "all" && p.year !== parseInt(selectedYear)) return false;
-    if (selectedSubject !== "all" && p.subject !== selectedSubject) return false;
+    if (p.board !== board) return false;
+    if (p.grade !== grade) return false;
+    if (yearFilter !== "All" && p.year !== parseInt(yearFilter)) return false;
+    if (subjectFilter !== "All" && p.subject !== subjectFilter) return false;
     return true;
   });
 
+  // Get unique years and subjects for filters
+  const allForBoard = PAST_PAPERS.filter((p) => p.board === board && p.grade === grade);
+  const years = [...new Set(allForBoard.map((p) => p.year))].sort((a, b) => b - a);
+  const subjects = [...new Set(allForBoard.map((p) => p.subject))].sort();
+
+  // Group by subject
+  const grouped = {};
+  filtered.forEach((p) => {
+    if (!grouped[p.subject]) grouped[p.subject] = [];
+    grouped[p.subject].push(p);
+  });
+
+  // Sort each group by year descending
+  Object.values(grouped).forEach((papers) => papers.sort((a, b) => b.year - a.year));
+
+  const subjectEntries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+
   return (
-    <div>
-      {/* Filters */}
-      <div style={{ display: "flex", gap: 10, marginBottom: 18 }}>
-        <select
-          value={selectedYear}
-          onChange={(e) => setSelectedYear(e.target.value)}
-          style={{ padding: "8px 12px", borderRadius: 8, border: `1px solid ${T.border}`, fontSize: 12.5, color: T.text, background: T.card, outline: "none" }}
-        >
-          <option value="all">All years</option>
-          {years.map((y) => <option key={y} value={y}>{y}</option>)}
-        </select>
-        <select
-          value={selectedSubject}
-          onChange={(e) => setSelectedSubject(e.target.value)}
-          style={{ padding: "8px 12px", borderRadius: 8, border: `1px solid ${T.border}`, fontSize: 12.5, color: T.text, background: T.card, outline: "none" }}
-        >
-          <option value="all">All subjects</option>
-          {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <div style={{ fontSize: 12, color: T.sub, alignSelf: "center" }}>
-          {filtered.length} paper{filtered.length !== 1 ? "s" : ""}
+    <div className="pastpapers-page">
+      {/* Topbar */}
+      <header className="pp-topbar">
+        <div className="pp-identity">
+          <div className="pp-avatar">{initials}</div>
+          <div>
+            <div className="pp-page-title">Past Papers</div>
+            <div className="pp-pills">
+              <span className="pp-pill">{user.board}</span>
+              <span className="pp-pill">Class {user.grade}</span>
+            </div>
+          </div>
+        </div>
+        <button className="pp-home-btn" onClick={() => onNavigate?.("home")}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          Home
+        </button>
+      </header>
+
+      {/* Board tabs + meta */}
+      <div className="pp-controls">
+        <div className="pp-board-tabs">
+          {["BSEK", "BIEK"].map((b) => (
+            <button
+              key={b}
+              className={`pp-board-tab${board === b ? " active" : ""}`}
+              onClick={() => { setBoard(b); setSubjectFilter("All"); }}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+        <div className="pp-meta">
+          <span>Class {grade}th</span>
+          <span>{filtered.length} paper{filtered.length !== 1 ? "s" : ""}</span>
         </div>
       </div>
 
-      {/* Papers list */}
-      {filtered.length === 0 ? (
-        <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: 40, textAlign: "center" }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>No papers found</div>
-          <div style={{ fontSize: 12, color: T.sub, marginTop: 4 }}>Try adjusting your filters</div>
+      {/* Grade selector */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        {["9", "10", "11", "12"].map((g) => (
+          <button
+            key={g}
+            onClick={() => { setGrade(g); setSubjectFilter("All"); }}
+            style={{
+              padding: "6px 14px", borderRadius: 8, border: `1px solid ${grade === g ? "#5B4FE5" : "#ECEDF2"}`,
+              background: grade === g ? "#EEF0FF" : "#fff", color: grade === g ? "#5B4FE5" : "#6B7280",
+              fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+            }}
+          >
+            {g}th
+          </button>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="pp-filters">
+        <select className="pp-filter" value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
+          <option value="All">All years</option>
+          {years.map((y) => <option key={y} value={y}>{y}</option>)}
+        </select>
+        <select className="pp-filter" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
+          <option value="All">All subjects</option>
+          {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+
+      {/* Subject cards */}
+      {subjectEntries.length === 0 ? (
+        <div className="pp-empty">
+          <div className="pp-empty-icon">{"\uD83D\uDCC4"}</div>
+          <div className="pp-empty-title">No papers found</div>
+          <div className="pp-empty-sub">Try changing the board, grade, or filters.</div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {filtered.map((p, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: T.card,
-                border: `1px solid ${T.border}`,
-                borderRadius: 10,
-                padding: "14px 18px",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{p.subject} — {p.year}</div>
-                <div style={{ fontSize: 11.5, color: T.sub, marginTop: 3 }}>
-                  {p.board} · Key topics: {p.chapters.join(", ")}
+        subjectEntries.map(([subject, papers]) => {
+          const style = SUBJECT_STYLES[subject] || { icon: "\uD83D\uDCDA", bg: "#F1F2F6", fg: "#6B7280" };
+          const avgMarks = Math.round(papers.reduce((s, p) => s + p.marks, 0) / papers.length);
+          const avgMcqs = Math.round(papers.reduce((s, p) => s + p.mcqs, 0) / papers.length);
+          const isOpen = openSubject === subject;
+
+          return (
+            <div className={`pp-subject-card${isOpen ? " open" : ""}`} key={subject}>
+              <div className="pp-subject-header" onClick={() => setOpenSubject(isOpen ? null : subject)}>
+                <div className="pp-subject-icon" style={{ background: style.bg }}>
+                  {String.fromCodePoint(subject === "Physics" ? 0x26A1 : subject === "Chemistry" ? 0x1F9EA : subject === "Biology" ? 0x1F9EC : subject === "Mathematics" ? 0x1F4D0 : subject === "English" ? 0x1F4D6 : subject === "Urdu" ? 0x270D : subject === "Islamiyat" ? 0x1F54C : subject === "Pak Studies" ? 0x1F1F5 : subject === "Computer Science" ? 0x1F4BB : 0x1F4DA)}
                 </div>
+                <div className="pp-subject-info">
+                  <div className="pp-subject-name">{subject}</div>
+                  <div className="pp-subject-meta">{avgMarks} marks · {avgMcqs} MCQs each</div>
+                </div>
+                <div className="pp-subject-count">{papers.length} paper{papers.length !== 1 ? "s" : ""}</div>
+                <svg className="pp-subject-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
               </div>
-              <div
-                style={{
-                  padding: "7px 14px",
-                  borderRadius: 7,
-                  border: `1px solid ${T.border}`,
-                  fontSize: 12,
-                  fontWeight: 500,
-                  color: T.primary,
-                  cursor: "pointer",
-                }}
-              >
-                View
+
+              <div className="pp-papers">
+                {papers.map((p, i) => (
+                  <div className="pp-paper-row" key={i}>
+                    <div className="pp-paper-year">
+                      <div className="yr">{p.year}</div>
+                      <div className="session">{p.session === "Annual" ? "ANN" : "SUPP"}</div>
+                    </div>
+                    <div className="pp-paper-info">
+                      <div className="pp-paper-meta">{p.board} · {p.marks} marks</div>
+                      <div className="pp-paper-tags">
+                        <span className={`pp-tag ${p.session === "Annual" ? "annual" : "supp"}`}>
+                          {p.session}
+                        </span>
+                        {p.mcqs > 0 && (
+                          <span className="pp-tag mcqs">{p.mcqs} MCQs</span>
+                        )}
+                      </div>
+                    </div>
+                    <button className="pp-practice-btn">Practice</button>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
+          );
+        })
       )}
     </div>
   );

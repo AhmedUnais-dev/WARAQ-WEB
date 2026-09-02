@@ -1,0 +1,245 @@
+/* PastPapers.css — Claude's expandable subject cards design */
+.pastpapers-page {
+  --bg: #F4F5F9;
+  --card: #FFFFFF;
+  --ink: #14161F;
+  --ink-soft: #6B7280;
+  --border: #ECEDF2;
+  --primary: #5B4FE5;
+  --primary-soft: #EEF0FF;
+  --pill-bg: #F1F2F6;
+  --success: #22C77A;
+  --success-soft: #EEFBF3;
+  --warning: #F5A623;
+  --warning-soft: #FFF8E1;
+
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.pastpapers-page * { box-sizing: border-box; }
+
+/* ---------- Top bar ---------- */
+.pp-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.pp-identity { display: flex; align-items: center; gap: 12px; }
+.pp-avatar {
+  width: 38px; height: 38px; border-radius: 12px;
+  background: var(--primary-soft); color: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.8rem;
+}
+.pp-page-title { font-weight: 700; font-size: 1.05rem; line-height: 1.2; }
+.pp-pills { display: flex; gap: 6px; margin-top: 4px; }
+.pp-pill {
+  background: var(--pill-bg); color: var(--ink-soft);
+  font-size: 0.68rem; font-weight: 500; padding: 2px 9px; border-radius: 999px;
+}
+.pp-home-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--primary); color: #fff; border: none;
+  padding: 9px 16px; border-radius: 10px; font-family: inherit;
+  font-weight: 600; font-size: 0.85rem; cursor: pointer;
+}
+.pp-home-btn svg { width: 14px; height: 14px; }
+.pp-home-btn:hover { background: #4C41D6; }
+
+/* ---------- Board tabs + filters ---------- */
+.pp-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pp-board-tabs {
+  display: flex;
+  gap: 0;
+  background: var(--pill-bg);
+  padding: 3px;
+  border-radius: 8px;
+}
+.pp-board-tab {
+  padding: 7px 16px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.pp-board-tab.active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(20,22,31,0.08);
+}
+
+.pp-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.pp-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.pp-filter {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236B7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+}
+.pp-filter:focus { outline: none; border-color: var(--primary); }
+
+/* ---------- Subject cards ---------- */
+.pp-subject-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  transition: box-shadow 0.15s ease;
+}
+.pp-subject-card:hover { box-shadow: 0 2px 8px rgba(20,22,31,0.06); }
+
+.pp-subject-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  cursor: pointer;
+}
+.pp-subject-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.pp-subject-info { flex: 1; }
+.pp-subject-name { font-weight: 700; font-size: 0.95rem; }
+.pp-subject-meta { font-size: 0.72rem; color: var(--ink-soft); margin-top: 2px; }
+.pp-subject-count {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.pp-subject-chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-soft);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+.pp-subject-card.open .pp-subject-chevron { transform: rotate(180deg); }
+
+/* ---------- Papers list ---------- */
+.pp-papers {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+.pp-subject-card.open .pp-papers { max-height: 600px; }
+
+.pp-paper-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px 12px 74px;
+  border-top: 1px solid var(--border);
+}
+.pp-paper-year {
+  width: 48px;
+  flex-shrink: 0;
+}
+.pp-paper-year .yr {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.pp-paper-year .session {
+  font-size: 0.62rem;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.pp-paper-info { flex: 1; }
+.pp-paper-meta { font-size: 0.72rem; color: var(--ink-soft); }
+.pp-paper-tags { display: flex; gap: 6px; margin-top: 4px; }
+.pp-tag {
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.pp-tag.annual { background: var(--primary-soft); color: var(--primary); }
+.pp-tag.supp { background: var(--warning-soft); color: var(--warning); }
+.pp-tag.mcqs { background: var(--success-soft); color: var(--success); }
+
+.pp-practice-btn {
+  padding: 7px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--primary);
+  background: var(--card);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.pp-practice-btn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ---------- Empty state ---------- */
+.pp-empty {
+  text-align: center;
+  padding: 48px 20px;
+}
+.pp-empty-icon { font-size: 40px; margin-bottom: 12px; }
+.pp-empty-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.pp-empty-sub { font-size: 12px; color: var(--ink-soft); }
+
+@media (max-width: 640px) {
+  .pp-controls { flex-direction: column; align-items: flex-start; }
+  .pp-paper-row { padding-left: 20px; }
+}

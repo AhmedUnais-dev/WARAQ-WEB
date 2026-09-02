@@ -1,75 +1,194 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { T, G, NAV, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser, IconChevronRight } from "./theme";
+import "./Dashboard.css";
 import Subjects from "./Subjects";
 import AITutor from "./AITutor";
 import MCQPractice from "./MCQPractice";
 import PastPapers from "./PastPapers";
 import Leaderboard from "./Leaderboard";
+import WeakSpotRadar from "./WeakSpotRadar";
+import DailyStreak from "./DailyStreak";
+import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr } from "./firebase";
+import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 
-const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy };
+const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconMCQ, streak: IconMCQ };
 
-function Home({ user }) {
+function relativeTime(ts) {
+  if (!ts) return "";
+  const date = ts.toDate ? ts.toDate() : new Date(ts);
+  const diffMs = Date.now() - date.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function hotTopics(user, count = 4) {
+  try {
+    const subjects = getSubjectsForUser(user.grade, user.stream);
+    const rows = subjects
+      .flatMap((s) => (getChaptersForSubject(s, user.grade) || []).map((c) => ({ name: c.name, subject: s, freq: c.freq || 60 })))
+      .sort((a, b) => b.freq - a.freq);
+    const seen = new Set();
+    const picks = [];
+    for (const r of rows) {
+      if (!seen.has(r.name)) { seen.add(r.name); picks.push(r); }
+      if (picks.length >= count) break;
+    }
+    return picks;
+  } catch {
+    return [];
+  }
+}
+
+function Home({ user, onNavigate }) {
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    if (user?.uid) {
+      getQuizStats(user.uid).then(setStats).catch(() => setStats(null));
+    }
+  }, [user?.uid]);
+
+  const pts = user.points || 0;
+  const quizzes = user.quizzesCompleted || 0;
+  const correct = user.correctAnswers || 0;
+  const accuracy = stats?.accuracyPercent
+    ?? (quizzes > 0 ? Math.min(100, Math.round((correct / quizzes) * 100)) : 0);
+
+  const topics = hotTopics(user, 4);
+  const recent = (stats?.recent || []).slice(0, 5);
+
+  const subjectColors = {
+    Physics: "var(--teal, #0fb8a8)", Chemistry: "var(--gold, #eab308)",
+    Biology: "#22C77A", Mathematics: "var(--indigo, #5b4ef4)",
+    English: "var(--ember, #ff7a45)", Urdu: "#EC4899",
+    "Pak Studies": "#06B6D4", Islamiyat: "#8B5CF6",
+    "Computer Science": "#3B82F6", Economics: "#10B981", Statistics: "#F97316",
+  };
+
   return (
-    <>
-      <div style={{ background: G, borderRadius: 12, padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, color: "#fff" }}>
-        <div>
-          <div style={{ fontSize: 11, opacity: 0.8, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>Continue where you left off</div>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>Physics — Kinematics</div>
+    <div className="dash-home">
+      {/* Hero */}
+      <div className="dh-hero">
+        <div className="dh-hero-copy">
+          <div className="dh-hero-eyebrow">Ready to practice?</div>
+          <h2>{pts > 0 ? `You have ${pts.toLocaleString()} points — keep climbing!` : "Pick a subject and start your first quiz"}</h2>
+          <button className="dh-hero-cta" onClick={() => onNavigate("mcq")}>
+            Start a quiz
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
         </div>
-        <IconChevronRight />
+        <div className="dh-hero-stats">
+          <div className="dh-hstat"><span className="v pts" style={{ color: "#c7c4ff" }}>{pts.toLocaleString()}</span><span className="l">Points</span></div>
+          <div className="dh-hstat"><span className="v" style={{ color: "#fff" }}>{stats?.totalQuizzes ?? quizzes}</span><span className="l">Quizzes</span></div>
+          <div className="dh-hstat"><span className="v" style={{ color: "#8be9c4" }}>{stats ? Math.min(100, accuracy) : accuracy}%</span><span className="l">Accuracy</span></div>
+          <div className="dh-hstat"><span className="v" style={{ color: "#fff" }}>{stats?.correctQs ?? correct}</span><span className="l">Correct</span></div>
+        </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 20 }}>
-        {[
-          { label: "Points", value: "2,840", color: T.primary },
-          { label: "Rank", value: "#6", color: T.text },
-          { label: "Accuracy", value: "78%", color: T.success },
-          { label: "Quizzes", value: "47", color: T.text },
-        ].map((s) => (
-          <div key={s.label} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: "16px 18px" }}>
-            <div style={{ fontSize: 11, color: T.sub, textTransform: "uppercase", letterSpacing: 0.5 }}>{s.label}</div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: s.color, marginTop: 4 }}>{s.value}</div>
+
+      {/* Quick actions */}
+      <div className="dh-actions">
+        <div className="dh-action-card" onClick={() => onNavigate("subjects")}>
+          <div className="dh-action-icon study">
+            <span style={{ fontSize: 18 }}>{String.fromCodePoint(0x1F4DA)}</span>
           </div>
-        ))}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 20 }}>
-        {[1, 2, 3].map((i) => {
-          const actions = [
-            { title: "Study", desc: "Subjects, papers, MCQ practice", color: T.primary },
-            { title: "AI Tutor", desc: "Ask anything, get explanations", color: T.accent },
-            { title: "Compete", desc: "Leaderboard, your rank", color: T.gold },
-          ];
-          const a = actions[i - 1];
-          const icons = [<IconBook key="b" active />, <IconAI key="a" active />, <IconTrophy key="t" active />];
-          return (
-            <div key={a.title} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: 20 }}>
-              <div style={{ width: 36, height: 36, borderRadius: 9, background: `${a.color}12`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>{icons[i - 1]}</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginBottom: 4 }}>{a.title}</div>
-              <div style={{ fontSize: 12, color: T.sub, lineHeight: 1.5 }}>{a.desc}</div>
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 12 }}>
-        <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: "18px 20px" }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 14 }}>Hot topics you haven't tried</div>
-          {[["Atomic Structure","Chemistry",95],["Cell Processes","Biology",95],["Logarithms","Mathematics",92],["Dynamics (Newton's Laws)","Physics",98]].map(([n,s,h]) => (
-            <div key={n} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: `1px solid #F0F1F5` }}>
-              <div><div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{n}</div><div style={{ fontSize: 11, color: T.sub, marginTop: 2 }}>{s}</div></div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: h>=95?T.danger:T.primary, background: h>=95?"#FEF0EE":"#EEF0FF", padding: "3px 8px", borderRadius: 5 }}>{h}% heat</div>
-            </div>
-          ))}
+          <div className="dh-action-title"><strong>Study</strong><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg></div>
+          <p className="dh-action-sub">Subjects, papers, MCQ practice</p>
         </div>
-        <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: "18px 20px" }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 14 }}>Recent activity</div>
-          {[{x:"Scored 8/10 — Chemistry MCQ",t:"2h ago",c:T.success},{x:"Asked AI Tutor — Newton's Laws",t:"5h ago",c:T.primary},{x:"Scored 6/10 — English MCQ",t:"1d ago",c:T.gold},{x:"Practiced paper — Physics 2024",t:"2d ago",c:T.sub}].map((a,i) => (
-            <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 0", borderBottom: i<3?"1px solid #F0F1F5":"none" }}>
-              <div style={{ width: 7, height: 7, borderRadius: "50%", background: a.c, marginTop: 5, flexShrink: 0 }} />
-              <div><div style={{ fontSize: 12.5, color: T.text, fontWeight: 500 }}>{a.x}</div><div style={{ fontSize: 11, color: T.sub, marginTop: 2 }}>{a.t}</div></div>
-            </div>
-          ))}
+        <div className="dh-action-card" onClick={() => onNavigate("ai")}>
+          <div className="dh-action-icon tutor">
+            <span style={{ fontSize: 18 }}>{String.fromCodePoint(0x1F916)}</span>
+          </div>
+          <div className="dh-action-title"><strong>AI Tutor</strong><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg></div>
+          <p className="dh-action-sub">Ask anything, get explanations</p>
+        </div>
+        <div className="dh-action-card" onClick={() => onNavigate("leaderboard")}>
+          <div className="dh-action-icon compete">
+            <span style={{ fontSize: 18 }}>{String.fromCodePoint(0x1F3C6)}</span>
+          </div>
+          <div className="dh-action-title"><strong>Compete</strong><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg></div>
+          <p className="dh-action-sub">Leaderboard, your rank</p>
         </div>
       </div>
-    </>
+
+      {/* Two column */}
+      <div className="dh-grid2">
+        <div className="dh-panel">
+          <h3>Top topics to try</h3>
+          {topics.length > 0 ? topics.map((t) => (
+            <div className="dh-topic-row" key={t.name} onClick={() => onNavigate("mcq")}>
+              <div className="dh-topic-left">
+                <span className="dh-subject-dot" style={{ background: subjectColors[t.subject] || T.primary }} />
+                <div>
+                  <div className="dh-topic-name">{t.name}</div>
+                  <div className="dh-topic-subject">{t.subject}</div>
+                </div>
+              </div>
+              <span className="dh-topic-pct" style={{ color: t.freq >= 95 ? "#e85d2b" : undefined, background: t.freq >= 95 ? "#fff1e9" : undefined }}>{t.freq}% included</span>
+            </div>
+          )) : <p style={{ fontSize: 13, color: "#8a8d9f" }}>Pick a subject in MCQ Practice to see popular topics here.</p>}
+        </div>
+
+        <div className="dh-panel">
+          <h3>Recent activity</h3>
+          {recent.length === 0 ? (
+            <div className="dh-empty-activity">
+              <p>No activity yet — your finished quizzes and scores will show up here.</p>
+              <button className="dh-empty-cta" onClick={() => onNavigate("mcq")}>Take your first quiz</button>
+            </div>
+          ) : (
+            <ul className="dh-activity-list">
+              {recent.map((a, i) => (
+                <li key={i}>
+                  <div style={{ display: "flex", alignItems: "center" }}>
+                    <span className="dh-activity-dot" style={{ background: a.score / a.total >= 0.7 ? "#22C77A" : "#e85d2b" }} />
+                    <span>{a.subject} — {a.score}/{a.total}</span>
+                  </div>
+                  <span className="dh-activity-date">{relativeTime(a.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VerificationBanner() {
+  const [verified] = useState(() => isEmailVerified());
+  const [status, setStatus] = useState("idle"); // idle | sending | ok | error
+
+  if (verified) return null;
+
+  const send = async () => {
+    setStatus("sending");
+    try {
+      await sendVerificationEmail();
+      setStatus("ok");
+    } catch {
+      setStatus("error");
+    }
+  };
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "#FFF8E1", border: `1px solid #F5E6B8`, borderRadius: 10, padding: "10px 16px", marginBottom: 18 }}>
+      <div style={{ fontSize: 12.5, color: T.text }}>
+        <span style={{ fontWeight: 600 }}>Verify your email</span> — {status === "ok" ? "Verification link sent. Check your inbox." : "confirm it to secure your account."}
+      </div>
+      {status !== "ok" && (
+        <button
+          onClick={send}
+          disabled={status === "sending"}
+          style={{ flexShrink: 0, padding: "6px 14px", borderRadius: 8, border: "none", background: G, color: "#fff", fontSize: 12.5, fontWeight: 600, cursor: status === "sending" ? "wait" : "pointer", opacity: status === "sending" ? 0.6 : 1 }}
+        >
+          {status === "sending" ? "Sending..." : "Send link"}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -91,10 +210,102 @@ function Account({ user, onLogout }) {
   );
 }
 
-export default function Dashboard({ user, onLogout }) {
+function toShortDay(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
+}
+
+function computeStreakData(quizDates, totalQuizzesThisMonth = 0) {
+  if (!quizDates || quizDates.length === 0) {
+    return { streak: 0, today: toShortDay(dayStr()), week: [], bestStreak: 0, quizzesThisMonth: 0, nextBadgeDays: 7 };
+  }
+
+  const today = new Date();
+  const todayStr = dayStr(today);
+  const dayNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const todayName = dayNames[today.getDay()];
+
+  // --- Week (Mon-Sun of current week) ---
+  const dayOfWeek = today.getDay();
+  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const weekDates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + mondayOffset + i);
+    weekDates.push(dayStr(d));
+  }
+  const weekLabels = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  const weekShorts = ["M","T","W","T","F","S","S"];
+  const dateSet = new Set(quizDates);
+  const week = weekLabels.map((label, i) => ({
+    label,
+    short: weekShorts[i],
+    done: dateSet.has(weekDates[i]),
+  }));
+
+  // --- Streak (consecutive days ending today or yesterday) ---
+  const sorted = [...new Set(quizDates)].sort();
+  let streak = 0;
+  // Try counting from today backwards
+  let checkDate = new Date(today);
+  // If today has no quiz, start from yesterday
+  if (!dateSet.has(todayStr)) {
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+  while (dateSet.has(dayStr(checkDate))) {
+    streak++;
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+
+  // --- Best streak (longest historical run) ---
+  let bestStreak = 0;
+  let run = 0;
+  let prev = null;
+  for (const d of sorted) {
+    if (prev) {
+      const prevDate = new Date(prev + "T12:00:00");
+      const currDate = new Date(d + "T12:00:00");
+      const diffDays = Math.round((currDate - prevDate) / 86400000);
+      if (diffDays === 1) {
+        run++;
+      } else {
+        run = 1;
+      }
+    } else {
+      run = 1;
+    }
+    if (run > bestStreak) bestStreak = run;
+    prev = d;
+  }
+
+  // --- Quizzes this month (use firebase count — includes multiple quizzes per day) ---
+  const quizzesThisMonth = totalQuizzesThisMonth;
+
+  // --- Next badge days ---
+  let nextBadgeDays = 30;
+  if (streak < 7) nextBadgeDays = 7;
+  else if (streak < 14) nextBadgeDays = 14;
+  else nextBadgeDays = 30;
+
+  return { streak, today: todayName, week, bestStreak, quizzesThisMonth, nextBadgeDays };
+}
+
+export default function Dashboard({ user, onLogout, onGoToMain }) {
   const [active, setActive] = useState("home");
-  const initials = user.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
-  const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", account:"Account" };
+  const [streakData, setStreakData] = useState(null);
+  const initials = (user.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+  const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", account:"Account", streak:"Daily Streak" };
+
+  // Fetch quiz dates and compute streak data
+  useEffect(() => {
+    if (user?.uid) {
+      getAllQuizDates(user.uid)
+        .then(({ dates, totalQuizzes }) => {
+          setStreakData(computeStreakData(dates, totalQuizzes));
+        })
+        .catch(() => setStreakData(computeStreakData([], 0)));
+    }
+  }, [user?.uid]);
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -119,20 +330,42 @@ export default function Dashboard({ user, onLogout }) {
           Account
         </div>
       </div>
-      <div style={{ flex: 1, padding: 22 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
-          <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#EEF0FF", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
-          <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>{titles[active]}</div>
-            <div style={{ fontSize: 11.5, color: T.sub }}>{user.school} · {user.board} · Class {user.grade}{user.stream!=="none" ? ` · ${user.stream}` : ""}</div>
+      <div style={{ flex: 1, padding: 22, overflowY: "auto", maxHeight: "100vh" }}>
+        {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#EEF0FF", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>{titles[active]}</div>
+              <div style={{ fontSize: 11.5, color: T.sub }}>{user.school} · {user.board} · Class {user.grade}{user.stream!=="none" ? ` · ${user.stream}` : ""}</div>
+            </div>
           </div>
+          {onGoToMain && (
+            <button onClick={onGoToMain} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              ← Home
+            </button>
+          )}
         </div>
-        {active==="home" && <Home user={user} />}
-        {active==="subjects" && <Subjects user={user} />}
-        {active==="ai" && <AITutor user={user} />}
-        {active==="papers" && <PastPapers user={user} />}
-        {active==="mcq" && <MCQPractice user={user} />}
+        )}
+        {active==="home" && <Home user={user} onNavigate={setActive} />}
+        <VerificationBanner />
+        {active==="subjects" && <Subjects user={user} onNavigate={setActive} />}
+        {active==="ai" && <AITutor user={user} onHome={() => setActive("home")} />}
+        {active==="papers" && <PastPapers user={user} onNavigate={setActive} />}
+        {active==="mcq" && <MCQPractice user={user} onNavigate={setActive} />}
         {active==="leaderboard" && <Leaderboard user={user} />}
+        {active==="radar" && <WeakSpotRadar user={user} />}
+        {active==="streak" && (
+          <DailyStreak
+            streak={streakData?.streak ?? 0}
+            today={streakData?.today ?? "Mon"}
+            week={streakData?.week ?? []}
+            bestStreak={streakData?.bestStreak ?? 0}
+            quizzesThisMonth={streakData?.quizzesThisMonth ?? 0}
+            nextBadgeDays={streakData?.nextBadgeDays ?? 7}
+            onStartQuiz={() => setActive("mcq")}
+          />
+        )}
         {active==="account" && <Account user={user} onLogout={onLogout} />}
       </div>
     </div>

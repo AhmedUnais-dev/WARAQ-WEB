@@ -27,6 +27,8 @@ export const NAV = [
   { id: "papers", label: "Past Papers" },
   { id: "mcq", label: "MCQ Practice" },
   { id: "leaderboard", label: "Leaderboard" },
+  { id: "radar", label: "Weak Spots" },
+  { id: "streak", label: "Daily Streak" },
 ];
 
 const iconStyle = { width: 16, height: 16, flexShrink: 0 };

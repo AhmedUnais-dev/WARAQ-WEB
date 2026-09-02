@@ -1,0 +1,45 @@
+# AGENTS.md
+
+## Commands
+- `npm run dev` — Vite dev server (HMR)
+- `npm run build` — production build
+- `npm run lint` — **oxlint** (not ESLint); config in `.oxlintrc.json`
+- `npm run preview` — serve production build
+
+No test framework is configured. Verify changes with `npm run lint` then `npm run build`.
+
+## Environment / secrets
+- All config is read from `.env` via `import.meta.env.VITE_*` (Firebase keys, `VITE_RECAPTCHA_SITE_KEY`). `.env` is gitignored and contains secrets — never read, print, or commit it.
+- Vite only exposes env vars prefixed `VITE_`. Any client-side secret must use that prefix.
+- If `VITE_RECAPTCHA_SITE_KEY` is missing or App Check init throws, App Check is disabled (warns in console) — initialization is wrapped in try/catch.
+- **AI keys are SERVER-SIDE ONLY now.** `GEMINI_KEY`/`GROQ_KEY` (no `VITE_` prefix) live in Vercel env, read only by `api/` functions — they never ship to the browser bundle. Do NOT reintroduce `VITE_GEMINI_KEY`/`VITE_GROQ_KEY` in `src/`, or the keys leak into the bundle again.
+
+## Serverless AI proxy (Vercel Functions)
+- `api/ai-chat.js` (AI Tutor) and `api/ai-mcq.js` (MCQ generation) proxy Gemini → Groq. They hold the keys, require a **Firebase ID token** (`Authorization: Bearer`, verified via `firebase-admin` using only `VITE_FIREBASE_PROJECT_ID` — no service account needed), and rate-limit per UID in-memory (`_utils.js`).
+- Client calls `fetch("/api/ai-chat")` / `fetch("/api/ai-mcq")` with the token from `getAuthIdToken()` (`src/firebase.js`). The client no longer calls Gemini/Groq directly; if the fetch fails it falls back to the static pool (MCQ) or a friendly message (AI Tutor).
+- `api/package.json` holds server-only deps (`firebase-admin`); Vercel installs it separately. It is NOT bundled into the client.
+- Verify after changes: client bundle must NOT contain `generativelanguage.googleapis.com`, `api.groq.com`, `GEMINI_KEY`, or `GROQ_KEY` (`npm run build`, then grep `dist/assets/*.js`).
+
+## Architecture
+- Plain JS/JSX React + Vite app (no TypeScript, no router lib). Routing is hand-rolled via a `screen` state in `src/App.jsx` (`loading | landing | auth | dashboard`); `onAuthStateChanged` in `src/firebase.js` is the single source of truth for navigation.
+- App.jsx auth listener: shows a zeros-only fallback profile immediately, then fetches the real profile with **retries** (signup write race); stale resolves are dropped via an `expectedUidRef` uid guard (logout/account-switch race). There is an 8s watchdog that un-sticks the `loading` screen. Google's "Complete your profile" overlay data is persisted via `updateUserProfile`.
+- `src/firebase.js` exports a local-timezone `dayStr()` helper — **never** derive "YYYY-MM-DD" strings from `toISOString()` (that's UTC and shifts dates for PKT 00:00–05:00).
+- Quiz generation fallback chain in `src/MCQPractice.jsx` and `src/AITutor.jsx`: **Gemini → Groq → static local pool** (`src/mcqPool.js`). Keep this order and timeout handling if you touch either. MCQPractice: AI `correct` index is validated (integer 0–3), option prefixes stripped, one single-slot `scheduleNextRef` advance scheduler (answer + runout can't double-fire), result persist retried once with a save-status banner, and the generating screen has a Cancel button.
+
+## Firestore rules (`firestore.rules`)
+Runtime Realtime rejections come from this file, not the client — client writes must match it exactly or silently fail:
+- `/users/{uid}`: create requires the exact full field set, all-zero initial stats; update only allows own doc.
+- **Privacy**: `/users/{uid}` reads are own-only — emails/`createdAt` never leave the owner's doc. Leaderboard reads come from the separate `/public/{uid}` collection (mirrors name/school/board/grade/points/quizzesCompleted/correctAnswers; `getLeaderboard` queries it). Legacy signups are backfilled on next profile load via `ensurePublicProfile` (`src/App.jsx`), and `saveQuizResult`/`updateUserProfile` mirror deltas/fields with `mutatePublicDoc`.
+- **Anti-cheat**: `email`/`createdAt` are strict-immutable; deltas are bounded — `quizzesCompleted` may rise by ≤1 per write, `correctAnswers` by ≤20, and `points` only by `≤ (correctAnswers delta) × 20` (max 20 pts/correct). Profile-only updates keep all three at 0. The `/public` collection enforces the same bounded-delta rules. Quiz-history `createdAt` must equal `request.time` (no backdating) and `score ≤ total`.
+- `/quizHistory/{docId}`: immutable after create (no update/delete); **list reads capped at `request.query.limit <= 200` — every collection query in the app must set an explicit `.limit()`** (`getAllQuizDates`, `getQuizStats` use 200). NOTE: this top-level list rule cannot be user-scoped in the rules language (WHERE clauses aren't visible to rules); the only airtight fix is a `/users/{uid}/quizHistory` subcollection migration — app queries DO filter by owner uid today.
+- `getQuizStats` (accuracy/correct aggregates and recent activity) is the dashboard source of truth — accuracy = correct ÷ total questions, never >100%.
+- Change a rule → deploy it in the Firebase console too; adding a client field without a matching rule breaks writes.
+
+## Leaderboard
+- `getLeaderboard` uses a single `orderBy("points","desc")` (automatic index) with **client-side** board/grade filtering — no composite indexes to deploy.
+
+## Curriculum & MCQs
+- `src/curriculum.js` is the authoritative Sindh Board (BSEK/BIEK) chapter data; `getSubjectsForUser`/`getChaptersForSubject` override per grade/stream. `scripts/generate-mcq-pool.js` duplicates this curriculum — keep both in sync if curriculum changes.
+- `GRADES_11_12` (curriculum.js + generator) includes `English`, `Urdu`, `Islamiyat`, and `Pakistan Studies` chapters. In the generator, grade 12 resolves Islamiyat → Pakistan Studies; the CS stream generates Physics **and** Statistics (OR elective); Commerce = Accounting, Business Mathematics, Commercial Geography, Banking & Business Statistics.
+- `scripts/generate-mcq-pool.js` is a one-off batch tool (needs `VITE_GEMINI_KEY`/`GEMINI_KEY`) that writes `data/mcq-pool.json` — it does NOT build into the app; the app uses the hardcoded `src/mcqPool.js` pool as runtime fallback. A failed combo is only marked `generated` if ≥1 question succeeded (resume-safe).
+- `src/mcqPool.js`: subject names must match curriculum exactly (`Pakistan Studies`, not `Pak Studies`). Entries may carry a `grades: [11,12]` tag and are filtered by `getFromPool(subject, grade)` in `MCQPractice.jsx` (untagged entries match every grade; falls back to subject-only if grade-tagging leaves nothing).
