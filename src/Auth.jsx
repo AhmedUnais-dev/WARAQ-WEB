@@ -220,7 +220,8 @@ export default function Auth({ mode, onBack, onSubmit }) {
               const code = err.code || "";
               if (code.includes("popup-closed-by-user")) setAuthError("");
               else if (code.includes("network-request-failed")) setAuthError("Network error. Check your connection.");
-              else setAuthError("Google sign-in failed. Please try again.");
+              else if (code.includes("unauthorized-domain")) setAuthError("Sign-in blocked for this domain. Contact the admin.");
+              else setAuthError("Google sign-in failed. Please try again. (" + code + ")");
             } finally {
               setLoading(false);
             }
