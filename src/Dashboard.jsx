@@ -364,7 +364,7 @@ export default function Dashboard({ user, onLogout }) {
         {active==="ai" && <AITutor user={user} onHome={() => setActive("home")} />}
         {active==="papers" && <PastPapers user={user} onNavigate={setActive} />}
         {active==="mcq" && <MCQPractice user={user} onNavigate={setActive} />}
-        {active==="leaderboard" && <Leaderboard user={user} />}
+        {active==="leaderboard" && <Leaderboard user={user} onNavigate={setActive} />}
         {active==="radar" && <WeakSpotRadar user={user} />}
         {active==="streak" && (
           <DailyStreak

@@ -231,22 +231,30 @@ async function mutatePublicDoc(uid, apply, fallback = {}) {
   const ref = doc(db, "public", uid);
   try {
     await apply(ref);
-  } catch {
-    // Public doc is missing (legacy user). Seed it from the real /users profile
-    // so the leaderboard entry carries the correct name/board/grade, then apply
-    // the intended delta. This avoids a leaderboard entry stuck at generic
-    // "Student"/BSEK/9 or a missed points write.
-    if (!Object.keys(fallback).length) {
-      try {
-        const prof = await getUserProfile(uid);
-        if (prof) {
-          fallback = { name: prof.name, school: prof.school, board: prof.board, grade: prof.grade };
-        }
-      } catch { /* keep defaults */ }
-    }
-    await setDoc(ref, buildPublicDoc(fallback));
+    return;
+  } catch { /* doc may be missing — handle below */ }
+
+  // The update failed. Only create the doc if it genuinely does NOT exist —
+  // never overwrite a populated public doc (which would wipe leaderboard points
+  // back to zero). If it exists, re-apply the mutation once.
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
     await apply(ref);
+    return;
   }
+
+  // Missing (legacy user). Seed from the real /users profile so the leaderboard
+  // entry carries the correct name/board/grade, then apply the delta.
+  if (!Object.keys(fallback).length) {
+    try {
+      const prof = await getUserProfile(uid);
+      if (prof) {
+        fallback = { name: prof.name, school: prof.school, board: prof.board, grade: prof.grade };
+      }
+    } catch { /* keep defaults */ }
+  }
+  await setDoc(ref, buildPublicDoc(fallback));
+  await apply(ref);
 }
 
 /**

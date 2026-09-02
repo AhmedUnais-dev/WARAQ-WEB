@@ -346,10 +346,26 @@ export function getSubjectsForUser(grade, stream) {
   if (g === 9) return getGrade9Subjects();
   if (g === 10) return getGrade10Subjects();
 
-  // grades 11 & 12
-  const cfg = STREAMS_11_12[stream];
-  if (!cfg) return [];
+  // grades 11 & 12 — resolve the stream config defensively. The user's stored
+  // `stream` may be `"none"` (legacy / Google signups), a different case, or a
+  // value not present in STREAMS_11_12 (e.g. "arts"). Normalize the key so the
+  // matching config is found, and fall back to a default stream instead of
+  // returning an empty subject list (which made 11/12 MCQs look "not loading").
+  const type = STREAMS_11_12[stream];
+  if (type) {
+    return buildSubjectsForGrade(type, g);
+  }
 
+  const normalized = Object.keys(STREAMS_11_12).find(
+    (k) => k.toLowerCase().replace(/[^a-z]/g, "") === String(stream).toLowerCase().replace(/[^a-z]/g, "")
+  );
+  const cfg = normalized ? STREAMS_11_12[normalized] : STREAMS_11_12["Pre-Engineering"];
+
+  return buildSubjectsForGrade(cfg, g);
+}
+
+function buildSubjectsForGrade(cfg, g) {
+  if (!cfg) return [];
   const subjects = [...cfg.electives, ...cfg.compulsory];
 
   // Add grade-specific electives
