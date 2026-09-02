@@ -88,7 +88,7 @@ const PAST_PAPERS = [
   { subject: "Pak Studies", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 50 },
 ];
 
-export default function PastPapers({ user, onNavigate }) {
+export default function PastPapers({ user, onNavigate, onHome }) {
   const [board, setBoard] = useState("BSEK");
   const [grade, setGrade] = useState("9");
   const [yearFilter, setYearFilter] = useState("All");
@@ -137,7 +137,7 @@ export default function PastPapers({ user, onNavigate }) {
             </div>
           </div>
         </div>
-        <button className="pp-home-btn" onClick={() => onNavigate?.("home")}>
+        <button className="pp-home-btn" onClick={() => onHome?.() || onNavigate?.("home")}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>

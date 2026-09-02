@@ -4,7 +4,7 @@ import "./Leaderboard.css";
 
 const TABS = ["Global", "BSEK", "BIEK"];
 
-export default function Leaderboard({ user, onNavigate }) {
+export default function Leaderboard({ user, onNavigate, onHome }) {
   const [filterBoard, setFilterBoard] = useState("Global");
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +57,7 @@ export default function Leaderboard({ user, onNavigate }) {
             </div>
           </div>
         </div>
-        <button className="home-btn" onClick={() => onNavigate?.("home")}>
+        <button className="home-btn" onClick={() => onHome?.() || onNavigate?.("home")}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>

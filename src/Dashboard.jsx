@@ -301,7 +301,7 @@ function computeStreakData(quizDates, totalQuizzesThisMonth = 0) {
   return { streak, today: todayName, week, bestStreak, quizzesThisMonth, nextBadgeDays };
 }
 
-export default function Dashboard({ user, onLogout }) {
+export default function Dashboard({ user, onLogout, onGoHome }) {
   const [active, setActive] = useState("home");
   const [streakData, setStreakData] = useState(null);
   const initials = (user.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
@@ -353,18 +353,18 @@ export default function Dashboard({ user, onLogout }) {
               <div style={{ fontSize: 11.5, color: T.sub }}>{user.school} · {user.board} · Class {user.grade}{user.stream!=="none" ? ` · ${user.stream}` : ""}</div>
             </div>
           </div>
-          <button onClick={() => setActive("home")} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+          <button onClick={onGoHome} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
               ← Home
             </button>
         </div>
         )}
         {active==="home" && <Home user={user} onNavigate={setActive} />}
         <VerificationBanner />
-        {active==="subjects" && <Subjects user={user} onNavigate={setActive} />}
-        {active==="ai" && <AITutor user={user} onHome={() => setActive("home")} />}
-        {active==="papers" && <PastPapers user={user} onNavigate={setActive} />}
-        {active==="mcq" && <MCQPractice user={user} onNavigate={setActive} />}
-        {active==="leaderboard" && <Leaderboard user={user} onNavigate={setActive} />}
+        {active==="subjects" && <Subjects user={user} onNavigate={setActive} onHome={onGoHome} />}
+        {active==="ai" && <AITutor user={user} onHome={onGoHome} />}
+        {active==="papers" && <PastPapers user={user} onNavigate={setActive} onHome={onGoHome} />}
+        {active==="mcq" && <MCQPractice user={user} onNavigate={setActive} onHome={onGoHome} />}
+        {active==="leaderboard" && <Leaderboard user={user} onNavigate={setActive} onHome={onGoHome} />}
         {active==="radar" && <WeakSpotRadar user={user} />}
         {active==="streak" && (
           <DailyStreak

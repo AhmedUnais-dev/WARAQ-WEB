@@ -304,18 +304,21 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   });
 
   // Mirror the stat deltas onto the public leaderboard doc so the /users doc
-  // (with its email/createdAt) is never part of leaderboard reads. This write
-  // is AWAITED so leaderboard points update reliably — a swallowed failure here
-  // silently dropped points off the leaderboard even though /users counted them.
-  await mutatePublicDoc(
-    uid,
-    (ref) =>
-      updateDoc(ref, {
-        points: increment(earnedPoints),
-        quizzesCompleted: increment(1),
-        correctAnswers: increment(score),
-      })
-  );
+  // (with its email/createdAt) is never part of leaderboard reads. The quiz
+  // itself (points on /users + immutable history) is the source of truth and
+  // must always save; the leaderboard mirror is best-effort so a transient
+  // failure cannot surface "Couldn't save your result" after a finished quiz.
+  try {
+    await mutatePublicDoc(
+      uid,
+      (ref) =>
+        updateDoc(ref, {
+          points: increment(earnedPoints),
+          quizzesCompleted: increment(1),
+          correctAnswers: increment(score),
+        })
+    );
+  } catch { /* leaderboard mirror is best-effort; /users + history already saved */ }
 }
 
 /**

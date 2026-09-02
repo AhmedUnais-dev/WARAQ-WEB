@@ -136,7 +136,7 @@ function GradeCircle({ pct }) {
   );
 }
 
-export default function MCQPractice({ user, onNavigate }) {
+export default function MCQPractice({ user, onNavigate, onHome }) {
   const [step, setStep] = useState("class");
   const [selectedClass, setSelectedClass] = useState(null);
   const [selectedSubject, setSelectedSubject] = useState(null);
@@ -306,7 +306,7 @@ export default function MCQPractice({ user, onNavigate }) {
                 </div>
               </div>
             </div>
-            <button className="mcq-home-btn" onClick={() => onNavigate?.("home") || reset()}>
+            <button className="mcq-home-btn" onClick={() => onHome ? onHome() : (onNavigate?.("home") || reset())}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
               Home
             </button>
@@ -387,7 +387,7 @@ export default function MCQPractice({ user, onNavigate }) {
                 </div>
               </div>
             </div>
-            <button className="mcq-home-btn" onClick={() => onNavigate?.("home") || reset()}>
+            <button className="mcq-home-btn" onClick={() => onHome ? onHome() : (onNavigate?.("home") || reset())}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
               Home
             </button>
@@ -503,7 +503,7 @@ export default function MCQPractice({ user, onNavigate }) {
               </div>
             </div>
           </div>
-          <button className="mcq-home-btn" onClick={() => onNavigate?.("home") || reset()}>
+          <button className="mcq-home-btn" onClick={() => onHome ? onHome() : (onNavigate?.("home") || reset())}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
             Home
           </button>
