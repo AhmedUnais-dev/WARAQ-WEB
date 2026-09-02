@@ -220,7 +220,10 @@ export default function Auth({ mode, onBack, onSubmit }) {
               const code = err.code || "";
               if (code.includes("popup-closed-by-user")) setAuthError("");
               else if (code.includes("network-request-failed")) setAuthError("Network error. Check your connection.");
-              else if (code.includes("unauthorized-domain")) setAuthError("Sign-in blocked for this domain. Contact the admin.");
+              else if (code.includes("unauthorized-domain")) {
+                const origin = err.customData?.origin || err.message || "";
+                setAuthError("Sign-in blocked for this domain: " + origin + ". Add it to Firebase Auth > Authorized domains.");
+              }
               else setAuthError("Google sign-in failed. Please try again. (" + code + ")");
             } finally {
               setLoading(false);
