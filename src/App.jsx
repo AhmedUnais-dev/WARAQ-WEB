@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import Landing from "./Landing";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
-import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile } from "./firebase";
+import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile, handleAuthRedirect } from "./firebase";
 
 const fallbackProfile = (fb) => ({
   uid: fb.uid,
@@ -64,6 +64,13 @@ export default function App() {
       });
     });
     return unsub;
+  }, []);
+
+  // Finish a Google redirect sign-in on mount: getRedirectResult resolves the
+  // returning user and creates their first-login profile. The auth listener
+  // above then transitions to dashboard once the profile exists.
+  useEffect(() => {
+    handleAuthRedirect().catch(() => {});
   }, []);
 
   // W3: watchdog — never sit on "loading" forever if auth events stall.

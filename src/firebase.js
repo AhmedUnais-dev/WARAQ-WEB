@@ -5,7 +5,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
-  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
 } from "firebase/auth";
@@ -112,34 +113,56 @@ export async function signIn(email, password) {
 }
 
 /**
- * Sign in with Google popup. Creates Firestore profile on first login.
+ * Create the Firestore profile (users + public mirror) for a Google user on
+ * first login. Idempotent — safe to call repeatedly.
+ */
+async function ensureProfileForGoogleUser(user) {
+  const uid = user.uid;
+  const existing = await getDoc(doc(db, "users", uid));
+  if (existing.exists()) return;
+  const profile = {
+    name: user.displayName || "Student",
+    email: user.email,
+    school: "",
+    board: "BSEK",
+    grade: "9",
+    stream: "none",
+    points: 0,
+    quizzesCompleted: 0,
+    correctAnswers: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    lastActiveDate: "",
+    weeklyActivity: [],
+    createdAt: serverTimestamp(),
+  };
+  await setDoc(doc(db, "users", uid), profile);
+  await setDoc(doc(db, "public", uid), buildPublicDoc({ name: profile.name, school: "", board: "BSEK", grade: "9" }));
+}
+
+/**
+ * Sign in with Google via redirect. Preferred over popup on deployed domains:
+ * the popup variant can close instantly when the origin/App Check rejects it.
+ * The page redirects to Google and back; handleAuthRedirect() must be called
+ * on load to finish sign-in and create the first-login profile.
  */
 export async function signInWithGoogle() {
   if (!rateLimit("googleSignIn", 3000)) throw new Error("Too many attempts. Please wait.");
-  const cred = await signInWithPopup(auth, googleProvider);
-  // Check if profile already exists
-  const existing = await getDoc(doc(db, "users", cred.user.uid));
-  if (!existing.exists()) {
-    await setDoc(doc(db, "users", cred.user.uid), {
-      name: cred.user.displayName || "Student",
-      email: cred.user.email,
-      school: "",
-      board: "BSEK",
-      grade: "9",
-      stream: "none",
-      points: 0,
-      quizzesCompleted: 0,
-      correctAnswers: 0,
-      currentStreak: 0,
-      longestStreak: 0,
-      lastActiveDate: "",
-      weeklyActivity: [],
-      createdAt: serverTimestamp(),
-    });
-    await setDoc(doc(db, "public", cred.user.uid), buildPublicDoc({ name: cred.user.displayName || "Student", school: "", board: "BSEK", grade: "9" }));
-  }
+  await signInWithRedirect(auth, googleProvider);
+}
 
-  return cred.user;
+/**
+ * Finish a redirect sign-in (called once on app mount). Creates the profile on
+ * first login. Returns the signed-in user, or null if there was no redirect.
+ */
+export async function handleAuthRedirect() {
+  try {
+    const cred = await getRedirectResult(auth);
+    if (cred?.user) await ensureProfileForGoogleUser(cred.user);
+    return cred?.user || null;
+  } catch {
+    return null;
+  }
 }
 
 /**
