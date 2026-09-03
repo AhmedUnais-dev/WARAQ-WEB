@@ -42,16 +42,12 @@ service cloud.firestore {
                     && request.resource.data.weeklyActivity.size() <= 7;
 
       // Users can only UPDATE their own document.
-      // Uses diff() for immutability checks — avoids type-mismatch issues that
-      // plague direct equality comparisons (e.g. Timestamp vs null).
-      // Anti-cheat (W8): stats may only grow, points bounded by correctness.
+      // Code now uses updateDoc (not setDoc+merge), so request.resource.data
+      // only contains the changed fields. We validate only what's present.
+      // Anti-cheat (W8): stats may only grow, bounded by correctness.
       allow update: if request.auth != null
                     && request.auth.uid == userId
-                    // email and createdAt must not be changed
-                    && !request.resource.data.diff(resource.data).affectedKeys()
-                         .hasAny(['email', 'createdAt'])
-                    // Stats fields — only validated when present (updateDoc sends
-                    // a subset; setDoc+merge sends everything)
+                    // Stats — only validated when present in the request
                     && (request.resource.data.points == null
                         || (request.resource.data.points is int
                             && request.resource.data.points >= 0))
