@@ -126,8 +126,12 @@ export default function WeakSpotRadar({ user, onNavigate }) {
     }
   });
 
-  const needsWork = performance.filter((s) => s.value < NEEDS_WORK_THRESHOLD);
-  const strongAreas = performance.filter((s) => s.value >= NEEDS_WORK_THRESHOLD);
+  const needsWork = isEmpty
+    ? radarData.filter((r) => r.value < NEEDS_WORK_THRESHOLD)
+    : performance.filter((s) => s.value < NEEDS_WORK_THRESHOLD);
+  const strongAreas = isEmpty
+    ? []
+    : performance.filter((s) => s.value >= NEEDS_WORK_THRESHOLD);
 
   const handlePractice = (subject) => {
     onNavigate?.("mcq");
@@ -158,7 +162,7 @@ export default function WeakSpotRadar({ user, onNavigate }) {
         <div className="wsr-card">
           <h2 className="wsr-card-title">Performance Radar</h2>
           {radarData.length >= 3 ? (
-            <div className="wsr-radar-wrap" style={{ width: "100%", height: 380 }}>
+            <div className="wsr-radar-wrap" style={{ width: "100%", height: 440 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart
                   cx="50%"

@@ -2,11 +2,13 @@
 .wsr-main {
   width: 100%;
   padding: 0;
+  display: flex;
+  justify-content: center;
 }
 
 .wsr-content {
   width: 100%;
-  max-width: 640px;
+  max-width: 720px;
 }
 
 .wsr-header {
@@ -55,9 +57,10 @@
 
 .wsr-radar-wrap svg {
   width: 100%;
-  max-width: 460px;
+  max-width: 520px;
   height: auto;
   display: block;
+  margin: 0 auto;
 }
 
 .wsr-radar-wrap svg text {

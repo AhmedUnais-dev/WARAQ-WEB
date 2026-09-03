@@ -8,7 +8,7 @@ import PastPapers from "./PastPapers";
 import Leaderboard from "./Leaderboard";
 import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
-import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr } from "./firebase";
+import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile } from "./firebase";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 
 const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconMCQ, streak: IconMCQ };
@@ -208,14 +208,43 @@ function VerificationBanner() {
 function Account({ user, onLogout }) {
   const rows = [["Name",user.name],["Email",user.email],["School",user.school],["Board",user.board],["Grade",`${user.grade}th`]];
   if (user.stream !== "none") rows.push(["Stream", user.stream]);
+
+  const streak = user.currentStreak || 0;
+  const badges = [
+    { icon: String.fromCodePoint(0x1F949), name: "Bronze", days: 7, desc: "7-day streak" },
+    { icon: String.fromCodePoint(0x1F948), name: "Silver", days: 14, desc: "14-day streak" },
+    { icon: String.fromCodePoint(0x1F3C6), name: "Gold", days: 30, desc: "30-day streak" },
+  ];
+  const earned = badges.filter((b) => streak >= b.days);
+
   return (
-    <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: 24, maxWidth: 420 }}>
+    <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: 24, maxWidth: 420, margin: "0 auto" }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 16 }}>Account details</div>
       {rows.map(([l,v]) => (
         <div key={l} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
           <span style={{ color: T.sub }}>{l}</span><span style={{ color: T.text, fontWeight: 500 }}>{v}</span>
         </div>
       ))}
+      {earned.length > 0 && (
+        <div style={{ marginTop: 20 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 10 }}>🏆 Earned Badges</div>
+          <div style={{ display: "flex", gap: 10 }}>
+            {earned.map((b) => (
+              <div key={b.name} style={{ background: "#FFF8E1", border: "1px solid #F5E6B8", borderRadius: 10, padding: "10px 14px", textAlign: "center", flex: 1 }}>
+                <div style={{ fontSize: 22 }}>{b.icon}</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: T.text }}>{b.name}</div>
+                <div style={{ fontSize: 10, color: T.sub }}>{b.desc}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {earned.length === 0 && (
+        <div style={{ marginTop: 20, background: "#F8F9FA", borderRadius: 10, padding: 14, textAlign: "center" }}>
+          <div style={{ fontSize: 20, marginBottom: 4 }}>{String.fromCodePoint(0x1F3C5)}</div>
+          <div style={{ fontSize: 12, color: T.sub, fontWeight: 500 }}>Complete a {7 - (streak || 0)}-day streak to earn your first badge!</div>
+        </div>
+      )}
       <button onClick={onLogout} style={{ marginTop: 18, width: "100%", padding: "10px 0", borderRadius: 8, border: `1px solid ${T.danger}`, background: "#fff", color: T.danger, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Log out</button>
     </div>
   );
@@ -301,11 +330,21 @@ function computeStreakData(quizDates, totalQuizzesThisMonth = 0) {
   return { streak, today: todayName, week, bestStreak, quizzesThisMonth, nextBadgeDays };
 }
 
-export default function Dashboard({ user, onLogout, onGoHome }) {
+export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   const [active, setActive] = useState("home");
   const [streakData, setStreakData] = useState(null);
-  const initials = (user.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+  const [freshUser, setFreshUser] = useState(user);
+  const initials = (freshUser.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
   const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", account:"Account", streak:"Daily Streak" };
+
+  // Refetch user profile when returning to home/account (quiz may have updated stats)
+  useEffect(() => {
+    if ((active === "home" || active === "account") && user?.uid) {
+      getUserProfile(user.uid).then((p) => {
+        if (p) { setFreshUser(p); onUserUpdate?.(p); }
+      }).catch(() => {});
+    }
+  }, [active, user?.uid]);
 
   // "Go Home" inside child pages → navigate to the Landing page (main page)
   const goHome = () => onGoHome();
@@ -322,12 +361,27 @@ export default function Dashboard({ user, onLogout, onGoHome }) {
     if (user?.uid) {
       getAllQuizDates(user.uid)
         .then(({ dates, totalQuizzes }) => {
-          if (active) setStreakData(computeStreakData(dates, totalQuizzes));
+          if (!active) return;
+          const computed = computeStreakData(dates, totalQuizzes);
+          // Fallback: if quizHistory is empty, use user doc streak fields
+          if (computed.streak === 0 && (user.currentStreak || 0) > 0) {
+            computed.streak = user.currentStreak;
+            computed.bestStreak = Math.max(computed.bestStreak, user.longestStreak || 0);
+          }
+          setStreakData(computed);
         })
-        .catch(() => active && setStreakData(computeStreakData([], 0)));
+        .catch(() => {
+          if (!active) return;
+          const computed = computeStreakData([], 0);
+          if (user.currentStreak || 0) {
+            computed.streak = user.currentStreak;
+            computed.bestStreak = user.longestStreak || 0;
+          }
+          setStreakData(computed);
+        });
     }
     return () => { active = false; };
-  }, [user?.uid]);
+  }, [user?.uid, user?.currentStreak, user?.longestStreak]);
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -359,7 +413,7 @@ export default function Dashboard({ user, onLogout, onGoHome }) {
             <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#EEF0FF", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>{titles[active]}</div>
-              <div style={{ fontSize: 11.5, color: T.sub }}>{user.school} · {user.board} · Class {user.grade}{user.stream!=="none" ? ` · ${user.stream}` : ""}</div>
+              <div style={{ fontSize: 11.5, color: T.sub }}>{freshUser.school} · {freshUser.board} · Class {freshUser.grade}{freshUser.stream!=="none" ? ` · ${freshUser.stream}` : ""}</div>
             </div>
           </div>
           <button onClick={goHome} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
@@ -367,14 +421,14 @@ export default function Dashboard({ user, onLogout, onGoHome }) {
             </button>
         </div>
         )}
-        {active==="home" && <Home user={user} onNavigate={setActive} />}
+        {active==="home" && <Home user={freshUser} onNavigate={setActive} />}
         <VerificationBanner />
-        {active==="subjects" && <Subjects user={user} onNavigate={setActive} onHome={goHome} />}
-        {active==="ai" && <AITutor user={user} onHome={goHome} />}
-        {active==="papers" && <PastPapers user={user} onNavigate={setActive} onHome={goHome} />}
-        {active==="mcq" && <MCQPractice user={user} onNavigate={setActive} onHome={goHome} />}
-        {active==="leaderboard" && <Leaderboard user={user} onNavigate={setActive} onHome={goHome} />}
-        {active==="radar" && <WeakSpotRadar user={user} onNavigate={setActive} />}
+        {active==="subjects" && <Subjects user={freshUser} onNavigate={setActive} onHome={goHome} />}
+        {active==="ai" && <AITutor user={freshUser} onHome={goHome} />}
+        {active==="papers" && <PastPapers user={freshUser} onNavigate={setActive} onHome={goHome} />}
+        {active==="mcq" && <MCQPractice user={freshUser} onNavigate={setActive} onHome={goHome} />}
+        {active==="leaderboard" && <Leaderboard user={freshUser} onNavigate={setActive} onHome={goHome} />}
+        {active==="radar" && <WeakSpotRadar user={freshUser} onNavigate={setActive} />}
         {active==="streak" && (
           <DailyStreak
             streak={streakData?.streak ?? 0}
@@ -386,7 +440,7 @@ export default function Dashboard({ user, onLogout, onGoHome }) {
             onStartQuiz={() => setActive("mcq")}
           />
         )}
-        {active==="account" && <Account user={user} onLogout={onLogout} />}
+        {active==="account" && <Account user={freshUser} onLogout={onLogout} />}
       </div>
     </div>
   );

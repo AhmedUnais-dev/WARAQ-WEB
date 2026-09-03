@@ -82,8 +82,8 @@
 .mcq-class-grade { font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 700; }
 .mcq-class-sub { font-size: 11.5px; color: var(--text-muted); }
 .mcq-class-arrow { width: 32px; height: 32px; border-radius: 50%; background: var(--indigo-soft); color: var(--indigo); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.mcq-class-card.current { border-color: var(--indigo); background: var(--indigo-soft); }
-.mcq-class-card.current .mcq-class-arrow { background: var(--indigo); color: #fff; }
+.mcq-class-card.current { border-color: #c7c4ff; }
+.mcq-class-card.current .mcq-class-sub { color: var(--indigo); font-weight: 600; }
 
 /* Subject grid */
 .mcq-subject-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }

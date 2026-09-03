@@ -1,68 +1,32 @@
-/* Subjects.css — new grid UI */
-.sub-content { width: 100%; max-width: 760px; }
+.sub-content { width: 100%; max-width: 760px; margin: 0 auto; }
 
 .sub-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .sub-back-btn {
   width: 38px; height: 38px; border-radius: 10px; border: 1px solid #ececf3;
   background: #fff; display: flex; align-items: center; justify-content: center;
   cursor: pointer; flex-shrink: 0; box-shadow: 0 1px 2px rgba(20,20,31,0.04), 0 8px 24px -12px rgba(20,20,31,0.10);
-  font-size: 16px; color: #1c1d27;
 }
-.sub-title { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; margin: 0; font-family: "Space Grotesk", sans-serif; }
+.sub-title { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; margin: 0; }
 
 /* Grade tabs */
 .sub-grade-tabs { display: flex; gap: 6px; background: #eceef5; border-radius: 12px; padding: 4px; margin: 18px 0 16px; width: fit-content; }
-.sub-grade-tab { border: none; background: transparent; padding: 9px 20px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: #8b8b9a; cursor: pointer; transition: background .15s, color .15s; font-family: inherit; }
+.sub-grade-tab { border: none; background: transparent; padding: 9px 20px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: #8b8b9a; cursor: pointer; transition: background .15s, color .15s; }
 .sub-grade-tab.active { background: #6c63ff; color: #fff; box-shadow: 0 4px 10px -3px rgba(108,99,255,.5); }
 
 .sub-legend { font-size: 12.5px; color: #8b8b9a; margin-bottom: 16px; }
-
-/* Hero panel */
-.sub-hero-panel {
-  background: linear-gradient(155deg, #191a26 0%, #14151f 55%, #1a1327 100%);
-  border-radius: 18px; padding: 26px 30px; color: #fff;
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  margin-bottom: 20px; flex-wrap: wrap;
-}
-.sub-hero-left { flex: 1 1 280px; }
-.sub-hero-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #b8b9ff; margin-bottom: 6px; text-transform: uppercase; }
-.sub-hero-title { font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 600; margin: 0 0 8px; line-height: 1.3; }
-.sub-hero-desc { font-size: 13px; color: #9AA3B5; margin: 0; line-height: 1.5; max-width: 380px; }
-.sub-hero-stats { display: flex; gap: 0; border-left: 1px solid rgba(255,255,255,0.12); padding-left: 24px; }
-.sub-hero-stat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 16px; }
-.sub-hero-stat-num { font-family: "Space Grotesk", sans-serif; font-size: 22px; font-weight: 700; color: #fff; }
-.sub-hero-stat.hot .sub-hero-stat-num { color: #ef4453; }
-.sub-hero-stat.medium .sub-hero-stat-num { color: #f59e0b; }
-.sub-hero-stat-label { font-size: 10px; color: #a9abc0; text-align: center; }
+.sub-legend b { color: #14141f; font-weight: 600; }
 
 /* Subjects grid */
-.sub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .sub-card {
   background: #fff; border: 1px solid #ececf3; border-radius: 18px;
   box-shadow: 0 1px 2px rgba(20,20,31,0.04), 0 8px 24px -12px rgba(20,20,31,0.10);
-  padding: 18px 16px 14px; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease;
+  padding: 18px 16px; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease;
 }
 .sub-card:hover { transform: translateY(-2px); box-shadow: 0 4px 14px -6px rgba(20,20,31,.18); }
-.sub-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.sub-icon { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
-.sub-rank-badge { font-size: 11px; font-weight: 700; color: #b8b9c8; background: #f4f5fa; padding: 2px 8px; border-radius: 100px; }
+.sub-icon { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 19px; margin-bottom: 12px; }
 .sub-name { font-size: 14.5px; font-weight: 700; margin: 0 0 3px; }
-.sub-count { font-size: 12px; font-weight: 600; margin: 0 0 10px; }
-
-/* Tier row */
-.sub-tier-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.sub-tier-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 100px; white-space: nowrap; }
-.sub-tier-pill.hot { background: #fef0ee; color: #ef4453; }
-.sub-tier-pill.medium { background: #fff8ec; color: #f59e0b; }
-.sub-tier-pill.low { background: #f0faf5; color: #22b573; }
-.sub-tier-track { flex: 1; height: 5px; background: #e2e2ec; border-radius: 99px; overflow: hidden; }
-.sub-tier-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
-
-.sub-expand-toggle {
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  font-size: 12px; font-weight: 600; color: #8b8b9a; padding-top: 6px;
-  border-top: 1px solid #f0f1f5;
-}
+.sub-count { font-size: 12px; font-weight: 600; }
 
 /* Chapter drilldown */
 .sub-section { margin-bottom: 22px; }
@@ -81,12 +45,11 @@
 .sub-chapter-row.low { background: #f0faf5; border-color: #d7f0e3; }
 
 .sub-chapter-name { font-size: 13.5px; font-weight: 700; margin: 0 0 3px; }
-.sub-chapter-score { font-size: 12px; font-weight: 600; margin: 0; }
+.sub-chapter-score { font-size: 12px; font-weight: 600; }
 .sub-chapter-row.hot .sub-chapter-score { color: #ef4453; }
 .sub-chapter-row.medium .sub-chapter-score { color: #f59e0b; }
 .sub-chapter-row.low .sub-chapter-score { color: #22b573; }
 
-/* Heat dots */
 .sub-heat-dots { display: flex; gap: 4px; flex-shrink: 0; }
 .sub-heat-dot { width: 9px; height: 9px; border-radius: 50%; background: #e2e2ec; }
 .sub-heat-dot.filled.hot { background: #ef4453; }
@@ -94,7 +57,5 @@
 .sub-heat-dot.filled.low { background: #22b573; }
 
 @media (max-width: 620px) {
-  .sub-grid { grid-template-columns: 1fr; }
-  .sub-hero-panel { flex-direction: column; align-items: flex-start; }
-  .sub-hero-stats { border-left: none; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 14px; width: 100%; justify-content: space-between; }
+  .sub-grid { grid-template-columns: repeat(2, 1fr); }
 }

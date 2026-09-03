@@ -222,19 +222,22 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
 
   const cancelGeneration = () => { cancelRef.current = true; setStep("count"); };
 
-  const persistResult = (uid, finalScore, earnedPoints) => {
+  const persistResult = async (uid, finalScore, earnedPoints) => {
     setSaveStatus("saving");
-    const attempt = (triesLeft) => {
-      Promise.allSettled([
-        saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints),
-        updateStreak(uid),
-      ]).then(([save, streak]) => {
-        if (save.status === "fulfilled" && streak.status === "fulfilled") setSaveStatus("saved");
-        else if (triesLeft > 1) setTimeout(() => attempt(triesLeft - 1), 3000);
-        else setSaveStatus("error");
-      });
-    };
-    attempt(2);
+    // Save quiz first, then update streak (sequential — both write the same doc)
+    for (let tries = 2; tries > 0; tries--) {
+      try {
+        await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints);
+        // Streak is best-effort — don't fail the quiz if streak update fails
+        await updateStreak(uid).catch(() => {});
+        setSaveStatus("saved");
+        return;
+      } catch (err) {
+        console.warn("[WARAQ] Quiz save failed, retries left:", tries - 1, err);
+        if (tries > 1) await new Promise((r) => setTimeout(r, 6000));
+      }
+    }
+    setSaveStatus("error");
   };
 
   const nextQuestion = () => {

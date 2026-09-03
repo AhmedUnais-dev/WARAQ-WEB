@@ -19,7 +19,6 @@ service cloud.firestore {
                     && request.resource.data.name.size() > 0
                     && request.resource.data.name.size() <= 100
                     && request.resource.data.email is string
-                    && request.resource.data.email.size() > 0
                     && request.resource.data.email.size() <= 254
                     && request.resource.data.school is string
                     && request.resource.data.school.size() <= 200

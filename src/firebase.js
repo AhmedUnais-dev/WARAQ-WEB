@@ -321,64 +321,78 @@ export async function updateUserProfile(uid, data) {
  * Save an MCQ quiz result — updates user stats + saves to history.
  */
 export async function saveQuizResult(uid, subject, score, total, grade, points = 0) {
-  if (!rateLimit(`quiz_${uid}`, 5000)) throw new Error("Please wait before submitting another quiz.");
-  // points param: difficulty-based (Easy=5, Medium=10, Hard=20) per correct answer
+  if (!rateLimit(`quiz_${uid}`, 2000)) throw new Error("Please wait before submitting another quiz.");
   const earnedPoints = points > 0 ? points : score * 10;
 
-  // Use setDoc with merge — creates the doc if missing, updates if exists.
-  // This avoids updateDoc failing on non-existent docs (Google sign-in race).
+  // ── Step 1: Update /users/{uid} ──────────────────────────────────────
   const userRef = doc(db, "users", uid);
   const userSnap = await getDoc(userRef);
   const d = userSnap.exists() ? userSnap.data() : {};
-  await setDoc(userRef, {
-    name: d.name || "Student",
-    email: d.email || "",
-    school: d.school || "",
-    board: d.board || "BSEK",
-    grade: d.grade || "9",
-    stream: d.stream || "none",
-    points: (d.points || 0) + earnedPoints,
-    quizzesCompleted: (d.quizzesCompleted || 0) + 1,
-    correctAnswers: (d.correctAnswers || 0) + score,
-    createdAt: d.createdAt || serverTimestamp(),
-    currentStreak: d.currentStreak ?? 0,
-    longestStreak: d.longestStreak ?? 0,
-    lastActiveDate: d.lastActiveDate || "",
-    weeklyActivity: d.weeklyActivity || [],
-  }, { merge: true });
 
+  if (userSnap.exists()) {
+    // Existing doc — setDoc merge (triggers update rules)
+    await setDoc(userRef, {
+      name: d.name || "Student",
+      email: d.email || "",
+      school: d.school || "",
+      board: d.board || "BSEK",
+      grade: d.grade || "9",
+      stream: d.stream || "none",
+      points: (d.points || 0) + earnedPoints,
+      quizzesCompleted: (d.quizzesCompleted || 0) + 1,
+      correctAnswers: (d.correctAnswers || 0) + score,
+      createdAt: d.createdAt || null,
+      currentStreak: d.currentStreak ?? 0,
+      longestStreak: d.longestStreak ?? 0,
+      lastActiveDate: d.lastActiveDate || "",
+      weeklyActivity: d.weeklyActivity || [],
+    }, { merge: true });
+  } else {
+    // Missing doc — create with points=0 (create rules), then update with real values
+    const email = d.email || "";
+    const name = d.name || "Student";
+    const school = d.school || "";
+    const board = d.board || "BSEK";
+    const gradeVal = d.grade || "9";
+    const stream = d.stream || "none";
+    // Create first (create rules: points=0, quizzesCompleted=0, etc.)
+    await setDoc(userRef, {
+      name, email, school, board, grade: gradeVal, stream,
+      points: 0, quizzesCompleted: 0, correctAnswers: 0,
+      createdAt: serverTimestamp(), currentStreak: 0, longestStreak: 0,
+      lastActiveDate: "", weeklyActivity: [],
+    });
+    // Read back to get server-set createdAt
+    const fresh = (await getDoc(userRef)).data() || {};
+    // Update with real quiz stats
+    await setDoc(userRef, {
+      name, email, school, board, grade: gradeVal, stream,
+      points: earnedPoints, quizzesCompleted: 1, correctAnswers: score,
+      createdAt: fresh.createdAt || null, currentStreak: 0, longestStreak: 0,
+      lastActiveDate: "", weeklyActivity: [],
+    }, { merge: true });
+  }
+
+  // ── Step 2: Save quiz record ──────────────────────────────────────────
   await setDoc(doc(db, "quizHistory", `${uid}_${Date.now()}`), {
-    uid,
-    subject,
-    score,
-    total,
-    grade,
+    uid, subject, score, total, grade,
     points: earnedPoints,
     createdAt: serverTimestamp(),
   });
 
-  // Mirror the stat deltas onto the public leaderboard doc so the /users doc
-  // (with its email/createdAt) is never part of leaderboard reads. The quiz
-  // itself (points on /users + immutable history) is the source of truth and
-  // must always save; the leaderboard mirror is best-effort so a transient
-  // failure cannot surface "Couldn't save your result" after a finished quiz.
+  // ── Step 3: Mirror to /public/{uid} (best-effort) ─────────────────────
   try {
     const pubRef = doc(db, "public", uid);
     const pubSnap = await getDoc(pubRef);
     if (!pubSnap.exists()) {
-      // Create the public doc first (rules require points=0 on create)
-      const prof = d; // reuse the user doc we already fetched
       await setDoc(pubRef, {
-        name: prof.name || "Student",
-        school: prof.school || "",
-        board: prof.board || "BSEK",
-        grade: prof.grade || "9",
-        points: 0,
-        quizzesCompleted: 0,
-        correctAnswers: 0,
+        name: d.name || "Student",
+        school: d.school || "",
+        board: d.board || "BSEK",
+        grade: d.grade || "9",
+        points: 0, quizzesCompleted: 0, correctAnswers: 0,
       });
     }
-    // Now update with the actual increments
     const p = (await getDoc(pubRef)).data() || {};
     await setDoc(pubRef, {
       name: p.name || "Student",
@@ -389,7 +403,7 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       quizzesCompleted: (p.quizzesCompleted || 0) + 1,
       correctAnswers: (p.correctAnswers || 0) + score,
     }, { merge: true });
-  } catch (err) { /* leaderboard mirror is best-effort; /users + history already saved */ console.warn("[WARAQ] Public leaderboard update failed:", err); }
+  } catch (err) { console.warn("[WARAQ] Public leaderboard mirror failed:", err); }
 }
 
 /**
@@ -563,18 +577,14 @@ export async function updateStreak(uid) {
   const longest = Math.max(newStreak, data.longestStreak || 0);
 
   // Build weekly activity (last 7 days).
-  // Keep the 8th-oldest day out so the array never exceeds 7 entries
-  // (firestore.rules enforces size() <= 7).
-  const weekly = [...(data.weeklyActivity || [])];
-  // Add today if not already there
-  if (!weekly.includes(today)) {
-    weekly.push(today);
-  }
-  // Keep day indices [−6 … 0] = exactly 7 calendar days
+  // Deduplicate, keep only last 7 unique dates (firestore rules: size() <= 7).
+  const weeklySet = new Set(data.weeklyActivity || []);
+  weeklySet.add(today);
+  // Remove dates older than 6 days ago
   const sixDaysAgo = new Date();
   sixDaysAgo.setDate(sixDaysAgo.getDate() - 6);
   const cutoff = dayStr(sixDaysAgo);
-  const filteredWeekly = weekly.filter((d) => d >= cutoff);
+  const filteredWeekly = [...weeklySet].filter((d) => d >= cutoff).slice(-7);
 
   await setDoc(userRef, {
     name: data.name || "Student",
