@@ -224,7 +224,6 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
 
   const persistResult = async (uid, finalScore, earnedPoints) => {
     setSaveStatus("saving");
-    // Save quiz first, then update streak (sequential — both write the same doc)
     for (let tries = 2; tries > 0; tries--) {
       try {
         await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints);
@@ -233,8 +232,9 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
         setSaveStatus("saved");
         return;
       } catch (err) {
-        console.warn("[WARAQ] Quiz save failed, retries left:", tries - 1, err);
-        if (tries > 1) await new Promise((r) => setTimeout(r, 6000));
+        const code = err?.code || err?.message || String(err);
+        console.error("[WARAQ] Quiz save failed (tries left=" + (tries - 1) + "):", code, err);
+        if (tries > 1) await new Promise((r) => setTimeout(r, 3000));
       }
     }
     setSaveStatus("error");

@@ -295,24 +295,34 @@ export async function updateUserProfile(uid, data) {
   const userRef = doc(db, "users", uid);
   const snap = await getDoc(userRef);
   const existing = snap.exists() ? snap.data() : {};
-  // Use auth email as authoritative source
-  const email = data.email ?? existing.email ?? auth.currentUser?.email ?? "";
-  await setDoc(userRef, {
-    name: data.name ?? existing.name ?? "Student",
-    email,
-    school: data.school ?? existing.school ?? "",
-    board: data.board ?? existing.board ?? "BSEK",
-    grade: data.grade ?? existing.grade ?? "9",
-    stream: data.stream ?? existing.stream ?? "none",
-    points: existing.points ?? 0,
-    quizzesCompleted: existing.quizzesCompleted ?? 0,
-    correctAnswers: existing.correctAnswers ?? 0,
-    createdAt: existing.createdAt ?? null,
-    currentStreak: existing.currentStreak ?? 0,
-    longestStreak: existing.longestStreak ?? 0,
-    lastActiveDate: existing.lastActiveDate ?? "",
-    weeklyActivity: existing.weeklyActivity ?? [],
-  }, { merge: true });
+
+  if (snap.exists()) {
+    // Existing doc — use updateDoc (only sends changed fields)
+    const updates = {};
+    if (data.name !== undefined) updates.name = data.name;
+    if (data.school !== undefined) updates.school = data.school;
+    if (data.board !== undefined) updates.board = data.board;
+    if (data.grade !== undefined) updates.grade = data.grade;
+    if (data.stream !== undefined) updates.stream = data.stream;
+    if (Object.keys(updates).length > 0) await updateDoc(userRef, updates);
+  } else {
+    // Missing doc — create with all fields
+    const email = data.email ?? auth.currentUser?.email ?? "";
+    await setDoc(userRef, {
+      name: data.name || "Student",
+      email,
+      school: data.school || "",
+      board: data.board || "BSEK",
+      grade: data.grade || "9",
+      stream: data.stream || "none",
+      points: 0, quizzesCompleted: 0, correctAnswers: 0,
+      createdAt: serverTimestamp(),
+      currentStreak: 0, longestStreak: 0,
+      lastActiveDate: "", weeklyActivity: [],
+    });
+  }
+
+  // Mirror public fields to leaderboard doc
   const pub = pickPublic(data);
   if (Object.keys(pub).length > 0) {
     await mutatePublicDoc(uid, (ref) => updateDoc(ref, pub)).catch(() => {});
@@ -321,6 +331,11 @@ export async function updateUserProfile(uid, data) {
 
 /**
  * Save an MCQ quiz result — updates user stats + saves to history.
+ *
+ * Uses updateDoc (not setDoc+merge) for existing docs to avoid the
+ * type-mismatch bugs that plagued setDoc+merge with complex rules.
+ * updateDoc only sends changed fields, so we don't need to worry about
+ * matching email/createdAt values.
  */
 export async function saveQuizResult(uid, subject, score, total, grade, points = 0) {
   if (!rateLimit(`quiz_${uid}`, 2000)) throw new Error("Please wait before submitting another quiz.");
@@ -329,86 +344,82 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   // ── Step 1: Update /users/{uid} ──────────────────────────────────────
   const userRef = doc(db, "users", uid);
   const userSnap = await getDoc(userRef);
-  const d = userSnap.exists() ? userSnap.data() : {};
 
-  // Use auth email as authoritative source (in case user doc was created without it)
-  const authEmail = auth.currentUser?.email || d.email || "";
-
-  if (userSnap.exists()) {
-    // Existing doc — setDoc merge (triggers update rules)
-    await setDoc(userRef, {
-      name: d.name || "Student",
-      email: authEmail,
-      school: d.school || "",
-      board: d.board || "BSEK",
-      grade: d.grade || "9",
-      stream: d.stream || "none",
-      points: (d.points || 0) + earnedPoints,
-      quizzesCompleted: (d.quizzesCompleted || 0) + 1,
-      correctAnswers: (d.correctAnswers || 0) + score,
-      createdAt: d.createdAt || null,
-      currentStreak: d.currentStreak ?? 0,
-      longestStreak: d.longestStreak ?? 0,
-      lastActiveDate: d.lastActiveDate || "",
-      weeklyActivity: d.weeklyActivity || [],
-    }, { merge: true });
-  } else {
-    // Missing doc — create with points=0 (create rules), then update with real values
-    const email = authEmail;
-    const name = d.name || "Student";
-    const school = d.school || "";
-    const board = d.board || "BSEK";
-    const gradeVal = d.grade || "9";
-    const stream = d.stream || "none";
-    // Create first (create rules: points=0, quizzesCompleted=0, etc.)
-    await setDoc(userRef, {
-      name, email, school, board, grade: gradeVal, stream,
-      points: 0, quizzesCompleted: 0, correctAnswers: 0,
-      createdAt: serverTimestamp(), currentStreak: 0, longestStreak: 0,
-      lastActiveDate: "", weeklyActivity: [],
-    });
-    // Read back to get server-set createdAt
-    const fresh = (await getDoc(userRef)).data() || {};
-    // Update with real quiz stats
-    await setDoc(userRef, {
-      name, email, school, board, grade: gradeVal, stream,
-      points: earnedPoints, quizzesCompleted: 1, correctAnswers: score,
-      createdAt: fresh.createdAt || null, currentStreak: 0, longestStreak: 0,
-      lastActiveDate: "", weeklyActivity: [],
-    }, { merge: true });
+  try {
+    if (userSnap.exists()) {
+      // Existing doc — use updateDoc (only sends changed fields, no type issues)
+      const d = userSnap.data();
+      await updateDoc(userRef, {
+        points: (d.points || 0) + earnedPoints,
+        quizzesCompleted: (d.quizzesCompleted || 0) + 1,
+        correctAnswers: (d.correctAnswers || 0) + score,
+      });
+    } else {
+      // Missing doc — create with points=0 (passes CREATE rules), then update
+      const authEmail = auth.currentUser?.email || "";
+      await setDoc(userRef, {
+        name: auth.currentUser?.displayName || "Student",
+        email: authEmail,
+        school: "", board: "BSEK",
+        grade: grade || "9", stream: "none",
+        points: 0, quizzesCompleted: 0, correctAnswers: 0,
+        createdAt: serverTimestamp(),
+        currentStreak: 0, longestStreak: 0,
+        lastActiveDate: "", weeklyActivity: [],
+      });
+      // Now update with real quiz stats
+      await updateDoc(userRef, {
+        points: earnedPoints,
+        quizzesCompleted: 1,
+        correctAnswers: score,
+      });
+    }
+  } catch (err) {
+    console.error("[WARAQ] saveQuizResult FAILED for /users/" + uid + ":", err?.code || err?.message || err);
+    throw err;
   }
 
   // ── Step 2: Save quiz record ──────────────────────────────────────────
-  await setDoc(doc(db, "quizHistory", `${uid}_${Date.now()}`), {
-    uid, subject, score, total, grade,
-    points: earnedPoints,
-    createdAt: serverTimestamp(),
-  });
+  try {
+    await setDoc(doc(db, "quizHistory", `${uid}_${Date.now()}`), {
+      uid, subject, score, total, grade,
+      points: earnedPoints,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.error("[WARAQ] saveQuizResult FAILED for /quizHistory:", err?.code || err?.message || err);
+    throw err;
+  }
 
   // ── Step 3: Mirror to /public/{uid} (best-effort) ─────────────────────
   try {
     const pubRef = doc(db, "public", uid);
     const pubSnap = await getDoc(pubRef);
-    if (!pubSnap.exists()) {
+    if (pubSnap.exists()) {
+      const p = pubSnap.data();
+      await updateDoc(pubRef, {
+        points: (p.points || 0) + earnedPoints,
+        quizzesCompleted: (p.quizzesCompleted || 0) + 1,
+        correctAnswers: (p.correctAnswers || 0) + score,
+      });
+    } else {
+      const uData = userSnap.exists() ? userSnap.data() : {};
       await setDoc(pubRef, {
-        name: d.name || "Student",
-        school: d.school || "",
-        board: d.board || "BSEK",
-        grade: d.grade || "9",
+        name: uData.name || auth.currentUser?.displayName || "Student",
+        school: uData.school || "",
+        board: uData.board || "BSEK",
+        grade: uData.grade || grade || "9",
         points: 0, quizzesCompleted: 0, correctAnswers: 0,
       });
+      await updateDoc(pubRef, {
+        points: earnedPoints,
+        quizzesCompleted: 1,
+        correctAnswers: score,
+      });
     }
-    const p = (await getDoc(pubRef)).data() || {};
-    await setDoc(pubRef, {
-      name: p.name || "Student",
-      school: p.school || "",
-      board: p.board || "BSEK",
-      grade: p.grade || "9",
-      points: (p.points || 0) + earnedPoints,
-      quizzesCompleted: (p.quizzesCompleted || 0) + 1,
-      correctAnswers: (p.correctAnswers || 0) + score,
-    }, { merge: true });
-  } catch (err) { console.warn("[WARAQ] Public leaderboard mirror failed:", err); }
+  } catch (err) {
+    console.warn("[WARAQ] Public leaderboard mirror failed:", err?.code || err?.message || err);
+  }
 }
 
 /**
@@ -591,22 +602,16 @@ export async function updateStreak(uid) {
   const cutoff = dayStr(sixDaysAgo);
   const filteredWeekly = [...weeklySet].filter((d) => d >= cutoff).slice(-7);
 
-  await setDoc(userRef, {
-    name: data.name || "Student",
-    email: data.email || "",
-    school: data.school || "",
-    board: data.board || "BSEK",
-    grade: data.grade || "9",
-    stream: data.stream || "none",
-    points: data.points || 0,
-    quizzesCompleted: data.quizzesCompleted || 0,
-    correctAnswers: data.correctAnswers || 0,
-    createdAt: data.createdAt || null,
-    currentStreak: newStreak,
-    longestStreak: longest,
-    lastActiveDate: today,
-    weeklyActivity: filteredWeekly,
-  }, { merge: true });
+  try {
+    await updateDoc(userRef, {
+      currentStreak: newStreak,
+      longestStreak: longest,
+      lastActiveDate: today,
+      weeklyActivity: filteredWeekly,
+    });
+  } catch (err) {
+    console.error("[WARAQ] updateStreak FAILED:", err?.code || err?.message || err);
+  }
 
   return {
     currentStreak: newStreak,

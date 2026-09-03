@@ -41,41 +41,42 @@ service cloud.firestore {
                     && request.resource.data.weeklyActivity is list
                     && request.resource.data.weeklyActivity.size() <= 7;
 
-      // Users can only UPDATE their own document
-      // Restricted fields: email, createdAt cannot be changed (W9)
-      // Anti-cheat (W8): stats may only grow, points bounded by correctness —
-      // pointsDelta >= 0 and pointsDelta <= correctDelta * 20 (hardest = 20 pts
-      // per correct answer). At most ONE quiz and <= 20 correct answers per
-      // write (a single quiz has 5-20 questions). Profile-only updates (name,
-      // school, etc.) keep all three deltas at 0 — allowed.
+      // Users can only UPDATE their own document.
+      // Uses diff() for immutability checks — avoids type-mismatch issues that
+      // plague direct equality comparisons (e.g. Timestamp vs null).
+      // Anti-cheat (W8): stats may only grow, points bounded by correctness.
       allow update: if request.auth != null
                     && request.auth.uid == userId
-                    && request.resource.data.name is string
-                    && request.resource.data.name.size() > 0
-                    && request.resource.data.name.size() <= 100
-                    && request.resource.data.school is string
-                    && request.resource.data.school.size() <= 200
-                    && request.resource.data.board in ['BSEK', 'BIEK']
-                    && request.resource.data.grade in ['9', '10', '11', '12']
-                    && request.resource.data.stream is string
-                    && request.resource.data.stream.size() <= 50
-                    && request.resource.data.email == resource.data.email
-                    && request.resource.data.createdAt == resource.data.createdAt
-                    && request.resource.data.points is int
-                    && request.resource.data.points >= 0
-                    && request.resource.data.quizzesCompleted is int
-                    && request.resource.data.quizzesCompleted >= 0
-                    && request.resource.data.correctAnswers is int
-                    && request.resource.data.correctAnswers >= 0
-                    // Deltas (Firestore rules v2 supports let bindings)
-                    && (request.resource.data.correctAnswers - resource.data.correctAnswers) >= 0
-                    && (request.resource.data.quizzesCompleted - resource.data.quizzesCompleted) >= 0
-                    && (request.resource.data.quizzesCompleted - resource.data.quizzesCompleted) <= 1
-                    && (request.resource.data.correctAnswers - resource.data.correctAnswers) <= 20
-                    && (request.resource.data.points - resource.data.points) >= 0
-                    && (request.resource.data.points - resource.data.points)
-                       <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20
-                    // Streak fields (optional — only validated if present)
+                    // email and createdAt must not be changed
+                    && !request.resource.data.diff(resource.data).affectedKeys()
+                         .hasAny(['email', 'createdAt'])
+                    // Stats fields — only validated when present (updateDoc sends
+                    // a subset; setDoc+merge sends everything)
+                    && (request.resource.data.points == null
+                        || (request.resource.data.points is int
+                            && request.resource.data.points >= 0))
+                    && (request.resource.data.quizzesCompleted == null
+                        || (request.resource.data.quizzesCompleted is int
+                            && request.resource.data.quizzesCompleted >= 0))
+                    && (request.resource.data.correctAnswers == null
+                        || (request.resource.data.correctAnswers is int
+                            && request.resource.data.correctAnswers >= 0))
+                    // Deltas — only checked when the stat fields are present
+                    && (request.resource.data.points == null
+                        || (request.resource.data.points - resource.data.points) >= 0)
+                    && (request.resource.data.points == null
+                        || request.resource.data.correctAnswers == null
+                        || (request.resource.data.points - resource.data.points)
+                           <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20)
+                    && (request.resource.data.quizzesCompleted == null
+                        || (request.resource.data.quizzesCompleted - resource.data.quizzesCompleted) >= 0)
+                    && (request.resource.data.quizzesCompleted == null
+                        || (request.resource.data.quizzesCompleted - resource.data.quizzesCompleted) <= 1)
+                    && (request.resource.data.correctAnswers == null
+                        || (request.resource.data.correctAnswers - resource.data.correctAnswers) >= 0)
+                    && (request.resource.data.correctAnswers == null
+                        || (request.resource.data.correctAnswers - resource.data.correctAnswers) <= 20)
+                    // Streak fields (optional)
                     && (request.resource.data.currentStreak == null
                         || (request.resource.data.currentStreak is int
                             && request.resource.data.currentStreak >= 0
@@ -126,27 +127,33 @@ service cloud.firestore {
 
       allow update: if request.auth != null
                     && request.auth.uid == publicId
+                    // Only allow updating stat fields — no extra fields
                     && request.resource.data.keys().hasOnly(['name', 'school', 'board', 'grade', 'points', 'quizzesCompleted', 'correctAnswers'])
-                    && request.resource.data.name is string
-                    && request.resource.data.name.size() > 0
-                    && request.resource.data.name.size() <= 100
-                    && request.resource.data.school is string
-                    && request.resource.data.school.size() <= 200
-                    && request.resource.data.board in ['BSEK', 'BIEK']
-                    && request.resource.data.grade in ['9', '10', '11', '12']
-                    && request.resource.data.points is int
-                    && request.resource.data.points >= 0
-                    && request.resource.data.quizzesCompleted is int
-                    && request.resource.data.quizzesCompleted >= 0
-                    && request.resource.data.correctAnswers is int
-                    && request.resource.data.correctAnswers >= 0
-                    && (request.resource.data.correctAnswers - resource.data.correctAnswers) >= 0
-                    && (request.resource.data.quizzesCompleted - resource.data.quizzesCompleted) >= 0
-                    && (request.resource.data.quizzesCompleted - resource.data.quizzesCompleted) <= 1
-                    && (request.resource.data.correctAnswers - resource.data.correctAnswers) <= 20
-                    && (request.resource.data.points - resource.data.points) >= 0
-                    && (request.resource.data.points - resource.data.points)
-                       <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20;
+                    // Stats may only grow
+                    && (request.resource.data.points == null
+                        || (request.resource.data.points is int
+                            && request.resource.data.points >= 0))
+                    && (request.resource.data.quizzesCompleted == null
+                        || (request.resource.data.quizzesCompleted is int
+                            && request.resource.data.quizzesCompleted >= 0))
+                    && (request.resource.data.correctAnswers == null
+                        || (request.resource.data.correctAnswers is int
+                            && request.resource.data.correctAnswers >= 0))
+                    // Deltas — only when present
+                    && (request.resource.data.points == null
+                        || (request.resource.data.points - resource.data.points) >= 0)
+                    && (request.resource.data.points == null
+                        || request.resource.data.correctAnswers == null
+                        || (request.resource.data.points - resource.data.points)
+                           <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20)
+                    && (request.resource.data.quizzesCompleted == null
+                        || (request.resource.data.quizzesCompleted - resource.data.quizzesCompleted) >= 0)
+                    && (request.resource.data.quizzesCompleted == null
+                        || (request.resource.data.quizzesCompleted - resource.data.quizzesCompleted) <= 1)
+                    && (request.resource.data.correctAnswers == null
+                        || (request.resource.data.correctAnswers - resource.data.correctAnswers) >= 0)
+                    && (request.resource.data.correctAnswers == null
+                        || (request.resource.data.correctAnswers - resource.data.correctAnswers) <= 20);
 
       // Owners can delete their own public profile
       allow delete: if request.auth != null
