@@ -292,11 +292,10 @@ export async function ensurePublicProfile(uid, profile = {}) {
  * Update user profile fields.
  */
 export async function updateUserProfile(uid, data) {
-  // Firestore update rules require ALL fields — fetch existing and merge
   const userRef = doc(db, "users", uid);
   const snap = await getDoc(userRef);
   const existing = snap.exists() ? snap.data() : {};
-  await updateDoc(userRef, {
+  await setDoc(userRef, {
     name: data.name ?? existing.name ?? "Student",
     email: data.email ?? existing.email ?? "",
     school: data.school ?? existing.school ?? "",
@@ -311,7 +310,7 @@ export async function updateUserProfile(uid, data) {
     longestStreak: existing.longestStreak ?? 0,
     lastActiveDate: existing.lastActiveDate ?? "",
     weeklyActivity: existing.weeklyActivity ?? [],
-  });
+  }, { merge: true });
   const pub = pickPublic(data);
   if (Object.keys(pub).length > 0) {
     await mutatePublicDoc(uid, (ref) => updateDoc(ref, pub)).catch(() => {});
@@ -326,11 +325,12 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   // points param: difficulty-based (Easy=5, Medium=10, Hard=20) per correct answer
   const earnedPoints = points > 0 ? points : score * 10;
 
-  // Firestore update rules require ALL fields — fetch existing doc first
+  // Use setDoc with merge — creates the doc if missing, updates if exists.
+  // This avoids updateDoc failing on non-existent docs (Google sign-in race).
   const userRef = doc(db, "users", uid);
   const userSnap = await getDoc(userRef);
   const d = userSnap.exists() ? userSnap.data() : {};
-  await updateDoc(userRef, {
+  await setDoc(userRef, {
     name: d.name || "Student",
     email: d.email || "",
     school: d.school || "",
@@ -345,8 +345,7 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     longestStreak: d.longestStreak ?? 0,
     lastActiveDate: d.lastActiveDate || "",
     weeklyActivity: d.weeklyActivity || [],
-    lastQuizAt: serverTimestamp(),
-  });
+  }, { merge: true });
 
   await setDoc(doc(db, "quizHistory", `${uid}_${Date.now()}`), {
     uid,
@@ -364,33 +363,32 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   // must always save; the leaderboard mirror is best-effort so a transient
   // failure cannot surface "Couldn't save your result" after a finished quiz.
   try {
-    // Fetch the existing public doc to satisfy hasOnly rule (needs all 7 fields)
     const pubRef = doc(db, "public", uid);
     const pubSnap = await getDoc(pubRef);
-    if (pubSnap.exists()) {
-      const existing = pubSnap.data();
-      await updateDoc(pubRef, {
-        name: existing.name || "Student",
-        school: existing.school || "",
-        board: existing.board || "BSEK",
-        grade: existing.grade || "9",
-        points: (existing.points || 0) + earnedPoints,
-        quizzesCompleted: (existing.quizzesCompleted || 0) + 1,
-        correctAnswers: (existing.correctAnswers || 0) + score,
-      });
-    } else {
-      // Doc missing — create it
-      const prof = await getUserProfile(uid).catch(() => null);
+    if (!pubSnap.exists()) {
+      // Create the public doc first (rules require points=0 on create)
+      const prof = d; // reuse the user doc we already fetched
       await setDoc(pubRef, {
-        name: prof?.name || "Student",
-        school: prof?.school || "",
-        board: prof?.board || "BSEK",
-        grade: prof?.grade || "9",
-        points: earnedPoints,
-        quizzesCompleted: 1,
-        correctAnswers: score,
+        name: prof.name || "Student",
+        school: prof.school || "",
+        board: prof.board || "BSEK",
+        grade: prof.grade || "9",
+        points: 0,
+        quizzesCompleted: 0,
+        correctAnswers: 0,
       });
     }
+    // Now update with the actual increments
+    const p = (await getDoc(pubRef)).data() || {};
+    await setDoc(pubRef, {
+      name: p.name || "Student",
+      school: p.school || "",
+      board: p.board || "BSEK",
+      grade: p.grade || "9",
+      points: (p.points || 0) + earnedPoints,
+      quizzesCompleted: (p.quizzesCompleted || 0) + 1,
+      correctAnswers: (p.correctAnswers || 0) + score,
+    }, { merge: true });
   } catch (err) { /* leaderboard mirror is best-effort; /users + history already saved */ console.warn("[WARAQ] Public leaderboard update failed:", err); }
 }
 
@@ -578,7 +576,7 @@ export async function updateStreak(uid) {
   const cutoff = dayStr(sixDaysAgo);
   const filteredWeekly = weekly.filter((d) => d >= cutoff);
 
-  await updateDoc(userRef, {
+  await setDoc(userRef, {
     name: data.name || "Student",
     email: data.email || "",
     school: data.school || "",
@@ -593,7 +591,7 @@ export async function updateStreak(uid) {
     longestStreak: longest,
     lastActiveDate: today,
     weeklyActivity: filteredWeekly,
-  });
+  }, { merge: true });
 
   return {
     currentStreak: newStreak,

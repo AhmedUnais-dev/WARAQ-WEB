@@ -58,17 +58,12 @@ export default function App() {
       const uid = firebaseUser.uid;
       expectedUidRef.current = uid;
       setUser(fallbackProfile(firebaseUser));
-      setScreen("dashboard");
+      // Always land on the main page after login — user clicks "Go to Dashboard"
+      setScreen("landing");
       fetchProfileWithRetry(uid, 3).then((profile) => {
         if (expectedUidRef.current !== uid) return;
         const full = profile ? { ...profile, uid } : fallbackProfile(firebaseUser);
         setUser(full);
-        // Google sign-in users with no school → show onboarding
-        // Skip if the user just completed the Auth overlay profile form
-        if (!skipOnboardingRef.current && needsOnboarding(full)) {
-          setScreen("onboarding");
-        }
-        skipOnboardingRef.current = false;
         if (profile) ensurePublicProfile(uid, profile).catch(() => {});
       });
     });
@@ -86,6 +81,15 @@ export default function App() {
 
   const goToSignUp = () => { setAuthMode("signup"); setScreen("auth"); };
   const goToSignIn = () => { setAuthMode("signin"); setScreen("auth"); };
+  // User clicks "Go to Dashboard" on Landing page
+  const goToDashboard = () => {
+    if (!user) return;
+    if (needsOnboarding(user)) {
+      setScreen("onboarding");
+    } else {
+      setScreen("dashboard");
+    }
+  };
   // NOTE: We do NOT optimistically set screen to "dashboard" here.
   // The onAuthStateChanged listener above is the single source of truth.
   // After signUp/signIn, Firebase fires the listener which fetches the
@@ -138,5 +142,5 @@ export default function App() {
   if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} />;
   if (screen === "onboarding" && user) return <Onboarding user={user} onSubmit={handleOnboarding} />;
   if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} onGoHome={() => setScreen("landing")} />;
-  return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={() => setScreen("dashboard")} />;
+  return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} />;
 }

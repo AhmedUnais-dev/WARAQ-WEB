@@ -374,7 +374,7 @@ export default function Dashboard({ user, onLogout, onGoHome }) {
         {active==="papers" && <PastPapers user={user} onNavigate={setActive} onHome={goHome} />}
         {active==="mcq" && <MCQPractice user={user} onNavigate={setActive} onHome={goHome} />}
         {active==="leaderboard" && <Leaderboard user={user} onNavigate={setActive} onHome={goHome} />}
-        {active==="radar" && <WeakSpotRadar user={user} />}
+        {active==="radar" && <WeakSpotRadar user={user} onNavigate={setActive} />}
         {active==="streak" && (
           <DailyStreak
             streak={streakData?.streak ?? 0}

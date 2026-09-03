@@ -1,6 +1,32 @@
+// src/WeakSpotRadar.jsx — Real quiz performance radar
 import { useState, useEffect } from "react";
-import { T } from "./theme";
+import {
+  Radar,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  ResponsiveContainer,
+} from "recharts";
 import { getQuizHistory } from "./firebase";
+import { getSubjectsForUser } from "./curriculum";
+import "./weak-spot-radar.css";
+
+const SUBJECT_COLORS = {
+  "Physics": "#6c63ff",
+  "Chemistry": "#22b573",
+  "Biology": "#14b8a6",
+  "Mathematics": "#f59e0b",
+  "English": "#ef4453",
+  "Urdu": "#ec4899",
+  "Islamiyat": "#8b5cf6",
+  "Pakistan Studies": "#06b6d4",
+  "Computer Science": "#3b82f6",
+  "Economics": "#10b981",
+  "Statistics": "#f97316",
+  "Accounting": "#6366f1",
+};
+
+const NEEDS_WORK_THRESHOLD = 65;
 
 // Calculate per-subject accuracy from quiz history
 function analyzePerformance(history) {
@@ -16,117 +42,58 @@ function analyzePerformance(history) {
 
   return Object.entries(subjects).map(([name, data]) => ({
     name,
-    accuracy: data.total > 0 ? Math.round((data.correct / data.total) * 100) : 0,
+    value: data.total > 0 ? Math.round((data.correct / data.total) * 100) : 0,
     correct: data.correct,
     total: data.total,
     attempts: data.attempts,
-  })).sort((a, b) => a.accuracy - b.accuracy);
+    color: SUBJECT_COLORS[name] || "#6c63ff",
+  }));
 }
 
-// SVG Radar Chart
-function RadarChart({ subjects, size = 260 }) {
-  const center = size / 2;
-  const radius = (size / 2) - 40;
-  const levels = 5;
-  const count = subjects.length;
-  if (count < 1) return null;
-
-  const angleStep = (2 * Math.PI) / count;
-  const getPoint = (index, value) => {
-    const angle = angleStep * index - Math.PI / 2;
-    const r = (value / 100) * radius;
-    return {
-      x: center + r * Math.cos(angle),
-      y: center + r * Math.sin(angle),
-    };
-  };
-
-  // Grid polygons
-  const gridPolygons = [];
-  for (let l = 1; l <= levels; l++) {
-    const pts = [];
-    for (let i = 0; i < count; i++) {
-      const p = getPoint(i, (l / levels) * 100);
-      pts.push(`${p.x},${p.y}`);
-    }
-    gridPolygons.push(pts.join(" "));
-  }
-
-  // Data polygon
-  const dataPts = subjects.map((s, i) => {
-    const p = getPoint(i, s.accuracy);
-    return `${p.x},${p.y}`;
-  }).join(" ");
-
-  // Axis lines
-  const axes = subjects.map((_, i) => {
-    const p = getPoint(i, 100);
-    return { x1: center, y1: center, x2: p.x, y2: p.y };
-  });
-
-  // Label positions
-  const labels = subjects.map((s, i) => {
-    const p = getPoint(i, 118);
-    return { ...s, lx: p.x, ly: p.y };
-  });
-
-  // Color based on accuracy
-  const getColor = (acc) => {
-    if (acc >= 80) return T.success;
-    if (acc >= 60) return T.gold;
-    return T.danger;
-  };
-
+function CustomTick({ payload, x, y, textAnchor, subjects }) {
+  const subject = subjects.find((s) => s.name === payload.value);
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {/* Grid */}
-      {gridPolygons.map((pts, i) => (
-        <polygon key={i} points={pts} fill="none" stroke="#B8BCC8" strokeWidth="1.2" opacity={0.85} />
-      ))}
-
-      {/* Axes */}
-      {axes.map((a, i) => (
-        <line key={i} x1={a.x1} y1={a.y1} x2={a.x2} y2={a.y2} stroke="#B8BCC8" strokeWidth="1" opacity={0.7} />
-      ))}
-
-      {/* Data polygon */}
-      <polygon points={dataPts} fill={T.primary} fillOpacity={0.15} stroke={T.primary} strokeWidth="2" />
-
-      {/* Data points */}
-      {subjects.map((s, i) => {
-        const p = getPoint(i, s.accuracy);
-        return (
-          <circle key={i} cx={p.x} cy={p.y} r={5} fill={getColor(s.accuracy)} stroke="#fff" strokeWidth="2" />
-        );
-      })}
-
-      {/* Labels */}
-      {labels.map((l, i) => (
-        <text
-          key={i}
-          x={l.lx}
-          y={l.ly}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontSize={10}
-          fontWeight={600}
-          fill={getColor(l.accuracy)}
-        >
-          {l.name.length > 10 ? l.name.slice(0, 9) + "…" : l.name}
-        </text>
-      ))}
-    </svg>
+    <text
+      x={x}
+      y={y}
+      textAnchor={textAnchor}
+      dominantBaseline="middle"
+      fontSize={12}
+      fontWeight={700}
+      fill={subject?.color || "#8b8b9a"}
+    >
+      {payload.value}
+    </text>
   );
 }
 
-export default function WeakSpotRadar({ user }) {
+function SubjectRow({ subject, tone, withButton, onPractice }) {
+  return (
+    <div className="wsr-row">
+      <div className="wsr-row-top">
+        <span className="wsr-row-name">{subject.name}</span>
+        <span className="wsr-row-pct">{subject.value}%</span>
+      </div>
+      <div className="wsr-bar-track">
+        <div className="wsr-bar-fill" style={{ width: `${subject.value}%` }} />
+      </div>
+      {withButton && (
+        <button className="wsr-practice-btn" onClick={() => onPractice?.(subject)}>
+          Practice {subject.name} →
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function WeakSpotRadar({ user, onNavigate }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     if (user?.uid) {
-      getQuizHistory(user.uid, 100)
+      getQuizHistory(user.uid, 200)
         .then((data) => { if (active) { setHistory(data); setLoading(false); } })
         .catch(() => { if (active) { setHistory([]); setLoading(false); } });
     } else {
@@ -136,106 +103,126 @@ export default function WeakSpotRadar({ user }) {
   }, [user?.uid]);
 
   const performance = analyzePerformance(history);
-
-  // Show empty radar with all subjects at 0% when no data (declared early to
-  // avoid TDZ — radarSubjects must exist before needsWork/strongAreas render)
-  const emptySubjects = [
-    { name: "Physics", accuracy: 0, correct: 0, total: 0, attempts: 0 },
-    { name: "Chemistry", accuracy: 0, correct: 0, total: 0, attempts: 0 },
-    { name: "Biology", accuracy: 0, correct: 0, total: 0, attempts: 0 },
-    { name: "Mathematics", accuracy: 0, correct: 0, total: 0, attempts: 0 },
-    { name: "English", accuracy: 0, correct: 0, total: 0, attempts: 0 },
-    { name: "Urdu", accuracy: 0, correct: 0, total: 0, attempts: 0 },
-  ];
-
-  // The radar chart needs >= 3 axes. When the user only has quiz history for
-  // 1-2 subjects, pad with 0% filler subjects so the graph always renders.
-  // The filler data is only used for the chart — never shown in the lists below.
-  const realNames = new Set(performance.map((p) => p.name));
-  const radarSubjects = performance.length === 0
-    ? emptySubjects
-    : performance.length >= 3
-      ? performance
-      : [...performance, ...emptySubjects.filter((s) => !realNames.has(s.name))].slice(0, 3);
-
-  const needsWork = performance.filter((p) => p.accuracy < 70);
-  const strongAreas = performance.filter((p) => p.accuracy >= 70);
   const isEmpty = performance.length === 0;
+
+  // Get all subjects for this user's grade (for radar axes)
+  const allSubjects = getSubjectsForUser(user?.grade, user?.stream) || [];
+  const allSubjectNames = allSubjects.map((s) => s.name || s);
+
+  // Build radar data: use real data if available, else 0 for all subjects
+  const perfMap = {};
+  performance.forEach((p) => { perfMap[p.name] = p; });
+
+  const radarData = allSubjectNames.map((name) => ({
+    name,
+    value: perfMap[name]?.value ?? 0,
+    color: SUBJECT_COLORS[name] || "#6c63ff",
+  }));
+
+  // If user has quiz data for subjects not in their grade, add them too
+  performance.forEach((p) => {
+    if (!radarData.find((r) => r.name === p.name)) {
+      radarData.push({ name: p.name, value: p.value, color: p.color });
+    }
+  });
+
+  const needsWork = performance.filter((s) => s.value < NEEDS_WORK_THRESHOLD);
+  const strongAreas = performance.filter((s) => s.value >= NEEDS_WORK_THRESHOLD);
+
+  const handlePractice = (subject) => {
+    onNavigate?.("mcq");
+  };
 
   if (loading) {
     return (
       <div style={{ textAlign: "center", padding: 60 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>Analyzing your performance...</div>
-        <div style={{ fontSize: 12, color: T.sub, marginTop: 6 }}>Crunching quiz data</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: "#1c1d27" }}>Analyzing your performance...</div>
+        <div style={{ fontSize: 12, color: "#8a8d9f", marginTop: 6 }}>Crunching quiz data</div>
       </div>
     );
   }
 
   return (
-    <div style={{ width: "100%" }}>
-      <div style={{ fontSize: 13, color: T.sub, marginBottom: 20 }}>
-        {isEmpty ? "Your radar will fill up as you take quizzes — here's a preview of all subjects." : "Based on your quiz history — here's exactly where you need more practice."}
-      </div>
+    <main className="wsr-main">
+      <div className="wsr-content">
+        <div className="wsr-header">
+          <h1 className="wsr-title">📊 Weak Spot Radar</h1>
+          <p className="wsr-subtitle">
+            {isEmpty
+              ? "Take quizzes to see your performance radar fill up with real data."
+              : "Based on your quiz history — here's exactly where you need more practice."}
+          </p>
+        </div>
 
-      {/* Radar Chart — fills available space */}
-      <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, padding: "32px 24px", marginBottom: 20, display: "flex", justifyContent: "center" }}>
-        <div style={{ width: "100%", maxWidth: 520 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginBottom: 20, textAlign: "center" }}>
-            {isEmpty ? "Your Performance Radar" : "Performance Radar"}
-          </div>
-          <RadarChart subjects={radarSubjects} size={420} />
+        {/* Radar card */}
+        <div className="wsr-card">
+          <h2 className="wsr-card-title">Performance Radar</h2>
+          {radarData.length >= 3 ? (
+            <div className="wsr-radar-wrap" style={{ width: "100%", height: 380 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart
+                  cx="50%"
+                  cy="50%"
+                  outerRadius="62%"
+                  data={radarData}
+                  margin={{ top: 24, right: 40, bottom: 24, left: 40 }}
+                >
+                  <PolarGrid stroke="#eceef5" />
+                  <PolarAngleAxis
+                    dataKey="name"
+                    tickLine={false}
+                    tick={(props) => <CustomTick {...props} subjects={radarData} />}
+                  />
+                  <Radar
+                    dataKey="value"
+                    stroke="#6c63ff"
+                    strokeWidth={2.5}
+                    fill="#6c63ff"
+                    fillOpacity={0.2}
+                    dot={{ r: 5.5, strokeWidth: 2, stroke: "#fff" }}
+                  />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div style={{ textAlign: "center", padding: 40, color: "#8a8d9f", fontSize: 13 }}>
+              Take at least 3 quizzes to see your radar chart.
+            </div>
+          )}
           {isEmpty && (
-            <div style={{ textAlign: "center", marginTop: 20, padding: "16px 20px", background: `${T.primary}08`, borderRadius: 10, border: `1px dashed ${T.primary}44` }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: T.primary, marginBottom: 4 }}>Take your first quiz to see your radar fill up!</div>
-              <div style={{ fontSize: 12, color: T.sub }}>Each quiz updates this radar with your real performance per subject.</div>
+            <div className="wsr-empty-card" style={{ marginTop: 16 }}>
+              <h3>Take your first quiz to see your radar fill up!</h3>
+              <p>Each quiz updates this radar with your real performance per subject.</p>
             </div>
           )}
         </div>
+
+        {/* Needs Work */}
+        {needsWork.length > 0 && (
+          <div className="wsr-section-card needs">
+            <div className="wsr-section-heading">
+              <span className="wsr-dot needs" />
+              Needs Work ({needsWork.length})
+            </div>
+            {needsWork.map((s) => (
+              <SubjectRow key={s.name} subject={s} withButton onPractice={handlePractice} />
+            ))}
+          </div>
+        )}
+
+        {/* Strong Areas */}
+        {strongAreas.length > 0 && (
+          <div className="wsr-section-card strong">
+            <div className="wsr-section-heading">
+              <span className="wsr-dot strong" />
+              Strong Areas ({strongAreas.length})
+            </div>
+            {strongAreas.map((s) => (
+              <SubjectRow key={s.name} subject={s} />
+            ))}
+          </div>
+        )}
       </div>
-
-      {/* Needs Work */}
-      {needsWork.length > 0 && (
-        <div style={{ background: "#FEF0EE", border: `1px solid #F5C6C0`, borderRadius: 12, padding: "18px 20px", marginBottom: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", background: T.danger }} />
-            <div style={{ fontSize: 14, fontWeight: 700, color: T.danger }}>Needs Work ({needsWork.length})</div>
-          </div>
-          {needsWork.map((s) => (
-            <div key={s.name} style={{ marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{s.name}</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: T.danger }}>{s.accuracy}%</div>
-              </div>
-              <div style={{ width: "100%", height: 6, background: "#F5C6C0", borderRadius: 3, overflow: "hidden" }}>
-                <div style={{ width: `${s.accuracy}%`, height: "100%", background: T.danger, borderRadius: 3 }} />
-              </div>
-              <div style={{ fontSize: 11, color: T.sub, marginTop: 4 }}>{s.correct}/{s.total} correct · {s.attempts} quiz{s.attempts !== 1 ? "zes" : ""}</div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Strong Areas */}
-      {strongAreas.length > 0 && (
-        <div style={{ background: "#EEFBF3", border: `1px solid #B8E6C8`, borderRadius: 12, padding: "18px 20px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", background: T.success }} />
-            <div style={{ fontSize: 14, fontWeight: 700, color: T.success }}>Strong Areas ({strongAreas.length})</div>
-          </div>
-          {strongAreas.map((s) => (
-            <div key={s.name} style={{ marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{s.name}</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: T.success }}>{s.accuracy}%</div>
-              </div>
-              <div style={{ width: "100%", height: 6, background: "#B8E6C8", borderRadius: 3, overflow: "hidden" }}>
-                <div style={{ width: `${s.accuracy}%`, height: "100%", background: T.success, borderRadius: 3 }} />
-              </div>
-              <div style={{ fontSize: 11, color: T.sub, marginTop: 4 }}>{s.correct}/{s.total} correct · {s.attempts} quiz{s.attempts !== 1 ? "zes" : ""}</div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    </main>
   );
 }

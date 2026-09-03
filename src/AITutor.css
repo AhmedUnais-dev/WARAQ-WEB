@@ -108,6 +108,7 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
+  order: -1;
 }
 
 .tutor-topbar {
@@ -175,7 +176,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   padding: 16px 28px;
   overflow-y: auto;
 }

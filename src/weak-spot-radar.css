@@ -1,0 +1,192 @@
+/* Weak Spot Radar styles */
+.wsr-main {
+  width: 100%;
+  padding: 0;
+}
+
+.wsr-content {
+  width: 100%;
+  max-width: 640px;
+}
+
+.wsr-header {
+  margin-bottom: 22px;
+}
+
+.wsr-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.wsr-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: #8a8d9f;
+  max-width: 46ch;
+  line-height: 1.5;
+}
+
+/* Cards */
+.wsr-card {
+  background: #fff;
+  border: 1px solid #ececf3;
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(20,20,31,0.04), 0 8px 24px -12px rgba(20,20,31,0.10);
+  padding: 22px 24px 26px;
+  margin-bottom: 18px;
+}
+
+.wsr-card-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+/* Radar chart */
+.wsr-radar-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.wsr-radar-wrap svg {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  display: block;
+}
+
+.wsr-radar-wrap svg text {
+  font-family: inherit;
+}
+
+/* Section cards */
+.wsr-section-card {
+  border-radius: 18px;
+  padding: 20px 22px 8px;
+  margin-bottom: 18px;
+  border: 1px solid transparent;
+}
+
+.wsr-section-card.needs {
+  background: #fdf1f2;
+  border-color: #f8dde1;
+}
+
+.wsr-section-card.strong {
+  background: #f0faf5;
+  border-color: #d7f0e3;
+}
+
+.wsr-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.wsr-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.wsr-dot.needs { background: #ef4453; }
+.wsr-dot.strong { background: #22b573; }
+
+.wsr-row {
+  margin-bottom: 16px;
+}
+
+.wsr-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.wsr-row-name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.wsr-row-pct {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wsr-section-card.needs .wsr-row-pct { color: #ef4453; }
+.wsr-section-card.strong .wsr-row-pct { color: #22b573; }
+
+.wsr-bar-track {
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.wsr-section-card.needs .wsr-bar-track { background: #fbdfe2; }
+.wsr-section-card.strong .wsr-bar-track { background: #cdeedd; }
+
+.wsr-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.6s ease;
+}
+
+.wsr-section-card.needs .wsr-bar-fill { background: #ef4453; }
+.wsr-section-card.strong .wsr-bar-fill { background: #22b573; }
+
+.wsr-practice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 9px;
+  margin-bottom: 4px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid #fbdfe2;
+  background: #fff;
+  color: #ef4453;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  font-family: inherit;
+}
+
+.wsr-practice-btn:hover {
+  background: #fdf1f2;
+}
+
+/* Empty state */
+.wsr-empty-card {
+  text-align: center;
+  padding: 24px 20px;
+  background: rgba(91,78,244,0.03);
+  border-radius: 12px;
+  border: 1px dashed rgba(91,78,244,0.28);
+}
+
+.wsr-empty-card h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5b4ef4;
+  margin: 0 0 4px;
+}
+
+.wsr-empty-card p {
+  font-size: 12px;
+  color: #8a8d9f;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .wsr-main { padding: 0; }
+}
