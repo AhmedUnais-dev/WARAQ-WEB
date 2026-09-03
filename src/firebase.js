@@ -24,7 +24,7 @@ import {
   increment,
   serverTimestamp,
 } from "firebase/firestore";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+// import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 // Firebase config from .env
 const firebaseConfig = {
@@ -43,24 +43,9 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
-// ── App Check (anti-abuse, prevents Denial of Wallet) ────────────────────────
-const recaptchaKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-if (recaptchaKey) {
-  try {
-    initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(recaptchaKey),
-      isTokenAutoRefreshEnabled: true,
-    });
-  } catch (err) {
-    console.warn("[WARAQ] App Check initialization failed — continuing without App Check.", err);
-  }
-} else {
-  console.warn(
-    "[WARAQ] VITE_RECAPTCHA_SITE_KEY is not set. " +
-    "App Check is disabled — your API endpoints are unprotected from abuse. " +
-    "Add VITE_RECAPTCHA_SITE_KEY to your .env file and enable App Check in the Firebase Console."
-  );
-}
+// App Check DISABLED — reCAPTCHA site was misconfigured, blocking ALL Firestore writes.
+// To re-enable: register the reCAPTCHA site in Firebase Console → App Check →
+// then uncomment the import and remove this comment block.
 
 // ── Rate limiting (client-side throttle to prevent rapid-fire abuse) ──────────
 const _lastCall = {};
@@ -336,62 +321,72 @@ export async function updateUserProfile(uid, data) {
  * type-mismatch bugs that plagued setDoc+merge with complex rules.
  * updateDoc only sends changed fields, so we don't need to worry about
  * matching email/createdAt values.
- */
-export async function saveQuizResult(uid, subject, score, total, grade, points = 0) {
-  if (!rateLimit(`quiz_${uid}`, 2000)) throw new Error("Please wait before submitting another quiz.");
+ */export async function saveQuizResult(uid, subject, score, total, grade, points = 0) {
   const earnedPoints = points > 0 ? points : score * 10;
+  console.log("[WARAQ] saveQuizResult START", { uid, subject, score, total, grade, earnedPoints });
 
   // ── Step 1: Update /users/{uid} ──────────────────────────────────────
   const userRef = doc(db, "users", uid);
-  const userSnap = await getDoc(userRef);
-
+  let userSnap;
   try {
-    if (userSnap.exists()) {
-      // Existing doc — use updateDoc (only sends changed fields, no type issues)
-      const d = userSnap.data();
+    userSnap = await getDoc(userRef);
+    console.log("[WARAQ] getDoc /users:", userSnap.exists() ? "EXISTS" : "MISSING");
+  } catch (err) {
+    console.error("[WARAQ] getDoc /users FAILED:", err?.code, err?.message);
+    throw err;
+  }
+
+  if (userSnap.exists()) {
+    const d = userSnap.data();
+    console.log("[WARAQ] updateDoc /users:", { points: (d.points||0)+earnedPoints, quizzes: (d.quizzesCompleted||0)+1, correct: (d.correctAnswers||0)+score });
+    try {
       await updateDoc(userRef, {
         points: (d.points || 0) + earnedPoints,
         quizzesCompleted: (d.quizzesCompleted || 0) + 1,
         correctAnswers: (d.correctAnswers || 0) + score,
       });
-    } else {
-      // Missing doc — create with points=0 (passes CREATE rules), then update
-      const authEmail = auth.currentUser?.email || "";
+      console.log("[WARAQ] updateDoc /users OK");
+    } catch (err) {
+      console.error("[WARAQ] updateDoc /users FAILED:", err?.code, err?.message, err);
+      throw err;
+    }
+  } else {
+    console.log("[WARAQ] Creating missing /users doc...");
+    try {
       await setDoc(userRef, {
         name: auth.currentUser?.displayName || "Student",
-        email: authEmail,
-        school: "", board: "BSEK",
-        grade: grade || "9", stream: "none",
+        email: auth.currentUser?.email || "",
+        school: "", board: "BSEK", grade: grade || "9", stream: "none",
         points: 0, quizzesCompleted: 0, correctAnswers: 0,
         createdAt: serverTimestamp(),
         currentStreak: 0, longestStreak: 0,
         lastActiveDate: "", weeklyActivity: [],
       });
-      // Now update with real quiz stats
-      await updateDoc(userRef, {
-        points: earnedPoints,
-        quizzesCompleted: 1,
-        correctAnswers: score,
-      });
+      console.log("[WARAQ] setDoc /users OK, now updating...");
+      await updateDoc(userRef, { points: earnedPoints, quizzesCompleted: 1, correctAnswers: score });
+      console.log("[WARAQ] updateDoc /users OK");
+    } catch (err) {
+      console.error("[WARAQ] CREATE /users FAILED:", err?.code, err?.message, err);
+      throw err;
     }
-  } catch (err) {
-    console.error("[WARAQ] saveQuizResult FAILED for /users/" + uid + ":", err?.code || err?.message || err);
-    throw err;
   }
 
   // ── Step 2: Save quiz record ──────────────────────────────────────────
   try {
-    await setDoc(doc(db, "quizHistory", `${uid}_${Date.now()}`), {
+    const histId = `${uid}_${Date.now()}`;
+    console.log("[WARAQ] setDoc /quizHistory:", histId);
+    await setDoc(doc(db, "quizHistory", histId), {
       uid, subject, score, total, grade,
       points: earnedPoints,
       createdAt: serverTimestamp(),
     });
+    console.log("[WARAQ] setDoc /quizHistory OK");
   } catch (err) {
-    console.error("[WARAQ] saveQuizResult FAILED for /quizHistory:", err?.code || err?.message || err);
+    console.error("[WARAQ] setDoc /quizHistory FAILED:", err?.code, err?.message, err);
     throw err;
   }
 
-  // ── Step 3: Mirror to /public/{uid} (best-effort) ─────────────────────
+  // ── Step 3: Mirror to /public/{uid} (best-effort, non-blocking) ───────
   try {
     const pubRef = doc(db, "public", uid);
     const pubSnap = await getDoc(pubRef);
@@ -403,23 +398,21 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
         correctAnswers: (p.correctAnswers || 0) + score,
       });
     } else {
-      const uData = userSnap.exists() ? userSnap.data() : {};
       await setDoc(pubRef, {
-        name: uData.name || auth.currentUser?.displayName || "Student",
-        school: uData.school || "",
-        board: uData.board || "BSEK",
-        grade: uData.grade || grade || "9",
+        name: auth.currentUser?.displayName || "Student",
+        school: "", board: "BSEK", grade: grade || "9",
         points: 0, quizzesCompleted: 0, correctAnswers: 0,
       });
       await updateDoc(pubRef, {
-        points: earnedPoints,
-        quizzesCompleted: 1,
-        correctAnswers: score,
+        points: earnedPoints, quizzesCompleted: 1, correctAnswers: score,
       });
     }
+    console.log("[WARAQ] /public mirror OK");
   } catch (err) {
-    console.warn("[WARAQ] Public leaderboard mirror failed:", err?.code || err?.message || err);
+    console.warn("[WARAQ] /public mirror failed (non-fatal):", err?.code, err?.message);
   }
+
+  console.log("[WARAQ] saveQuizResult COMPLETE");
 }
 
 /**
