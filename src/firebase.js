@@ -24,7 +24,7 @@ import {
   increment,
   serverTimestamp,
 } from "firebase/firestore";
-// import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 // Firebase config from .env
 const firebaseConfig = {
@@ -43,9 +43,18 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
-// App Check DISABLED — reCAPTCHA site was misconfigured, blocking ALL Firestore writes.
-// To re-enable: register the reCAPTCHA site in Firebase Console → App Check →
-// then uncomment the import and remove this comment block.
+// ── App Check (anti-abuse, prevents Denial of Wallet) ────────────────────────
+const recaptchaKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+if (recaptchaKey) {
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(recaptchaKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (err) {
+    console.warn("[WARAQ] App Check init failed — continuing without it.", err);
+  }
+}
 
 // ── Rate limiting (client-side throttle to prevent rapid-fire abuse) ──────────
 const _lastCall = {};

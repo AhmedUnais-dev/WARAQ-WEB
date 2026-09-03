@@ -174,6 +174,24 @@
 .leaderboard-page .list-meta { font-size: 0.72rem; color: var(--ink-soft); margin-top: 1px; }
 .leaderboard-page .list-pts { font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
 .leaderboard-page .list-pts span { font-weight: 500; font-size: 0.68rem; color: var(--ink-soft); margin-left: 3px; }
+.leaderboard-page .list-name { display: flex; align-items: center; gap: 6px; }
+.leaderboard-page .me-badge {
+  background: var(--primary); color: #fff; font-size: 0.6rem; font-weight: 700;
+  padding: 1px 6px; border-radius: 999px;
+}
+.leaderboard-page .list-avatar.me { background: var(--primary); color: #fff; }
+
+/* Progress bars */
+.leaderboard-page .list-bar-track {
+  height: 5px; background: #E8E9F0; border-radius: 99px; margin-top: 6px; overflow: hidden;
+}
+.leaderboard-page .list-bar-fill {
+  height: 100%; background: linear-gradient(90deg, #8079F2, #5B4FE5);
+  border-radius: 99px; transition: width 0.5s ease;
+}
+.leaderboard-page .list-row.me .list-bar-fill {
+  background: linear-gradient(90deg, #8079F2, #5B4FE5);
+}
 
 /* Loading & empty */
 .leaderboard-page .loading { text-align: center; padding: 40px; }
