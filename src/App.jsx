@@ -8,6 +8,8 @@ import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProf
 // Google sign-in users with empty school have incomplete profiles
 function needsOnboarding(profile) {
   if (!profile) return false;
+  // If user already completed onboarding (localStorage flag), don't show again
+  if (profile.uid && localStorage.getItem(`waraq_onboarded_${profile.uid}`) === "true") return false;
   return !profile.school || profile.school === "";
 }
 
@@ -62,8 +64,14 @@ export default function App() {
       setScreen("landing");
       fetchProfileWithRetry(uid, 3).then((profile) => {
         if (expectedUidRef.current !== uid) return;
-        const full = profile ? { ...profile, uid } : fallbackProfile(firebaseUser);
-        setUser(full);
+        const fresh = profile ? { ...profile, uid } : fallbackProfile(firebaseUser);
+        setUser((prev) => {
+          // Preserve locally-saved onboarding data if Firestore is stale
+          if (prev && prev.uid === uid && prev.school && !fresh.school) {
+            return { ...fresh, school: prev.school, board: prev.board, grade: prev.grade, stream: prev.stream, name: prev.name };
+          }
+          return fresh;
+        });
         if (profile) ensurePublicProfile(uid, profile).catch(() => {});
       });
     });
@@ -129,10 +137,12 @@ export default function App() {
         grade: profile.grade,
         stream: profile.stream,
       });
+      // Persist onboarded flag so auth listener doesn't reset it
+      localStorage.setItem(`waraq_onboarded_${profile.uid}`, "true");
       setUser((prev) => ({ ...prev, ...profile }));
       setScreen("dashboard");
     } catch {
-      // Even if save fails, proceed to dashboard
+      localStorage.setItem(`waraq_onboarded_${profile.uid}`, "true");
       setUser((prev) => ({ ...prev, ...profile }));
       setScreen("dashboard");
     }

@@ -21,7 +21,6 @@ import {
   limit,
   getDocs,
   updateDoc,
-  increment,
   serverTimestamp,
 } from "firebase/firestore";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
@@ -324,104 +323,51 @@ export async function updateUserProfile(uid, data) {
 }
 
 /**
- * Save an MCQ quiz result — updates user stats + saves to history.
- *
- * Uses updateDoc (not setDoc+merge) for existing docs to avoid the
- * type-mismatch bugs that plagued setDoc+merge with complex rules.
- * updateDoc only sends changed fields, so we don't need to worry about
- * matching email/createdAt values.
+ * Save an MCQ quiz result via the server-authoritative proxy
+ * (Vercel /api/save-quiz). The browser never writes stat fields directly —
+ * the server validates the result and atomically updates /users, /quizHistory,
+ * and the /public leaderboard mirror with the admin SDK (rules-bypassed,
+ * trusted). Throws on failure so callers (MCQPractice) can retry / surface it.
  */export async function saveQuizResult(uid, subject, score, total, grade, points = 0) {
   const earnedPoints = points > 0 ? points : score * 10;
-  console.log("[WARAQ] saveQuizResult START", { uid, subject, score, total, grade, earnedPoints });
+  console.log("[WARAQ] saveQuizResult -> /api/save-quiz", { uid, subject, score, total, grade, earnedPoints });
 
-  // ── Step 1: Update /users/{uid} ──────────────────────────────────────
-  const userRef = doc(db, "users", uid);
-  let userSnap;
+  const token = await getAuthIdToken();
+  if (!token) throw new Error("auth/not-signed-in");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  let res;
   try {
-    userSnap = await getDoc(userRef);
-    console.log("[WARAQ] getDoc /users:", userSnap.exists() ? "EXISTS" : "MISSING");
-  } catch (err) {
-    console.error("[WARAQ] getDoc /users FAILED:", err?.code, err?.message);
-    throw err;
-  }
-
-  if (userSnap.exists()) {
-    const d = userSnap.data();
-    console.log("[WARAQ] updateDoc /users:", { points: (d.points||0)+earnedPoints, quizzes: (d.quizzesCompleted||0)+1, correct: (d.correctAnswers||0)+score });
-    try {
-      await updateDoc(userRef, {
-        points: (d.points || 0) + earnedPoints,
-        quizzesCompleted: (d.quizzesCompleted || 0) + 1,
-        correctAnswers: (d.correctAnswers || 0) + score,
-      });
-      console.log("[WARAQ] updateDoc /users OK");
-    } catch (err) {
-      console.error("[WARAQ] updateDoc /users FAILED:", err?.code, err?.message, err);
-      throw err;
-    }
-  } else {
-    console.log("[WARAQ] Creating missing /users doc...");
-    try {
-      await setDoc(userRef, {
-        name: auth.currentUser?.displayName || "Student",
-        email: auth.currentUser?.email || "",
-        school: "", board: "BSEK", grade: grade || "9", stream: "none",
-        points: 0, quizzesCompleted: 0, correctAnswers: 0,
-        createdAt: serverTimestamp(),
-        currentStreak: 0, longestStreak: 0,
-        lastActiveDate: "", weeklyActivity: [],
-      });
-      console.log("[WARAQ] setDoc /users OK, now updating...");
-      await updateDoc(userRef, { points: earnedPoints, quizzesCompleted: 1, correctAnswers: score });
-      console.log("[WARAQ] updateDoc /users OK");
-    } catch (err) {
-      console.error("[WARAQ] CREATE /users FAILED:", err?.code, err?.message, err);
-      throw err;
-    }
-  }
-
-  // ── Step 2: Save quiz record ──────────────────────────────────────────
-  try {
-    const histId = `${uid}_${Date.now()}`;
-    console.log("[WARAQ] setDoc /quizHistory:", histId);
-    await setDoc(doc(db, "quizHistory", histId), {
-      uid, subject, score, total, grade,
-      points: earnedPoints,
-      createdAt: serverTimestamp(),
+    res = await fetch("/api/save-quiz", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify({ uid, subject, score, total, grade, points: earnedPoints }),
+      signal: controller.signal,
     });
-    console.log("[WARAQ] setDoc /quizHistory OK");
   } catch (err) {
-    console.error("[WARAQ] setDoc /quizHistory FAILED:", err?.code, err?.message, err);
+    clearTimeout(timeout);
+    console.error("[WARAQ] /api/save-quiz network error:", err?.code || err?.message);
     throw err;
   }
+  clearTimeout(timeout);
 
-  // ── Step 3: Mirror to /public/{uid} (best-effort, non-blocking) ───────
-  try {
-    const pubRef = doc(db, "public", uid);
-    const pubSnap = await getDoc(pubRef);
-    if (pubSnap.exists()) {
-      const p = pubSnap.data();
-      await updateDoc(pubRef, {
-        points: (p.points || 0) + earnedPoints,
-        quizzesCompleted: (p.quizzesCompleted || 0) + 1,
-        correctAnswers: (p.correctAnswers || 0) + score,
-      });
-    } else {
-      await setDoc(pubRef, {
-        name: auth.currentUser?.displayName || "Student",
-        school: "", board: "BSEK", grade: grade || "9",
-        points: 0, quizzesCompleted: 0, correctAnswers: 0,
-      });
-      await updateDoc(pubRef, {
-        points: earnedPoints, quizzesCompleted: 1, correctAnswers: score,
-      });
-    }
-    console.log("[WARAQ] /public mirror OK");
-  } catch (err) {
-    console.warn("[WARAQ] /public mirror failed (non-fatal):", err?.code, err?.message);
+  if (!res.ok) {
+    let msg = res.statusText;
+    try {
+      const j = await res.json();
+      msg = j?.error || msg;
+    } catch { /* ignore */ }
+    const e = new Error(msg);
+    e.code = res.status >= 500 ? "server-error" : "save-rejected";
+    throw e;
   }
 
-  console.log("[WARAQ] saveQuizResult COMPLETE");
+  await res.json().catch(() => {});
+  console.log("[WARAQ] saveQuizResult via /api/save-quiz OK");
 }
 
 /**
