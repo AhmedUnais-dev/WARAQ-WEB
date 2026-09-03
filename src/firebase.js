@@ -332,16 +332,34 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   // must always save; the leaderboard mirror is best-effort so a transient
   // failure cannot surface "Couldn't save your result" after a finished quiz.
   try {
-    await mutatePublicDoc(
-      uid,
-      (ref) =>
-        updateDoc(ref, {
-          points: increment(earnedPoints),
-          quizzesCompleted: increment(1),
-          correctAnswers: increment(score),
-        })
-    );
-  } catch { /* leaderboard mirror is best-effort; /users + history already saved */ }
+    // Fetch the existing public doc to satisfy hasOnly rule (needs all 7 fields)
+    const pubRef = doc(db, "public", uid);
+    const pubSnap = await getDoc(pubRef);
+    if (pubSnap.exists()) {
+      const existing = pubSnap.data();
+      await updateDoc(pubRef, {
+        name: existing.name || "Student",
+        school: existing.school || "",
+        board: existing.board || "BSEK",
+        grade: existing.grade || "9",
+        points: (existing.points || 0) + earnedPoints,
+        quizzesCompleted: (existing.quizzesCompleted || 0) + 1,
+        correctAnswers: (existing.correctAnswers || 0) + score,
+      });
+    } else {
+      // Doc missing — create it
+      const prof = await getUserProfile(uid).catch(() => null);
+      await setDoc(pubRef, {
+        name: prof?.name || "Student",
+        school: prof?.school || "",
+        board: prof?.board || "BSEK",
+        grade: prof?.grade || "9",
+        points: earnedPoints,
+        quizzesCompleted: 1,
+        correctAnswers: score,
+      });
+    }
+  } catch (err) { /* leaderboard mirror is best-effort; /users + history already saved */ console.warn("[WARAQ] Public leaderboard update failed:", err); }
 }
 
 /**

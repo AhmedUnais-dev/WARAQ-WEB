@@ -307,6 +307,10 @@ export default function Dashboard({ user, onLogout, onGoHome }) {
   const initials = (user.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
   const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", account:"Account", streak:"Daily Streak" };
 
+  // "Go Home" inside child pages → navigate to Dashboard home tab
+  // (onGoHome goes to Landing page — that's only for the sidebar logout area)
+  const goHome = () => setActive("home");
+
   // Fetch quiz dates and compute streak data
   useEffect(() => {
     let active = true;
@@ -353,18 +357,18 @@ export default function Dashboard({ user, onLogout, onGoHome }) {
               <div style={{ fontSize: 11.5, color: T.sub }}>{user.school} · {user.board} · Class {user.grade}{user.stream!=="none" ? ` · ${user.stream}` : ""}</div>
             </div>
           </div>
-          <button onClick={onGoHome} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+          <button onClick={goHome} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
               ← Home
             </button>
         </div>
         )}
         {active==="home" && <Home user={user} onNavigate={setActive} />}
         <VerificationBanner />
-        {active==="subjects" && <Subjects user={user} onNavigate={setActive} onHome={onGoHome} />}
-        {active==="ai" && <AITutor user={user} onHome={onGoHome} />}
-        {active==="papers" && <PastPapers user={user} onNavigate={setActive} onHome={onGoHome} />}
-        {active==="mcq" && <MCQPractice user={user} onNavigate={setActive} onHome={onGoHome} />}
-        {active==="leaderboard" && <Leaderboard user={user} onNavigate={setActive} onHome={onGoHome} />}
+        {active==="subjects" && <Subjects user={user} onNavigate={setActive} onHome={goHome} />}
+        {active==="ai" && <AITutor user={user} onHome={goHome} />}
+        {active==="papers" && <PastPapers user={user} onNavigate={setActive} onHome={goHome} />}
+        {active==="mcq" && <MCQPractice user={user} onNavigate={setActive} onHome={goHome} />}
+        {active==="leaderboard" && <Leaderboard user={user} onNavigate={setActive} onHome={goHome} />}
         {active==="radar" && <WeakSpotRadar user={user} />}
         {active==="streak" && (
           <DailyStreak
