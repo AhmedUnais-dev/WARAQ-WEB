@@ -307,9 +307,14 @@ export default function Dashboard({ user, onLogout, onGoHome }) {
   const initials = (user.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
   const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", account:"Account", streak:"Daily Streak" };
 
-  // "Go Home" inside child pages → navigate to Dashboard home tab
-  // (onGoHome goes to Landing page — that's only for the sidebar logout area)
-  const goHome = () => setActive("home");
+  // "Go Home" inside child pages → navigate to the Landing page (main page)
+  const goHome = () => onGoHome();
+
+  // Reset scroll position when switching between pages
+  useEffect(() => {
+    const container = document.querySelector("div[style*='overflowY']") || document.documentElement;
+    container.scrollTop = 0;
+  }, [active]);
 
   // Fetch quiz dates and compute streak data
   useEffect(() => {

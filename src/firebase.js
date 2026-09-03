@@ -5,8 +5,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
-  signInWithRedirect,
-  getRedirectResult,
+  signInWithPopup,
   signOut,
   onAuthStateChanged,
 } from "firebase/auth";
@@ -148,7 +147,9 @@ async function ensureProfileForGoogleUser(user) {
  */
 export async function signInWithGoogle() {
   if (!rateLimit("googleSignIn", 3000)) throw new Error("Too many attempts. Please wait.");
-  await signInWithRedirect(auth, googleProvider);
+  const cred = await signInWithPopup(auth, googleProvider);
+  await ensureProfileForGoogleUser(cred.user);
+  return cred.user;
 }
 
 /**
@@ -156,13 +157,9 @@ export async function signInWithGoogle() {
  * first login. Returns the signed-in user, or null if there was no redirect.
  */
 export async function handleAuthRedirect() {
-  try {
-    const cred = await getRedirectResult(auth);
-    if (cred?.user) await ensureProfileForGoogleUser(cred.user);
-    return cred?.user || null;
-  } catch {
-    return null;
-  }
+  // No longer needed — we use popup instead of redirect.
+  // Kept as a no-op for backward compatibility.
+  return null;
 }
 
 /**
@@ -295,7 +292,26 @@ export async function ensurePublicProfile(uid, profile = {}) {
  * Update user profile fields.
  */
 export async function updateUserProfile(uid, data) {
-  await updateDoc(doc(db, "users", uid), data);
+  // Firestore update rules require ALL fields — fetch existing and merge
+  const userRef = doc(db, "users", uid);
+  const snap = await getDoc(userRef);
+  const existing = snap.exists() ? snap.data() : {};
+  await updateDoc(userRef, {
+    name: data.name ?? existing.name ?? "Student",
+    email: data.email ?? existing.email ?? "",
+    school: data.school ?? existing.school ?? "",
+    board: data.board ?? existing.board ?? "BSEK",
+    grade: data.grade ?? existing.grade ?? "9",
+    stream: data.stream ?? existing.stream ?? "none",
+    points: existing.points ?? 0,
+    quizzesCompleted: existing.quizzesCompleted ?? 0,
+    correctAnswers: existing.correctAnswers ?? 0,
+    createdAt: existing.createdAt ?? null,
+    currentStreak: existing.currentStreak ?? 0,
+    longestStreak: existing.longestStreak ?? 0,
+    lastActiveDate: existing.lastActiveDate ?? "",
+    weeklyActivity: existing.weeklyActivity ?? [],
+  });
   const pub = pickPublic(data);
   if (Object.keys(pub).length > 0) {
     await mutatePublicDoc(uid, (ref) => updateDoc(ref, pub)).catch(() => {});
@@ -309,10 +325,26 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   if (!rateLimit(`quiz_${uid}`, 5000)) throw new Error("Please wait before submitting another quiz.");
   // points param: difficulty-based (Easy=5, Medium=10, Hard=20) per correct answer
   const earnedPoints = points > 0 ? points : score * 10;
-  await updateDoc(doc(db, "users", uid), {
-    points: increment(earnedPoints),
-    quizzesCompleted: increment(1),
-    correctAnswers: increment(score),
+
+  // Firestore update rules require ALL fields — fetch existing doc first
+  const userRef = doc(db, "users", uid);
+  const userSnap = await getDoc(userRef);
+  const d = userSnap.exists() ? userSnap.data() : {};
+  await updateDoc(userRef, {
+    name: d.name || "Student",
+    email: d.email || "",
+    school: d.school || "",
+    board: d.board || "BSEK",
+    grade: d.grade || "9",
+    stream: d.stream || "none",
+    points: (d.points || 0) + earnedPoints,
+    quizzesCompleted: (d.quizzesCompleted || 0) + 1,
+    correctAnswers: (d.correctAnswers || 0) + score,
+    createdAt: d.createdAt || serverTimestamp(),
+    currentStreak: d.currentStreak ?? 0,
+    longestStreak: d.longestStreak ?? 0,
+    lastActiveDate: d.lastActiveDate || "",
+    weeklyActivity: d.weeklyActivity || [],
     lastQuizAt: serverTimestamp(),
   });
 
@@ -547,6 +579,16 @@ export async function updateStreak(uid) {
   const filteredWeekly = weekly.filter((d) => d >= cutoff);
 
   await updateDoc(userRef, {
+    name: data.name || "Student",
+    email: data.email || "",
+    school: data.school || "",
+    board: data.board || "BSEK",
+    grade: data.grade || "9",
+    stream: data.stream || "none",
+    points: data.points || 0,
+    quizzesCompleted: data.quizzesCompleted || 0,
+    correctAnswers: data.correctAnswers || 0,
+    createdAt: data.createdAt || null,
     currentStreak: newStreak,
     longestStreak: longest,
     lastActiveDate: today,

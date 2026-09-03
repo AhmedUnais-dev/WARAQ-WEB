@@ -2,7 +2,14 @@ import { useState, useEffect, useRef } from "react";
 import Landing from "./Landing";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
+import Onboarding from "./Onboarding";
 import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile, handleAuthRedirect } from "./firebase";
+
+// Google sign-in users with empty school have incomplete profiles
+function needsOnboarding(profile) {
+  if (!profile) return false;
+  return !profile.school || profile.school === "";
+}
 
 const fallbackProfile = (fb) => ({
   uid: fb.uid,
@@ -32,18 +39,17 @@ async function fetchProfileWithRetry(uid, attempts = 3) {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState("loading"); // loading | landing | auth | dashboard
+  const [screen, setScreen] = useState("loading"); // loading | landing | auth | dashboard | onboarding
   const [authMode, setAuthMode] = useState("signup");
   const [user, setUser] = useState(null);
   const expectedUidRef = useRef(null);
+  const skipOnboardingRef = useRef(false); // set when Google user already completed profile via Auth overlay
 
   // Persist auth — stay logged in across refreshes.
   // onAuthStateChanged is the single source of truth for navigation.
   useEffect(() => {
     const unsub = listenAuth((firebaseUser) => {
       if (!firebaseUser) {
-        // Signed out — drop any in-flight profile fetch from a previous owner
-        // so a stale resolve can never resurrect the old user (W1).
         expectedUidRef.current = null;
         setUser(null);
         setScreen("landing");
@@ -51,26 +57,22 @@ export default function App() {
       }
       const uid = firebaseUser.uid;
       expectedUidRef.current = uid;
-      // Optimistically show a minimal profile (zeros only) so the UI never
-      // hangs on the profile fetch (W5: no fabricated stats).
       setUser(fallbackProfile(firebaseUser));
       setScreen("dashboard");
       fetchProfileWithRetry(uid, 3).then((profile) => {
-        // Stale guard: uid must still be the signed-in user (covers logout/
-        // account-switch races during the await).
         if (expectedUidRef.current !== uid) return;
-        setUser(profile ? { ...profile, uid } : fallbackProfile(firebaseUser));
+        const full = profile ? { ...profile, uid } : fallbackProfile(firebaseUser);
+        setUser(full);
+        // Google sign-in users with no school → show onboarding
+        // Skip if the user just completed the Auth overlay profile form
+        if (!skipOnboardingRef.current && needsOnboarding(full)) {
+          setScreen("onboarding");
+        }
+        skipOnboardingRef.current = false;
         if (profile) ensurePublicProfile(uid, profile).catch(() => {});
       });
     });
     return unsub;
-  }, []);
-
-  // Finish a Google redirect sign-in on mount: getRedirectResult resolves the
-  // returning user and creates their first-login profile. The auth listener
-  // above then transitions to dashboard once the profile exists.
-  useEffect(() => {
-    handleAuthRedirect().catch(() => {});
   }, []);
 
   // W3: watchdog — never sit on "loading" forever if auth events stall.
@@ -96,6 +98,8 @@ export default function App() {
     // W4: Google "Complete your profile" overlay — persist the chosen details
     // instead of discarding them (the fabricated first-login doc is overwritten).
     if (profile && profile.uid && profile.board) {
+      // Mark that Google user completed profile via Auth overlay — skip onboarding
+      skipOnboardingRef.current = true;
       try {
         await updateUserProfile(profile.uid, {
           school: profile.school || "",
@@ -112,8 +116,27 @@ export default function App() {
     // listenAuth will fire and set screen to "landing"
   };
 
+  const handleOnboarding = async (profile) => {
+    try {
+      await updateUserProfile(profile.uid, {
+        name: profile.name,
+        school: profile.school,
+        board: profile.board,
+        grade: profile.grade,
+        stream: profile.stream,
+      });
+      setUser((prev) => ({ ...prev, ...profile }));
+      setScreen("dashboard");
+    } catch {
+      // Even if save fails, proceed to dashboard
+      setUser((prev) => ({ ...prev, ...profile }));
+      setScreen("dashboard");
+    }
+  };
+
   if (screen === "loading") return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
   if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} />;
+  if (screen === "onboarding" && user) return <Onboarding user={user} onSubmit={handleOnboarding} />;
   if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} onGoHome={() => setScreen("landing")} />;
   return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={() => setScreen("dashboard")} />;
 }
