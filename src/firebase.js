@@ -295,9 +295,11 @@ export async function updateUserProfile(uid, data) {
   const userRef = doc(db, "users", uid);
   const snap = await getDoc(userRef);
   const existing = snap.exists() ? snap.data() : {};
+  // Use auth email as authoritative source
+  const email = data.email ?? existing.email ?? auth.currentUser?.email ?? "";
   await setDoc(userRef, {
     name: data.name ?? existing.name ?? "Student",
-    email: data.email ?? existing.email ?? "",
+    email,
     school: data.school ?? existing.school ?? "",
     board: data.board ?? existing.board ?? "BSEK",
     grade: data.grade ?? existing.grade ?? "9",
@@ -329,11 +331,14 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   const userSnap = await getDoc(userRef);
   const d = userSnap.exists() ? userSnap.data() : {};
 
+  // Use auth email as authoritative source (in case user doc was created without it)
+  const authEmail = auth.currentUser?.email || d.email || "";
+
   if (userSnap.exists()) {
     // Existing doc — setDoc merge (triggers update rules)
     await setDoc(userRef, {
       name: d.name || "Student",
-      email: d.email || "",
+      email: authEmail,
       school: d.school || "",
       board: d.board || "BSEK",
       grade: d.grade || "9",
@@ -349,7 +354,7 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     }, { merge: true });
   } else {
     // Missing doc — create with points=0 (create rules), then update with real values
-    const email = d.email || "";
+    const email = authEmail;
     const name = d.name || "Student";
     const school = d.school || "";
     const board = d.board || "BSEK";
