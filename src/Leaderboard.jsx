@@ -4,12 +4,42 @@ import "./Leaderboard.css";
 
 const TABS = ["Global", "BSEK", "BIEK"];
 
+// Deterministic emoji avatars based on name/uid (no photos needed)
+const AVATARS = [
+  "👨‍🎓", "👩‍🎓", "🧑‍💻", "👩‍💻", "👨‍🔬", "👩‍🔬",
+  "🧑‍🏫", "👨‍🎨", "👩‍🎨", "🧑‍🚀", "👨‍⚕️", "👩‍⚕️",
+  "🧑‍🍳", "👨‍🏫", "👩‍🏫", "🧑‍🎤", "🦸‍♂️", "🦸‍♀️",
+  "🧑‍🎓", "👨‍🎓", "👩‍🎓", "🧑‍💼", "👨‍💼", "👩‍💼",
+];
+function getEmoji(name, uid) {
+  const str = (name || "") + (uid || "");
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+  }
+  return AVATARS[Math.abs(hash) % AVATARS.length];
+}
+
+const PODIUM_EMOJIS = ["🥇", "🥈", "🥉"];
+
+function getTierLabel(pts) {
+  if (pts >= 5000) return "Expert";
+  if (pts >= 2000) return "Intermediate";
+  if (pts >= 500) return "Beginner";
+  return "Newcomer";
+}
+
+function getTierIcon(pts) {
+  if (pts >= 5000) return "🏅";
+  if (pts >= 2000) return "🥉";
+  if (pts >= 500) return "🎯";
+  return "🌱";
+}
+
 export default function Leaderboard({ user, onNavigate, onHome }) {
   const [filterBoard, setFilterBoard] = useState("Global");
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
   useEffect(() => {
     let active = true;
@@ -33,14 +63,12 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
             isMe: true,
           });
         }
-        // Sort by points descending
         data.sort((a, b) => (b.points || 0) - (a.points || 0));
         setPlayers(data);
         setLoading(false);
       })
       .catch(() => {
         if (!active) return;
-        // On error, at least show the current user
         if (user?.uid) {
           setPlayers([{
             uid: user.uid,
@@ -60,132 +88,117 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   // Find current user's rank
   const myRank = players.findIndex((p) => p.uid === user?.uid);
   const myPlayer = myRank >= 0 ? players[myRank] : null;
-  const maxPoints = players.length > 0 ? Math.max(...players.map((p) => p.points || 0), 1) : 1;
+  const myPts = myPlayer?.points || 0;
 
   const top3 = players.slice(0, 3);
   const rest = players.slice(3);
 
   // Podium display order: 2nd, 1st, 3rd
-  const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : [];
-
-  const getInitials = (name) => (name || "?").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-
-  const getTierLabel = (pts) => {
-    if (pts >= 5000) return "Expert";
-    if (pts >= 2000) return "Intermediate";
-    if (pts >= 500) return "Beginner";
-    return "Newcomer";
-  };
+  const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : top3;
+  const podiumRanks = top3.length >= 3 ? [2, 1, 3] : top3.map((_, i) => i + 1);
 
   return (
-    <div className="leaderboard-page">
-      {/* Topbar */}
-      <header className="topbar">
-        <div className="identity">
-          <div className="avatar">{initials}</div>
-          <div>
-            <div className="page-title">Leaderboard</div>
-            <div className="pills">
-              <span className="pill">{user.board}</span>
-              <span className="pill">Class {user.grade}</span>
-            </div>
-          </div>
-        </div>
-        <button className="home-btn" onClick={() => onHome?.() || onNavigate?.("home")}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-          Home
+    <div className="lb-page">
+      {/* Back button + title */}
+      <div className="lb-topbar">
+        <button className="lb-back" onClick={() => onHome?.() || onNavigate?.("home")}>
+          ←
         </button>
-      </header>
+        <h1 className="lb-title">🏆 Leaderboard</h1>
+      </div>
 
-      {/* Rank hero */}
-      <section className="rank-hero">
-        <div className="eyebrow">YOUR RANKING</div>
-        <div className="hero-avatar">{initials}</div>
-        <div className="hero-name">{user.name || "Student"}</div>
-        <div className="hero-sub">{user.board} · Class {user.grade}{user.stream !== "none" ? ` · ${user.stream}` : ""} · {getTierLabel(myPlayer?.points || 0)}</div>
-        <div className="hero-numbers">
-          <div className="hero-stat big">
-            <div className="n">#{myRank >= 0 ? myRank + 1 : "—"}</div>
-            <div className="l">Rank</div>
-          </div>
-          <div className="hero-stat">
-            <div className="n">{(myPlayer?.points || 0).toLocaleString()}</div>
-            <div className="l">Points</div>
+      {/* Hero ranking card */}
+      <div className="lb-hero">
+        <div className="lb-hero-left">
+          <div className="lb-hero-eyebrow">YOUR RANKING</div>
+          <div className="lb-hero-name">{user.name || "Student"}</div>
+          <div className="lb-hero-sub">
+            {myPts.toLocaleString()} pts · {getTierLabel(myPts)} {getTierIcon(myPts)}
           </div>
         </div>
-      </section>
+        <div className="lb-hero-right">
+          <div className="lb-hero-rank">#{myRank >= 0 ? myRank + 1 : "—"}</div>
+          <div className="lb-hero-rank-label">Rank</div>
+        </div>
+      </div>
 
-      {/* Tabs */}
-      <nav className="tabs">
+      {/* Board tabs */}
+      <div className="lb-tabs">
         {TABS.map((tab) => (
           <button
             key={tab}
-            className={`tab${filterBoard === tab ? " active" : ""}`}
+            className={`lb-tab${filterBoard === tab ? " active" : ""}`}
             onClick={() => setFilterBoard(tab)}
           >
             {tab}
           </button>
         ))}
-      </nav>
+      </div>
 
-      {/* Podium + List */}
+      {/* Content */}
       {loading ? (
-        <div className="loading">
-          <div style={{ fontSize: 13, color: "#6B7280" }}>Loading leaderboard...</div>
+        <div className="lb-loading">Loading leaderboard...</div>
+      ) : players.length === 0 ? (
+        <div className="lb-empty">
+          <div className="lb-empty-icon">🏆</div>
+          <div className="lb-empty-text">No students yet</div>
+          <div className="lb-empty-sub">Be the first to take a quiz!</div>
         </div>
       ) : (
         <>
-          {/* Podium */}
-          {podiumOrder.length >= 3 && (
-            <div className="podium">
+          {/* Podium — top 3 */}
+          {podiumOrder.length >= 2 && (
+            <div className="lb-podium">
               {podiumOrder.map((p, idx) => {
-                const tier = idx === 0 ? "second" : idx === 1 ? "first" : "third";
-                const rank = tier === "first" ? 1 : tier === "second" ? 2 : 3;
-                const medalClass = rank === 1 ? "gold" : rank === 2 ? "silver" : "bronze";
+                const rank = podiumRanks[idx];
+                const isFirst = rank === 1;
+                const emoji = getEmoji(p.name, p.uid);
                 return (
-                  <div className={`podium-slot ${tier}`} key={p.uid || rank}>
-                    <div className="podium-avatar">
-                      {getInitials(p.name)}
-                      <span className={`medal ${medalClass}`}>{rank}</span>
+                  <div className={`lb-podium-slot ${isFirst ? "first" : rank === 2 ? "second" : "third"}`} key={p.uid || rank}>
+                    <div className="lb-podium-avatar">
+                      <span className="lb-podium-emoji">{emoji}</span>
                     </div>
-                    <div className="podium-name">{p.name?.split(" ")[0]}</div>
-                    <div className="podium-pts">{(p.points || 0).toLocaleString()} pts</div>
-                    <div className="podium-bar">{rank}</div>
+                    <div className="lb-podium-name">{(p.name || "Student").split(" ")[0]}</div>
+                    <div className="lb-podium-pts">{(p.points || 0).toLocaleString()}</div>
+                    <div className="lb-podium-bar">
+                      <span className="lb-podium-medal">{PODIUM_EMOJIS[rank - 1]}</span>
+                    </div>
                   </div>
                 );
               })}
             </div>
           )}
 
-          {/* List with progress bars */}
-          <div className="list-card">
-            {(players.length <= 3 ? players : rest).map((row, i) => {
-              const rank = players.length <= 3 ? i + 1 : i + 4;
-              const isMe = row.uid === user?.uid || row.isMe;
-              const barWidth = maxPoints > 0 ? Math.max(4, ((row.points || 0) / maxPoints) * 100) : 4;
-              return (
-                <div className={`list-row${isMe ? " me" : ""}`} key={row.uid || i}>
-                  <div className="list-rank">#{rank}</div>
-                  <div className={`list-avatar${isMe ? " me" : ""}`}>{getInitials(row.name)}</div>
-                  <div className="list-info">
-                    <div className="list-name">
-                      {isMe ? "You" : row.name}
-                      {isMe && <span className="me-badge">You</span>}
+          {/* List — rank 4+ */}
+          {rest.length > 0 && (
+            <div className="lb-list">
+              {rest.map((row, i) => {
+                const rank = i + 4;
+                const isMe = row.uid === user?.uid || row.isMe;
+                const emoji = getEmoji(row.name, row.uid);
+                return (
+                  <div className={`lb-row${isMe ? " me" : ""}`} key={row.uid || i}>
+                    <div className="lb-row-rank">#{rank}</div>
+                    <div className="lb-row-avatar">
+                      <span>{emoji}</span>
                     </div>
-                    <div className="list-meta">{row.school || "Your School"} · {row.board} · Class {row.grade}</div>
-                    <div className="list-bar-track">
-                      <div className="list-bar-fill" style={{ width: `${barWidth}%` }} />
+                    <div className="lb-row-info">
+                      <div className="lb-row-name">
+                        {isMe ? "You" : row.name}
+                        {isMe && <span className="lb-you-badge">You</span>}
+                      </div>
+                      <div className="lb-row-meta">
+                        🎓 {row.school || "Your School"} · {row.board} · Class {row.grade}
+                      </div>
+                    </div>
+                    <div className="lb-row-pts">
+                      {(row.points || 0).toLocaleString()}<span>pts</span>
                     </div>
                   </div>
-                  <div className="list-pts">
-                    {(row.points || 0).toLocaleString()}<span>pts</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </>
       )}
     </div>

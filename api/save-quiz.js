@@ -7,11 +7,9 @@
 //
 // Body: { subject, score, total, grade, points }
 
-import { readAuth, readBody, sendError } from "./_utils.js";
+import { readAuth, readBody, sendError, rateLimitUser } from "./_utils.js";
 import { initializeApp, getApps, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-// Rate-limit a single quiz finalization so the endpoint can't be hammered.
-import { rateLimitUser } from "./_utils.js";
 
 export const config = { runtime: "nodejs", region: "auto" };
 
@@ -21,20 +19,40 @@ const MAX_TOTAL = 100;
 const MAX_POINTS = 2000;
 
 export function getAdmin() {
-  if (getApps().length) return getApps()[0];
-  // Admin Firestore writes REQUIRE a service account (projectId-only init works
-  // for token verification but NOT for admin writes). Without one we return
+  const existing = getApps();
+  if (existing.length) {
+    // Check if the existing app has proper credentials (not just projectId)
+    const opts = existing[0].options;
+    if (opts?.credential) return existing[0];
+  }
+  // Admin Firestore writes REQUIRE a service account. Without one we return
   // null so the handler fails safely instead of crashing on a doomed write.
-  if (!process.env.FIREBASE_SERVICE_ACCOUNT) return null;
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+    console.error("[WARAQ] FIREBASE_SERVICE_ACCOUNT env var is missing!");
+    return null;
+  }
   try {
-    return initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
-  } catch {
+    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+    const sa = JSON.parse(raw);
+    if (!sa.project_id || !sa.client_email || !sa.private_key) {
+      console.error("[WARAQ] Service account JSON missing required fields (project_id, client_email, private_key)");
+      return null;
+    }
+    console.log("[WARAQ] Initializing Admin SDK with service account for project:", sa.project_id);
+    return initializeApp({ credential: cert(sa) });
+  } catch (err) {
+    console.error("[WARAQ] Failed to init Admin SDK:", err?.message, "— Check FIREBASE_SERVICE_ACCOUNT env var in Vercel");
     return null;
   }
 }
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return sendError(res, 405, "Method not allowed");
+
+  // IMPORTANT: Initialize Admin SDK with service account BEFORE readAuth()
+  // because readAuth() initializes a projectId-only app that can't write to Firestore.
+  const admin = getAdmin();
+  if (!admin) return sendError(res, 503, "Quiz save temporarily unavailable — missing service account");
 
   const auth = await readAuth(req);
   if (!auth) return sendError(res, 401, "Unauthorized");
@@ -62,9 +80,6 @@ export default async function handler(req, res) {
   if (score > total) return sendError(res, 400, "Score cannot exceed total");
   if (!VALID_GRADES.includes(grade)) return sendError(res, 400, "Invalid grade");
   if (!Number.isInteger(earnedPoints) || earnedPoints < 0 || earnedPoints > MAX_POINTS) return sendError(res, 400, "Invalid points");
-
-  const admin = getAdmin();
-  if (!admin) return sendError(res, 503, "Quiz save temporarily unavailable");
 
   const uid = auth.uid;
   try {
