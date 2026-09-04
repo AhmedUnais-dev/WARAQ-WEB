@@ -132,25 +132,7 @@
   flex: 1;
   max-width: 130px;
 }
-.lb-podium-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 6px;
-}
-.lb-podium-slot.first .lb-podium-avatar {
-  width: 60px;
-  height: 60px;
-}
-.lb-podium-emoji {
-  font-size: 32px;
-}
-.lb-podium-slot.first .lb-podium-emoji {
-  font-size: 40px;
-}
+
 .lb-podium-name {
   font-size: 12px;
   font-weight: 700;
@@ -217,20 +199,7 @@
   flex-shrink: 0;
 }
 .lb-row.me .lb-row-rank { color: #5B4FE5; }
-.lb-row-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #F0F1F5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 18px;
-}
-.lb-row.me .lb-row-avatar {
-  background: #5B4FE5;
-}
+
 .lb-row-info {
   flex: 1;
   min-width: 0;

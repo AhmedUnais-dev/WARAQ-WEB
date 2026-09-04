@@ -23,7 +23,6 @@ import {
   updateDoc,
   serverTimestamp,
 } from "firebase/firestore";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 // Firebase config from .env
 const firebaseConfig = {
@@ -41,19 +40,6 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
-
-// ── App Check (anti-abuse, prevents Denial of Wallet) ────────────────────────
-const recaptchaKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-if (recaptchaKey) {
-  try {
-    initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(recaptchaKey),
-      isTokenAutoRefreshEnabled: true,
-    });
-  } catch (err) {
-    console.warn("[WARAQ] App Check init failed — continuing without it.", err);
-  }
-}
 
 // ── Rate limiting (client-side throttle to prevent rapid-fire abuse) ──────────
 const _lastCall = {};
@@ -328,9 +314,9 @@ export async function updateUserProfile(uid, data) {
  * the server validates the result and atomically updates /users, /quizHistory,
  * and the /public leaderboard mirror with the admin SDK (rules-bypassed,
  * trusted). Throws on failure so callers (MCQPractice) can retry / surface it.
- */export async function saveQuizResult(uid, subject, score, total, grade, points = 0) {
+ */export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "") {
   const earnedPoints = points > 0 ? points : score * 10;
-  console.log("[WARAQ] saveQuizResult -> /api/save-quiz", { uid, subject, score, total, grade, earnedPoints });
+  console.log("[WARAQ] saveQuizResult -> /api/save-quiz", { uid, subject, score, total, grade, earnedPoints, chapter });
 
   const token = await getAuthIdToken();
   if (!token) throw new Error("auth/not-signed-in");
@@ -345,7 +331,7 @@ export async function updateUserProfile(uid, data) {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`,
       },
-      body: JSON.stringify({ uid, subject, score, total, grade, points: earnedPoints }),
+      body: JSON.stringify({ uid, subject, score, total, grade, points: earnedPoints, chapter }),
       signal: controller.signal,
     });
   } catch (err) {

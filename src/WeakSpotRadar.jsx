@@ -28,9 +28,13 @@ const SUBJECT_COLORS = {
 
 const NEEDS_WORK_THRESHOLD = 65;
 
-// Calculate per-subject accuracy from quiz history
+// Calculate per-subject accuracy from quiz history.
+// When chapter data is present, also returns chapter-level breakdowns.
 function analyzePerformance(history) {
   const subjects = {};
+  const chapters = {}; // { "Physics::Dynamics": { correct, total, attempts } }
+  let hasChapterData = false;
+
   history.forEach((h) => {
     if (!subjects[h.subject]) {
       subjects[h.subject] = { correct: 0, total: 0, attempts: 0 };
@@ -38,16 +42,47 @@ function analyzePerformance(history) {
     subjects[h.subject].correct += h.score;
     subjects[h.subject].total += h.total;
     subjects[h.subject].attempts += 1;
+
+    // Chapter-level tracking
+    if (h.chapter && h.chapter !== "General") {
+      hasChapterData = true;
+      const key = `${h.subject}::${h.chapter}`;
+      if (!chapters[key]) chapters[key] = { subject: h.subject, chapter: h.chapter, correct: 0, total: 0, attempts: 0 };
+      chapters[key].correct += h.score;
+      chapters[key].total += h.total;
+      chapters[key].attempts += 1;
+    }
   });
 
-  return Object.entries(subjects).map(([name, data]) => ({
-    name,
-    value: data.total > 0 ? Math.round((data.correct / data.total) * 100) : 0,
-    correct: data.correct,
-    total: data.total,
-    attempts: data.attempts,
-    color: SUBJECT_COLORS[name] || "#6c63ff",
-  }));
+  const subjectResults = Object.entries(subjects).map(([name, data]) => {
+    const result = {
+      name,
+      value: data.total > 0 ? Math.round((data.correct / data.total) * 100) : 0,
+      correct: data.correct,
+      total: data.total,
+      attempts: data.attempts,
+      color: SUBJECT_COLORS[name] || "#6c63ff",
+      chapters: [],
+    };
+
+    // Attach chapter breakdowns if available
+    if (hasChapterData) {
+      result.chapters = Object.values(chapters)
+        .filter((c) => c.subject === name)
+        .map((c) => ({
+          name: c.chapter,
+          value: c.total > 0 ? Math.round((c.correct / c.total) * 100) : 0,
+          correct: c.correct,
+          total: c.total,
+          attempts: c.attempts,
+        }))
+        .sort((a, b) => a.value - b.value); // weakest first
+    }
+
+    return result;
+  });
+
+  return subjectResults;
 }
 
 function CustomTick({ payload, x, y, textAnchor, subjects }) {
@@ -67,16 +102,37 @@ function CustomTick({ payload, x, y, textAnchor, subjects }) {
   );
 }
 
-function SubjectRow({ subject, tone, withButton, onPractice }) {
+function SubjectRow({ subject, withButton, onPractice }) {
+  const [expanded, setExpanded] = useState(false);
+  const hasChapters = subject.chapters && subject.chapters.length > 0;
+
   return (
     <div className="wsr-row">
-      <div className="wsr-row-top">
-        <span className="wsr-row-name">{subject.name}</span>
+      <div className="wsr-row-top" onClick={() => hasChapters && setExpanded(!expanded)} style={{ cursor: hasChapters ? "pointer" : "default" }}>
+        <span className="wsr-row-name">
+          {subject.name}
+          {hasChapters && <span className="wsr-expand-icon">{expanded ? "▾" : "▸"}</span>}
+        </span>
         <span className="wsr-row-pct">{subject.value}%</span>
       </div>
       <div className="wsr-bar-track">
         <div className="wsr-bar-fill" style={{ width: `${subject.value}%` }} />
       </div>
+      {hasChapters && expanded && (
+        <div className="wsr-chapters">
+          {subject.chapters.map((ch) => (
+            <div className="wsr-chapter-row" key={ch.name}>
+              <div className="wsr-chapter-top">
+                <span className="wsr-chapter-name">{ch.name}</span>
+                <span className="wsr-chapter-pct" style={{ color: ch.value >= 65 ? "#22b573" : "#ef4453" }}>{ch.value}%</span>
+              </div>
+              <div className="wsr-chapter-bar-track">
+                <div className="wsr-chapter-bar-fill" style={{ width: `${ch.value}%`, background: ch.value >= 65 ? "#22b573" : "#ef4453" }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {withButton && (
         <button className="wsr-practice-btn" onClick={() => onPractice?.(subject)}>
           Practice {subject.name} →

@@ -18,15 +18,15 @@ const MAX_SCORE = 100;
 const MAX_TOTAL = 100;
 const MAX_POINTS = 2000;
 
+// Use a named app to avoid conflict with _utils.js's default (projectId-only) app.
+const ADMIN_APP_NAME = "waraq-admin-writes";
+
 export function getAdmin() {
-  const existing = getApps();
-  if (existing.length) {
-    // Check if the existing app has proper credentials (not just projectId)
-    const opts = existing[0].options;
-    if (opts?.credential) return existing[0];
-  }
-  // Admin Firestore writes REQUIRE a service account. Without one we return
-  // null so the handler fails safely instead of crashing on a doomed write.
+  // Check if our named app already exists
+  const existing = getApps().find((a) => a.name === ADMIN_APP_NAME);
+  if (existing) return existing;
+
+  // Admin Firestore writes REQUIRE a service account.
   if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
     console.error("[WARAQ] FIREBASE_SERVICE_ACCOUNT env var is missing!");
     return null;
@@ -38,10 +38,10 @@ export function getAdmin() {
       console.error("[WARAQ] Service account JSON missing required fields (project_id, client_email, private_key)");
       return null;
     }
-    console.log("[WARAQ] Initializing Admin SDK with service account for project:", sa.project_id);
-    return initializeApp({ credential: cert(sa) });
+    console.log("[WARAQ] Initializing named Admin app for project:", sa.project_id);
+    return initializeApp({ credential: cert(sa) }, ADMIN_APP_NAME);
   } catch (err) {
-    console.error("[WARAQ] Failed to init Admin SDK:", err?.message, "— Check FIREBASE_SERVICE_ACCOUNT env var in Vercel");
+    console.error("[WARAQ] Failed to init Admin SDK:", err?.message);
     return null;
   }
 }
@@ -68,10 +68,12 @@ export default async function handler(req, res) {
   }
 
   const subject = String(body.subject || "").slice(0, 100).trim();
+  const chapter = String(body.chapter || "").slice(0, 200).trim();
   const score = Number(body.score);
   const total = Number(body.total);
   const grade = String(body.grade || "9");
-  const earnedPoints = Number(body.points) > 0 ? Number(body.points) : score * 10;
+  const rawPoints = Number(body.points) > 0 ? Number(body.points) : score * 10;
+  const earnedPoints = Math.min(rawPoints, score * 20);
 
   // Validate strictly — reject malformed/tampered values.
   if (!subject) return sendError(res, 400, "Missing subject");
@@ -122,11 +124,13 @@ export default async function handler(req, res) {
       });
 
       // Immutable quiz history record (server timestamp = authoritative).
-      tx.set(histRef, {
+      const histData = {
         uid, subject, score, total, grade: g,
         points: earnedPoints,
         createdAt: now,
-      }, { merge: false });
+      };
+      if (chapter) histData.chapter = chapter;
+      tx.set(histRef, histData, { merge: false });
 
       // Leaderboard mirror (server writes it; client can't).
       const pubSnap = await tx.get(pubRef);

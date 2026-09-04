@@ -226,7 +226,11 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
     setSaveStatus("saving");
     for (let tries = 2; tries > 0; tries--) {
       try {
-        await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints);
+        // Find the most common chapter in this quiz for WeakSpotRadar
+        const chapCounts = {};
+        questions.forEach((q) => { if (q.chapter) chapCounts[q.chapter] = (chapCounts[q.chapter] || 0) + 1; });
+        const mainChapter = Object.entries(chapCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "General";
+        await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints, mainChapter);
         // Streak is best-effort — don't fail the quiz if streak update fails
         await updateStreak(uid).catch(() => {});
         setSaveStatus("saved");

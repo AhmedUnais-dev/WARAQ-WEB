@@ -4,23 +4,7 @@ import "./Leaderboard.css";
 
 const TABS = ["Global", "BSEK", "BIEK"];
 
-// Deterministic emoji avatars based on name/uid (no photos needed)
-const AVATARS = [
-  "👨‍🎓", "👩‍🎓", "🧑‍💻", "👩‍💻", "👨‍🔬", "👩‍🔬",
-  "🧑‍🏫", "👨‍🎨", "👩‍🎨", "🧑‍🚀", "👨‍⚕️", "👩‍⚕️",
-  "🧑‍🍳", "👨‍🏫", "👩‍🏫", "🧑‍🎤", "🦸‍♂️", "🦸‍♀️",
-  "🧑‍🎓", "👨‍🎓", "👩‍🎓", "🧑‍💼", "👨‍💼", "👩‍💼",
-];
-function getEmoji(name, uid) {
-  const str = (name || "") + (uid || "");
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
-  }
-  return AVATARS[Math.abs(hash) % AVATARS.length];
-}
-
-const PODIUM_EMOJIS = ["🥇", "🥈", "🥉"];
+const PODIUM_MEDALS = ["🥇", "🥈", "🥉"];
 
 function getTierLabel(pts) {
   if (pts >= 5000) return "Expert";
@@ -152,16 +136,13 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
               {podiumOrder.map((p, idx) => {
                 const rank = podiumRanks[idx];
                 const isFirst = rank === 1;
-                const emoji = getEmoji(p.name, p.uid);
                 return (
                   <div className={`lb-podium-slot ${isFirst ? "first" : rank === 2 ? "second" : "third"}`} key={p.uid || rank}>
-                    <div className="lb-podium-avatar">
-                      <span className="lb-podium-emoji">{emoji}</span>
-                    </div>
+
                     <div className="lb-podium-name">{(p.name || "Student").split(" ")[0]}</div>
                     <div className="lb-podium-pts">{(p.points || 0).toLocaleString()}</div>
                     <div className="lb-podium-bar">
-                      <span className="lb-podium-medal">{PODIUM_EMOJIS[rank - 1]}</span>
+                      <span className="lb-podium-medal">{PODIUM_MEDALS[rank - 1]}</span>
                     </div>
                   </div>
                 );
@@ -175,13 +156,9 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
               {rest.map((row, i) => {
                 const rank = i + 4;
                 const isMe = row.uid === user?.uid || row.isMe;
-                const emoji = getEmoji(row.name, row.uid);
                 return (
                   <div className={`lb-row${isMe ? " me" : ""}`} key={row.uid || i}>
                     <div className="lb-row-rank">#{rank}</div>
-                    <div className="lb-row-avatar">
-                      <span>{emoji}</span>
-                    </div>
                     <div className="lb-row-info">
                       <div className="lb-row-name">
                         {isMe ? "You" : row.name}

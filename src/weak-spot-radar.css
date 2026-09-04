@@ -168,6 +168,55 @@
   background: #fdf1f2;
 }
 
+/* Expand icon */
+.wsr-expand-icon {
+  font-size: 11px;
+  margin-left: 6px;
+  color: #8a8d9f;
+}
+
+/* Chapter breakdown */
+.wsr-chapters {
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 2px solid #ececf3;
+}
+
+.wsr-chapter-row {
+  margin-bottom: 10px;
+}
+
+.wsr-chapter-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.wsr-chapter-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a4b5c;
+}
+
+.wsr-chapter-pct {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wsr-chapter-bar-track {
+  height: 4px;
+  border-radius: 99px;
+  background: #ececf3;
+  overflow: hidden;
+}
+
+.wsr-chapter-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.5s ease;
+}
+
 /* Empty state */
 .wsr-empty-card {
   text-align: center;
