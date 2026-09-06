@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { getStorage, ref, getDownloadURL } from "firebase/storage";
-import { db } from "./firebase";
 import "./PastPapers.css";
 
 // Subject icons and colors
@@ -67,6 +65,24 @@ const PAST_PAPERS = [
   { subject: "Pak Studies", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
   { subject: "Pak Studies", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
   { subject: "Computer Science", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
+  // BSEK 11th (Intermediate)
+  { subject: "English", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 0, marks: 100 },
+  { subject: "Urdu", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 0, marks: 100 },
+  { subject: "Islamiyat", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 25, marks: 50 },
+  { subject: "Physics", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 17, marks: 85 },
+  { subject: "Chemistry", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 17, marks: 85 },
+  { subject: "Biology", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 17, marks: 85 },
+  { subject: "Mathematics", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 17, marks: 85 },
+  { subject: "Computer Science", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 17, marks: 85 },
+  // BSEK 12th (Intermediate)
+  { subject: "English", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 0, marks: 100 },
+  { subject: "Urdu", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 0, marks: 100 },
+  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 20, marks: 50 },
+  { subject: "Physics", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 17, marks: 85 },
+  { subject: "Chemistry", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 17, marks: 85 },
+  { subject: "Biology", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 17, marks: 85 },
+  { subject: "Mathematics", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 17, marks: 85 },
+  { subject: "Computer Science", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 17, marks: 85 },
   // BIEK 9th
   { subject: "Physics", year: 2024, session: "Annual", board: "BIEK", grade: "9", mcqs: 25, marks: 75 },
   { subject: "Physics", year: 2023, session: "Annual", board: "BIEK", grade: "9", mcqs: 25, marks: 75 },
@@ -89,6 +105,30 @@ const PAST_PAPERS = [
   { subject: "Urdu", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 0, marks: 75 },
   { subject: "Pak Studies", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 50 },
   { subject: "Pak Studies", year: 2023, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 50 },
+  // BIEK 11th (Intermediate)
+  // Pre-Medical: English, Urdu, Islamiyat, Physics, Chemistry, Biology
+  // Pre-Engineering: English, Urdu, Islamiyat, Physics, Chemistry, Mathematics
+  // Computer Science: English, Urdu, Islamiyat, Mathematics, CS, Physics/Statistics
+  { subject: "English", year: 2024, session: "Annual", board: "BIEK", grade: "11", mcqs: 0, marks: 100 },
+  { subject: "Urdu", year: 2024, session: "Annual", board: "BIEK", grade: "11", mcqs: 0, marks: 100 },
+  { subject: "Islamiyat", year: 2024, session: "Annual", board: "BIEK", grade: "11", mcqs: 25, marks: 50 },
+  { subject: "Physics", year: 2024, session: "Annual", board: "BIEK", grade: "11", mcqs: 17, marks: 85 },
+  { subject: "Chemistry", year: 2024, session: "Annual", board: "BIEK", grade: "11", mcqs: 17, marks: 85 },
+  { subject: "Biology", year: 2024, session: "Annual", board: "BIEK", grade: "11", mcqs: 17, marks: 85 },
+  { subject: "Mathematics", year: 2024, session: "Annual", board: "BIEK", grade: "11", mcqs: 17, marks: 85 },
+  { subject: "Computer Science", year: 2024, session: "Annual", board: "BIEK", grade: "11", mcqs: 17, marks: 85 },
+  // BIEK 12th (Intermediate)
+  // Pre-Medical: English, Urdu, Pak Studies, Physics, Chemistry, Biology
+  // Pre-Engineering: English, Urdu, Pak Studies, Physics, Chemistry, Mathematics
+  // Computer Science: English, Urdu, Pak Studies, Mathematics, CS, Physics/Statistics
+  { subject: "English", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 0, marks: 100 },
+  { subject: "Urdu", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 0, marks: 100 },
+  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 20, marks: 50 },
+  { subject: "Physics", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
+  { subject: "Chemistry", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
+  { subject: "Biology", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
+  { subject: "Mathematics", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
+  { subject: "Computer Science", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
 ];
 
 export default function PastPapers({ user, onNavigate, onHome }) {
@@ -97,33 +137,19 @@ export default function PastPapers({ user, onNavigate, onHome }) {
   const [yearFilter, setYearFilter] = useState("All");
   const [subjectFilter, setSubjectFilter] = useState("All");
   const [openSubject, setOpenSubject] = useState(null);
-  const [loadingPdf, setLoadingPdf] = useState(null);
 
-  // Get PDF URL from Firebase Storage
-  const getPdfUrl = async (paper) => {
-    const storage = getStorage();
-    const path = `past-papers/${paper.board}/${paper.grade}/${paper.subject}/${paper.year}_${paper.session}.pdf`;
-    const storageRef = ref(storage, path);
-    try {
-      const url = await getDownloadURL(storageRef);
-      return url;
-    } catch (err) {
-      console.error("PDF not found:", path);
-      return null;
-    }
+  // Build external link to Adamjee Coaching
+  const getExternalLink = (paper) => {
+    const subjectSlug = paper.subject.toLowerCase().replace(/\s+/g, "-");
+    const gradeSlug = paper.grade;
+    // Adamjee Coaching URL pattern
+    return `https://adamjeecoaching.blogspot.com/search?q=${paper.subject}+${paper.year}+class+${gradeSlug}+karachi+board`;
   };
 
-  // Handle Practice button click
-  const handlePractice = async (paper) => {
-    const key = `${paper.board}-${paper.grade}-${paper.subject}-${paper.year}-${paper.session}`;
-    setLoadingPdf(key);
-    const url = await getPdfUrl(paper);
-    if (url) {
-      window.open(url, "_blank");
-    } else {
-      alert("This past paper is not available yet. We're working on adding it!");
-    }
-    setLoadingPdf(null);
+  // Handle Practice button click - opens external site
+  const handlePractice = (paper) => {
+    const url = getExternalLink(paper);
+    window.open(url, "_blank");
   };
 
   const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
@@ -275,9 +301,8 @@ export default function PastPapers({ user, onNavigate, onHome }) {
                     <button 
                       className="pp-practice-btn"
                       onClick={() => handlePractice(p)}
-                      disabled={loadingPdf === `${p.board}-${p.grade}-${p.subject}-${p.year}-${p.session}`}
                     >
-                      {loadingPdf === `${p.board}-${p.grade}-${p.subject}-${p.year}-${p.session}` ? "Loading..." : "Practice"}
+                      Practice
                     </button>
                   </div>
                 ))}
