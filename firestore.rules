@@ -117,10 +117,11 @@ service cloud.firestore {
                     && request.resource.data.score >= 0
                     && request.resource.data.total is int
                     && request.resource.data.total > 0
+                    && request.resource.data.total <= 20
                     && request.resource.data.score <= request.resource.data.total
                     && request.resource.data.points is int
                     && request.resource.data.points >= 0
-                    && request.resource.data.points <= 2000
+                    && request.resource.data.points <= request.resource.data.score * 20
                     && request.resource.data.createdAt == request.time;
 
       // Immutable — no updates or deletes
