@@ -5,7 +5,14 @@ import { saveQuizResult, updateStreak, getAuthIdToken } from "./firebase";
 import { MCQ_POOL } from "./mcqPool";
 import "./MCQPractice.css";
 
-const STEPS = ["Class", "Subject", "Difficulty", "Questions"];
+const STREAMS = [
+  { id: "Pre-Engineering", label: "Pre-Engineering", desc: "Physics · Chemistry · Mathematics", emoji: "\uD83D\uDEE0\uFE0F" },
+  { id: "Pre-Medical", label: "Pre-Medical", desc: "Physics · Chemistry · Biology", emoji: "\uD83E\uDEC0" },
+  { id: "Computer Science", label: "Computer Science", desc: "CS · Mathematics · Physics", emoji: "\uD83D\uDCBB" },
+  { id: "Commerce", label: "Commerce", desc: "Accounting · Economics · Commerce", emoji: "\uD83D\uDCCA" },
+];
+
+const STEPS_BASE = ["Class", "Subject", "Difficulty", "Questions"];
 
 const POINTS_PER_Q = { easy: 5, medium: 10, hard: 20 };
 
@@ -14,6 +21,8 @@ const SUBJECT_ICONS = {
   "Mathematics": "\uD83D\uDCD0", "English": "\uD83D\uDCD6", "Urdu": "\u270D\uFE0F",
   "Islamiyat": "\uD83D\uDD4C", "Pakistan Studies": "\uD83C\uDDF5\uD83C\uDDF0",
   "Computer Science": "\uD83D\uDCBB", "Economics": "\uD83D\uDCC8", "Statistics": "\uD83D\uDCCA",
+  "Accounting": "\uD83D\uDCB0", "Commerce": "\uD83C\uDFEA", "Banking": "\uD83C\uDFE6",
+  "Business Mathematics": "\uD83D\uDCCA", "Commercial Geography": "\uD83D\uDDFA\uFE0F", "Business Statistics": "\uD83D\uDCCA",
 };
 
 const DIFFICULTY_OPTIONS = [
@@ -139,6 +148,7 @@ function GradeCircle({ pct }) {
 export default function MCQPractice({ user, onNavigate, onHome }) {
   const [step, setStep] = useState("class");
   const [selectedClass, setSelectedClass] = useState(null);
+  const [selectedStream, setSelectedStream] = useState(null);
   const [selectedSubject, setSelectedSubject] = useState(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState(null);
   const [selectedCount, setSelectedCount] = useState(null);
@@ -155,7 +165,9 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
   const nextQuestionRef = useRef(null);
   const scheduleNextRef = useRef(null);
 
-  const subjects = selectedClass ? getSubjectsForUser(selectedClass, user.stream) : [];
+  const needsStream = selectedClass && parseInt(selectedClass) >= 11;
+  const effectiveStream = needsStream ? (selectedStream || user.stream) : user.stream;
+  const subjects = selectedClass ? getSubjectsForUser(selectedClass, effectiveStream) : [];
   const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
 
@@ -279,17 +291,19 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
 
   const reset = () => {
     if (pendingTimeRef.current) clearTimeout(pendingTimeRef.current);
-    setStep("class"); setSelectedClass(null); setSelectedSubject(null);
+    setStep("class"); setSelectedClass(null); setSelectedStream(null); setSelectedSubject(null);
     setSelectedDifficulty(null); setSelectedCount(null); setQuestions([]);
     setCurrent(0); setSelected(null); setScore(0); setAnswers([]); setSaveStatus(null);
   };
 
-  const stepNum = { class: 1, subject: 2, difficulty: 3, count: 4, generating: 4, quiz: 4, result: 4 };
+  const STEPS = needsStream ? ["Class", "Stream", "Subject", "Difficulty", "Questions"] : STEPS_BASE;
+  const stepNum = { class: 1, stream: 2, subject: needsStream ? 3 : 2, difficulty: needsStream ? 4 : 3, count: needsStream ? 5 : 4, generating: needsStream ? 5 : 4, quiz: needsStream ? 5 : 4, result: needsStream ? 5 : 4 };
   const currentStepNum = stepNum[step] || 1;
 
   // Summary data
   const summaryItems = [
     { label: "Class", value: selectedClass ? `${selectedClass}th` : null },
+    ...(needsStream ? [{ label: "Stream", value: selectedStream }] : []),
     { label: "Subject", value: selectedSubject },
     { label: "Difficulty", value: selectedDifficulty ? selectedDifficulty.charAt(0).toUpperCase() + selectedDifficulty.slice(1) : null },
     { label: "Questions", value: selectedCount ? String(selectedCount) : null },
@@ -541,7 +555,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
                 <div className="mcq-class-grid">
                   {["9", "10", "11", "12"].map((g) => (
                     <div key={g} className={`mcq-class-card${g === user.grade ? " current" : ""}`}
-                      onClick={() => { setSelectedClass(g); setStep("subject"); }}>
+                      onClick={() => { setSelectedClass(g); setSelectedStream(null); setSelectedSubject(null); setStep(parseInt(g) >= 11 ? "stream" : "subject"); }}>
                       <div className="mcq-class-info">
                         <span className="mcq-class-grade">{g}th</span>
                         <span className="mcq-class-sub">{g === user.grade ? "Your current class" : `Grade ${g}`}</span>
@@ -555,10 +569,31 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
               </>
             )}
 
-            {/* Step 2: Subject */}
+            {/* Step 2 (11/12 only): Stream */}
+            {step === "stream" && (
+              <>
+                <div className="mcq-step-heading">Step 2 — <strong>Select your stream</strong></div>
+                <div className="mcq-subject-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
+                  {STREAMS.map((st) => (
+                    <div key={st.id} className="mcq-subject-card"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => { setSelectedStream(st.id); setStep("subject"); }}>
+                      <div className="mcq-subject-icon" style={{ fontSize: 28 }}>{st.emoji}</div>
+                      <div className="mcq-subject-name">{st.label}</div>
+                      <div style={{ fontSize: 11, color: "#8a8d9f", marginTop: 4 }}>{st.desc}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mcq-back" onClick={() => setStep("class")}>
+                  <IconArrowLeft /> Back
+                </div>
+              </>
+            )}
+
+            {/* Step 3: Subject */}
             {step === "subject" && (
               <>
-                <div className="mcq-step-heading">Step 2 — <strong>Select subject</strong></div>
+                <div className="mcq-step-heading">Step {(needsStream ? 3 : 2)} — <strong>Select subject</strong></div>
                 <div className="mcq-subject-grid">
                   {subjects.map((s) => {
                     const name = s.name || s;
@@ -571,16 +606,16 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
                     );
                   })}
                 </div>
-                <div className="mcq-back" onClick={() => setStep("class")}>
+                <div className="mcq-back" onClick={() => setStep(needsStream ? "stream" : "class")}>
                   <IconArrowLeft /> Back
                 </div>
               </>
             )}
 
-            {/* Step 3: Difficulty */}
+            {/* Step 4 (or 3): Difficulty */}
             {step === "difficulty" && (
               <>
-                <div className="mcq-step-heading">Step 3 — <strong>Select difficulty</strong></div>
+                <div className="mcq-step-heading">Step {(needsStream ? 4 : 3)} — <strong>Select difficulty</strong></div>
                 <div className="mcq-diff-grid">
                   {DIFFICULTY_OPTIONS.map((d) => (
                     <div key={d.id} className="mcq-diff-card"
@@ -597,10 +632,10 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
               </>
             )}
 
-            {/* Step 4: Count */}
+            {/* Step 5 (or 4): Count */}
             {step === "count" && (
               <>
-                <div className="mcq-step-heading">Step 4 — <strong>Number of questions</strong></div>
+                <div className="mcq-step-heading">Step {(needsStream ? 5 : 4)} — <strong>Number of questions</strong></div>
                 <div className="mcq-count-grid">
                   {QUESTION_COUNTS.map((n) => (
                     <div key={n} className="mcq-count-card"
