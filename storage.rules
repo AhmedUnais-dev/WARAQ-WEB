@@ -1,0 +1,25 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ── Past Papers ────────────────────────────────────────────────────────────
+    // Structure: past-papers/{board}/{grade}/{subject}/{year}_{session}.pdf
+    // Example: past-papers/BSEK/9/Physics/2024_Annual.pdf
+    //
+    // Read: Any authenticated user can read past papers
+    // Write: Only admin (you) can upload — use Firebase Admin SDK or console
+    match /past-papers/{board}/{grade}/{subject}/{fileName} {
+      // Any signed-in user can download
+      allow read: if request.auth != null;
+
+      // Only admin can upload (use Firebase Admin SDK or console)
+      // For now, deny client uploads — you'll upload via Firebase Console
+      allow write: if false;
+    }
+
+    // ── Default deny everything else ──────────────────────────────────────────
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

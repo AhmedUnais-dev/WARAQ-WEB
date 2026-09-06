@@ -118,13 +118,18 @@ const GRADES_9_10 = {
 };
 
 // Grades 9-10 all students take the same subjects (Science Group)
+// Class 9: English, Urdu, Islamiyat, Math, Physics, Chemistry, Biology/CS
+// No Pak Studies (shifted to Class 10)
 const getGrade9Subjects = () => [
   "Mathematics", "Physics", "Chemistry", "Biology",
   "English", "Urdu", "Islamiyat", "Computer Science",
 ];
+
+// Class 10: English, Pakistan Studies, Math, Physics, Chemistry, Biology/CS
+// No Islamiyat (it's in Class 9), no Sindhi (removed)
 const getGrade10Subjects = () => [
   "Mathematics", "Physics", "Chemistry", "Biology",
-  "English", "Urdu", "Pakistan Studies", "Computer Science",
+  "English", "Pakistan Studies", "Computer Science",
 ];
 
 // ── Grades 11 & 12: Stream-based subjects ──────────────────────────────────────
