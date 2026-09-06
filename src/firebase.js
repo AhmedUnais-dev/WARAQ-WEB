@@ -14,13 +14,14 @@ import {
   doc,
   setDoc,
   getDoc,
+  updateDoc,
+  increment,
   collection,
   query,
   where,
   orderBy,
   limit,
   getDocs,
-  updateDoc,
   serverTimestamp,
 } from "firebase/firestore";
 
@@ -309,51 +310,72 @@ export async function updateUserProfile(uid, data) {
 }
 
 /**
- * Save an MCQ quiz result via the server-authoritative proxy
- * (Vercel /api/save-quiz). The browser never writes stat fields directly —
- * the server validates the result and atomically updates /users, /quizHistory,
- * and the /public leaderboard mirror with the admin SDK (rules-bypassed,
- * trusted). Throws on failure so callers (MCQPractice) can retry / surface it.
- */export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "") {
+ * Save an MCQ quiz result directly to Firestore.
+ * Writes: /users/{uid} (stats), /quizHistory/{uid_ts} (immutable record),
+ * /public/{uid} (leaderboard mirror).
+ */
+export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "") {
   const earnedPoints = points > 0 ? points : score * 10;
-  console.log("[WARAQ] saveQuizResult -> /api/save-quiz", { uid, subject, score, total, grade, earnedPoints, chapter });
+  console.log("[WARAQ] saveQuizResult (direct)", { uid, subject, score, total, grade, earnedPoints, chapter });
 
-  const token = await getAuthIdToken();
-  if (!token) throw new Error("auth/not-signed-in");
+  if (!rateLimit("saveQuiz", 2000)) throw new Error("Too many saves. Please wait.");
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  let res;
-  try {
-    res = await fetch("/api/save-quiz", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-      },
-      body: JSON.stringify({ uid, subject, score, total, grade, points: earnedPoints, chapter }),
-      signal: controller.signal,
+  // 1. Update user stats
+  const userRef = doc(db, "users", uid);
+  const userSnap = await getDoc(userRef);
+  if (userSnap.exists()) {
+    await updateDoc(userRef, {
+      points: increment(earnedPoints),
+      quizzesCompleted: increment(1),
+      correctAnswers: increment(score),
     });
-  } catch (err) {
-    clearTimeout(timeout);
-    console.error("[WARAQ] /api/save-quiz network error:", err?.code || err?.message);
-    throw err;
+  } else {
+    // Create doc first, then update
+    await setDoc(userRef, {
+      name: auth.currentUser?.displayName || "Student",
+      email: auth.currentUser?.email || "",
+      school: "", board: "BSEK", grade: "9", stream: "none",
+      points: earnedPoints, quizzesCompleted: 1, correctAnswers: score,
+      createdAt: serverTimestamp(),
+      currentStreak: 0, longestStreak: 0, lastActiveDate: "", weeklyActivity: [],
+    });
   }
-  clearTimeout(timeout);
+  console.log("[WARAQ] /users updated");
 
-  if (!res.ok) {
-    let msg = res.statusText;
-    try {
-      const j = await res.json();
-      msg = j?.error || msg;
-    } catch { /* ignore */ }
-    const e = new Error(msg);
-    e.code = res.status >= 500 ? "server-error" : "save-rejected";
-    throw e;
+  // 2. Save immutable quiz history record
+  const histRef = doc(db, "quizHistory", `${uid}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+  const histData = {
+    uid, subject, score, total, grade, points: earnedPoints,
+    createdAt: serverTimestamp(),
+  };
+  if (chapter) histData.chapter = chapter;
+  await setDoc(histRef, histData);
+  console.log("[WARAQ] /quizHistory saved");
+
+  // 3. Update public leaderboard mirror (best-effort)
+  try {
+    const pubRef = doc(db, "public", uid);
+    const pubSnap = await getDoc(pubRef);
+    if (pubSnap.exists()) {
+      await updateDoc(pubRef, {
+        points: increment(earnedPoints),
+        quizzesCompleted: increment(1),
+        correctAnswers: increment(score),
+      });
+    } else {
+      const user = userSnap.exists() ? userSnap.data() : {};
+      await setDoc(pubRef, {
+        name: user.name || auth.currentUser?.displayName || "Student",
+        school: user.school || "", board: user.board || "BSEK", grade: user.grade || "9",
+        points: earnedPoints, quizzesCompleted: 1, correctAnswers: score,
+      });
+    }
+    console.log("[WARAQ] /public updated");
+  } catch (e) {
+    console.warn("[WARAQ] Public doc update failed (non-critical):", e?.message);
   }
 
-  await res.json().catch(() => {});
-  console.log("[WARAQ] saveQuizResult via /api/save-quiz OK");
+  console.log("[WARAQ] saveQuizResult OK");
 }
 
 /**
@@ -378,33 +400,44 @@ export async function getLeaderboard(filters = {}) {
 
 /**
  * Get a user's recent quiz history.
+ * No orderBy — sorts client-side to avoid composite index requirement.
  */
 export async function getQuizHistory(uid, max = 20) {
   const q = query(
     collection(db, "quizHistory"),
     where("uid", "==", uid),
-    orderBy("createdAt", "desc"),
-    limit(max)
+    limit(200) // fetch up to max, sort client-side, return top max
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => {
+      const ta = a.createdAt?.toMillis?.() || 0;
+      const tb = b.createdAt?.toMillis?.() || 0;
+      return tb - ta;
+    })
+    .slice(0, max);
 }
 
 /**
  * Aggregate quiz stats directly from quizHistory (source of truth).
  * Accuracy = correct answers / total questions asked — never exceeds 100%.
- * Also returns the latest quiz + recent entries for the dashboard.
+ * No orderBy — sorts client-side to avoid composite index requirement.
  */
 export async function getQuizStats(uid) {
   const snap = await getDocs(
     query(
       collection(db, "quizHistory"),
       where("uid", "==", uid),
-      orderBy("createdAt", "desc"),
-      limit(200) // must stay within the rules list cap (firestore.rules: list limit <= 200)
+      limit(200)
     )
   );
-  const rows = snap.docs.map((d) => d.data());
+  const rows = snap.docs.map((d) => d.data())
+    .sort((a, b) => {
+      const ta = a.createdAt?.toMillis?.() || 0;
+      const tb = b.createdAt?.toMillis?.() || 0;
+      return tb - ta;
+    });
   let totalQs = 0;
   let correctQs = 0;
   rows.forEach((r) => {

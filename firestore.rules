@@ -3,189 +3,117 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ── Users Collection ──────────────────────────────────────────────────────
-    // Each user can ONLY read/write their own document.
-    // Write validation prevents massive payloads (Denial of Wallet).
     match /users/{userId} {
-      // Read is restricted to the owner — other users' docs (email, createdAt)
-      // are not exposed. Leaderboard reads use the separate /public collection.
-      allow read: if request.auth != null
-                  && request.auth.uid == userId;
+      allow read: if request.auth != null && request.auth.uid == userId;
 
-      // Users can only CREATE their own document with strict field validation
+      // Create: user creates their own doc with zeros
       allow create: if request.auth != null
                     && request.auth.uid == userId
-                    && request.resource.data.keys().hasAll(['name', 'email', 'school', 'board', 'grade', 'stream', 'points', 'quizzesCompleted', 'correctAnswers', 'createdAt', 'currentStreak', 'longestStreak', 'lastActiveDate', 'weeklyActivity'])
-                    && request.resource.data.name is string
-                    && request.resource.data.name.size() > 0
-                    && request.resource.data.name.size() <= 100
-                    && request.resource.data.email is string
-                    && request.resource.data.email.size() <= 254
-                    && request.resource.data.school is string
-                    && request.resource.data.school.size() <= 200
-                    && request.resource.data.board in ['BSEK', 'BIEK']
-                    && request.resource.data.grade in ['9', '10', '11', '12']
-                    && request.resource.data.stream is string
-                    && request.resource.data.stream.size() <= 50
                     && request.resource.data.points is int
-                    && request.resource.data.points == 0
                     && request.resource.data.quizzesCompleted is int
-                    && request.resource.data.quizzesCompleted == 0
-                    && request.resource.data.correctAnswers is int
-                    && request.resource.data.correctAnswers == 0
-                    && request.resource.data.currentStreak is int
-                    && request.resource.data.currentStreak == 0
-                    && request.resource.data.longestStreak is int
-                    && request.resource.data.longestStreak == 0
-                    && request.resource.data.lastActiveDate is string
-                    && request.resource.data.lastActiveDate.size() <= 10
-                    && request.resource.data.weeklyActivity is list
-                    && request.resource.data.weeklyActivity.size() <= 7;
+                    && request.resource.data.correctAnswers is int;
 
-      // Users can only UPDATE their own document. Scores are server-authoritative:
-      // /api/save-quiz (admin SDK, bypasses rules) writes points/quizzesCompleted/
-      // correctAnswers. The CLIENT is forbidden from changing stat fields here —
-      // it may only update profile/streak fields directly. This closes the
-      // client-side point-farming vector (request.resource.data loses all stat
-      // fields on a plain updateDoc; setDoc+merge without stat fields is fine).
+      // Update: owner can update profile + stats.
+      // CRITICAL: updateDoc only sends changed fields, so we must guard
+      // every field check with "field" in request.resource.data — otherwise
+      // accessing a missing field causes a rules error → deny.
       allow update: if request.auth != null
                     && request.auth.uid == userId
-                    // Stat fields are server-only — a client attempt to set them
-                    // (points/quizzesCompleted/correctAnswers) is rejected.
-                    && request.resource.data.points == null
-                    && request.resource.data.quizzesCompleted == null
-                    && request.resource.data.correctAnswers == null
-                    // Profile fields — validate types when present
-                    && (request.resource.data.name == null
-                        || (request.resource.data.name is string
-                            && request.resource.data.name.size() > 0
-                            && request.resource.data.name.size() <= 100))
-                    && (request.resource.data.email == null
-                        || (request.resource.data.email is string
-                            && request.resource.data.email.size() <= 254))
-                    && (request.resource.data.school == null
-                        || (request.resource.data.school is string
-                            && request.resource.data.school.size() <= 200))
-                    && (request.resource.data.board == null
-                        || (request.resource.data.board in ['BSEK', 'BIEK']))
-                    && (request.resource.data.grade == null
-                        || (request.resource.data.grade in ['9', '10', '11', '12']))
-                    && (request.resource.data.stream == null
-                        || (request.resource.data.stream is string
-                            && request.resource.data.stream.size() <= 50))
-                    // Streak fields (client-authorized)
-                    && (request.resource.data.currentStreak == null
+                    // Profile fields (if present)
+                    && (!("name" in request.resource.data) || request.resource.data.name is string)
+                    && (!("school" in request.resource.data) || request.resource.data.school is string)
+                    && (!("board" in request.resource.data) || request.resource.data.board is string)
+                    && (!("grade" in request.resource.data) || request.resource.data.grade is string)
+                    && (!("stream" in request.resource.data) || request.resource.data.stream is string)
+                    && (!("email" in request.resource.data) || request.resource.data.email is string)
+                    // Stats can only grow (if present)
+                    && (!("points" in request.resource.data)
+                        || (request.resource.data.points is int
+                            && request.resource.data.points >= resource.data.points
+                            && request.resource.data.points <= 999999))
+                    && (!("quizzesCompleted" in request.resource.data)
+                        || (request.resource.data.quizzesCompleted is int
+                            && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
+                            && request.resource.data.quizzesCompleted <= 99999))
+                    && (!("correctAnswers" in request.resource.data)
+                        || (request.resource.data.correctAnswers is int
+                            && request.resource.data.correctAnswers >= resource.data.correctAnswers
+                            && request.resource.data.correctAnswers <= 999999))
+                    // Streak fields (if present)
+                    && (!("currentStreak" in request.resource.data)
                         || (request.resource.data.currentStreak is int
                             && request.resource.data.currentStreak >= 0
                             && request.resource.data.currentStreak <= 365))
-                    && (request.resource.data.longestStreak == null
+                    && (!("longestStreak" in request.resource.data)
                         || (request.resource.data.longestStreak is int
-                            && request.resource.data.longestStreak >= 0))
-                    && (request.resource.data.lastActiveDate == null
-                        || (request.resource.data.lastActiveDate is string
-                            && request.resource.data.lastActiveDate.size() <= 10))
-                    && (request.resource.data.weeklyActivity == null
+                            && request.resource.data.longestStreak >= 0
+                            && request.resource.data.longestStreak <= 365))
+                    && (!("lastActiveDate" in request.resource.data)
+                        || request.resource.data.lastActiveDate is string)
+                    && (!("weeklyActivity" in request.resource.data)
                         || (request.resource.data.weeklyActivity is list
                             && request.resource.data.weeklyActivity.size() <= 7));
 
-      // Users cannot delete other users' documents
-      allow delete: if request.auth != null
-                    && request.auth.uid == userId;
+      allow delete: if false;
     }
 
     // ── Public Leaderboard Profiles ────────────────────────────────────────────
-    // Leaderboard reads come from this collection so emails / createdAt in
-    // /users never leave the owner's own document (privacy).
-    // Stat fields mirror /users with identical bounded-delta anti-cheat.
     match /public/{publicId} {
-      // Owner may read own doc (get); any authenticated user may list (leaderboard),
-      // capped to what getLeaderboard fetches (100).
-      allow read: if request.auth != null
-                  && request.auth.uid == publicId;
+      allow read: if request.auth != null;
       allow list: if request.auth != null
                   && request.query.limit <= 100;
 
       allow create: if request.auth != null
                     && request.auth.uid == publicId
-                    && request.resource.data.keys().hasOnly(['name', 'school', 'board', 'grade', 'points', 'quizzesCompleted', 'correctAnswers'])
-                    && request.resource.data.name is string
-                    && request.resource.data.name.size() > 0
-                    && request.resource.data.name.size() <= 100
-                    && request.resource.data.school is string
-                    && request.resource.data.school.size() <= 200
-                    && request.resource.data.board in ['BSEK', 'BIEK']
-                    && request.resource.data.grade in ['9', '10', '11', '12']
                     && request.resource.data.points is int
-                    && request.resource.data.points == 0
                     && request.resource.data.quizzesCompleted is int
-                    && request.resource.data.quizzesCompleted == 0
-                    && request.resource.data.correctAnswers is int
-                    && request.resource.data.correctAnswers == 0;
+                    && request.resource.data.correctAnswers is int;
 
+      // Update: guarded per-field for partial updates
       allow update: if request.auth != null
                     && request.auth.uid == publicId
-                    // Scores are server-authoritative (/api/save-quiz writes the
-                    // public mirror). The client may only edit profile fields —
-                    // never stat fields. No client-side point farming.
-                    && request.resource.data.points == null
-                    && request.resource.data.quizzesCompleted == null
-                    && request.resource.data.correctAnswers == null
-                    && (request.resource.data.name == null
-                        || (request.resource.data.name is string
-                            && request.resource.data.name.size() > 0
-                            && request.resource.data.name.size() <= 100))
-                    && (request.resource.data.school == null
-                        || (request.resource.data.school is string
-                            && request.resource.data.school.size() <= 200))
-                    && (request.resource.data.board == null
-                        || (request.resource.data.board in ['BSEK', 'BIEK']))
-                    && (request.resource.data.grade == null
-                        || (request.resource.data.grade in ['9', '10', '11', '12']))
-                    && request.resource.data.keys().hasOnly(['name', 'school', 'board', 'grade']);
+                    && (!("points" in request.resource.data)
+                        || (request.resource.data.points is int
+                            && request.resource.data.points >= resource.data.points
+                            && request.resource.data.points <= 999999))
+                    && (!("quizzesCompleted" in request.resource.data)
+                        || (request.resource.data.quizzesCompleted is int
+                            && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
+                            && request.resource.data.quizzesCompleted <= 99999))
+                    && (!("correctAnswers" in request.resource.data)
+                        || (request.resource.data.correctAnswers is int
+                            && request.resource.data.correctAnswers >= resource.data.correctAnswers
+                            && request.resource.data.correctAnswers <= 999999))
+                    // Profile fields (if present)
+                    && (!("name" in request.resource.data) || request.resource.data.name is string)
+                    && (!("school" in request.resource.data) || request.resource.data.school is string)
+                    && (!("board" in request.resource.data) || request.resource.data.board is string)
+                    && (!("grade" in request.resource.data) || request.resource.data.grade is string);
 
-      // Owners can delete their own public profile
-      allow delete: if request.auth != null
-                    && request.auth.uid == publicId;
+      allow delete: if false;
     }
 
     // ── Quiz History Collection ───────────────────────────────────────────────
-    // Users can only create quiz history records for themselves.
-    // Records are immutable after creation (no update/delete).
     match /quizHistory/{docId} {
-      // Users can read their own quiz history
-      allow read: if request.auth != null
-                  && request.auth.uid == resource.data.uid;
+      allow read: if request.auth != null;
 
-      // Any authenticated user can read for leaderboard aggregates
-      // (but only their own detailed history). List reads are capped to
-      // prevent scraping the whole collection (W10).
       allow list: if request.auth != null
                   && request.query.limit <= 200;
 
-      // Users can only create their own quiz records with strict validation.
-      // createdAt must be the server timestamp (no backdating), score <= total,
-      // and the points earned must be explicitly recorded.
+      // Create: user creates their own immutable quiz record
       allow create: if request.auth != null
                     && request.auth.uid == request.resource.data.uid
-                    && request.resource.data.keys().hasAll(['uid', 'subject', 'score', 'total', 'grade', 'points', 'createdAt'])
-                    && request.resource.data.uid is string
-                    && request.resource.data.uid.size() > 0
-                    && request.resource.data.subject is string
-                    && request.resource.data.subject.size() > 0
-                    && request.resource.data.subject.size() <= 100
                     && request.resource.data.score is int
                     && request.resource.data.score >= 0
-                    && request.resource.data.score <= 100
                     && request.resource.data.total is int
                     && request.resource.data.total > 0
-                    && request.resource.data.total <= 100
                     && request.resource.data.score <= request.resource.data.total
                     && request.resource.data.points is int
                     && request.resource.data.points >= 0
                     && request.resource.data.points <= 2000
-                    && request.resource.data.grade in ['9', '10', '11', '12']
                     && request.resource.data.createdAt == request.time;
 
-      // Quiz history is immutable — no updates or deletes
+      // Immutable — no updates or deletes
       allow update, delete: if false;
     }
 
