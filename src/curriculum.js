@@ -138,32 +138,33 @@ const getGrade10Subjects = () => [
 // Commerce: Different subjects in 1st vs 2nd year
 
 const STREAMS_11_12 = {
+  // Pre-Engineering: Physics, Chemistry, Mathematics + Compulsory
   "Pre-Engineering": {
-    electives: ["Mathematics", "Physics", "Chemistry"],
+    electives: ["Physics", "Chemistry", "Mathematics"],
     compulsory: ["English", "Urdu"],
     compulsory11: "Islamiyat",
     compulsory12: "Pakistan Studies",
   },
+  // Pre-Medical: Physics, Chemistry, Biology + Compulsory
   "Pre-Medical": {
-    electives: ["Biology", "Physics", "Chemistry"],
+    electives: ["Physics", "Chemistry", "Biology"],
     compulsory: ["English", "Urdu"],
     compulsory11: "Islamiyat",
     compulsory12: "Pakistan Studies",
   },
+  // Computer Science: CS, Mathematics, Physics/Statistics/Economics + Compulsory
   "Computer Science": {
-    // Student picks either Physics or Statistics as 3rd elective
-    electives: ["Computer Science", "Mathematics"],
-    electivesChoice: ["Physics", "Statistics"], // pick one
+    electives: ["Computer Science", "Mathematics", "Physics"],
     compulsory: ["English", "Urdu"],
     compulsory11: "Islamiyat",
     compulsory12: "Pakistan Studies",
   },
+  // Commerce Class 11: Accounting, Commerce, Economics, Business Math
+  // Commerce Class 12: Accounting, Banking, Commercial Geography, Statistics
   "Commerce": {
-    // 1st year: Accounting, Economics, Business Mathematics
-    // 2nd year: Accounting, Commercial Geography, Banking & Business Statistics
-    electives: ["Accounting", "Economics"],
-    electives11: ["Business Mathematics"],
-    electives12: ["Commercial Geography", "Banking & Business Statistics"],
+    electives: ["Accounting"],
+    electives11: ["Commerce", "Economics", "Business Mathematics"],
+    electives12: ["Banking", "Commercial Geography", "Business Statistics"],
     compulsory: ["English", "Urdu"],
     compulsory11: "Islamiyat",
     compulsory12: "Pakistan Studies",
@@ -267,6 +268,16 @@ const GRADES_11_12 = {
       { name: "Development Economics", freq: 80 },
     ],
   },
+  "Commerce": {
+    chapters: [
+      { name: "Introduction to Commerce", freq: 85 },
+      { name: "Trade & Commerce", freq: 88 },
+      { name: "Business Organization", freq: 90 },
+      { name: "Marketing & Sales", freq: 87 },
+      { name: "Transport & Communication", freq: 84 },
+      { name: "Insurance", freq: 82 },
+    ],
+  },
   "Business Mathematics": {
     chapters: [
       { name: "Percentages & Ratios", freq: 88 },
@@ -287,14 +298,22 @@ const GRADES_11_12 = {
       { name: "Economic Regions of Pakistan", freq: 82 },
     ],
   },
-  "Banking & Business Statistics": {
+  "Banking": {
     chapters: [
       { name: "Introduction to Banking", freq: 87 },
       { name: "Types of Banks & Functions", freq: 90 },
       { name: "Credit Creation", freq: 88 },
-      { name: "Business Statistics - Mean, Median, Mode", freq: 91 },
+      { name: "Financial Instruments", freq: 85 },
+      { name: "Central Banking", freq: 82 },
+    ],
+  },
+  "Business Statistics": {
+    chapters: [
+      { name: "Mean, Median, Mode", freq: 91 },
       { name: "Index Numbers", freq: 86 },
       { name: "Time Series Analysis", freq: 84 },
+      { name: "Correlation & Regression", freq: 88 },
+      { name: "Sampling Methods", freq: 82 },
     ],
   },
   "English": {
