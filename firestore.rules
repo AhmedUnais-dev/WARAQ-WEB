@@ -26,19 +26,22 @@ service cloud.firestore {
                     && (!("grade" in request.resource.data) || request.resource.data.grade is string)
                     && (!("stream" in request.resource.data) || request.resource.data.stream is string)
                     && (!("email" in request.resource.data) || request.resource.data.email is string)
-                    // Stats can only grow (if present)
-                    && (!("points" in request.resource.data)
-                        || (request.resource.data.points is int
-                            && request.resource.data.points >= resource.data.points
-                            && request.resource.data.points <= 999999))
+                    && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
+                    // Stats: bounded-delta anti-cheat. Each write may only raise
+                    // quizzesCompleted by ≤1, correctAnswers by ≤20, and points by
+                    // ≤ (correctAnswers risen) × 20 (max 20 pts per correct).
                     && (!("quizzesCompleted" in request.resource.data)
                         || (request.resource.data.quizzesCompleted is int
                             && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
-                            && request.resource.data.quizzesCompleted <= 99999))
+                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
                     && (!("correctAnswers" in request.resource.data)
                         || (request.resource.data.correctAnswers is int
                             && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                            && request.resource.data.correctAnswers <= 999999))
+                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 20))
+                    && (!("points" in request.resource.data)
+                        || (request.resource.data.points is int
+                            && request.resource.data.points >= resource.data.points
+                            && request.resource.data.points - resource.data.points <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20))
                     // Streak fields (if present)
                     && (!("currentStreak" in request.resource.data)
                         || (request.resource.data.currentStreak is int
@@ -69,26 +72,29 @@ service cloud.firestore {
                     && request.resource.data.quizzesCompleted is int
                     && request.resource.data.correctAnswers is int;
 
-      // Update: guarded per-field for partial updates
+      // Update: guarded per-field for partial updates.
+      // Stats: bounded-delta anti-cheat (quizCompleted ≤1, correct ≤20,
+      // points ≤ correctΔ×20 per write).
       allow update: if request.auth != null
                     && request.auth.uid == publicId
-                    && (!("points" in request.resource.data)
-                        || (request.resource.data.points is int
-                            && request.resource.data.points >= resource.data.points
-                            && request.resource.data.points <= 999999))
                     && (!("quizzesCompleted" in request.resource.data)
                         || (request.resource.data.quizzesCompleted is int
                             && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
-                            && request.resource.data.quizzesCompleted <= 99999))
+                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
                     && (!("correctAnswers" in request.resource.data)
                         || (request.resource.data.correctAnswers is int
                             && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                            && request.resource.data.correctAnswers <= 999999))
+                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 20))
+                    && (!("points" in request.resource.data)
+                        || (request.resource.data.points is int
+                            && request.resource.data.points >= resource.data.points
+                            && request.resource.data.points - resource.data.points <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20))
                     // Profile fields (if present)
                     && (!("name" in request.resource.data) || request.resource.data.name is string)
                     && (!("school" in request.resource.data) || request.resource.data.school is string)
                     && (!("board" in request.resource.data) || request.resource.data.board is string)
-                    && (!("grade" in request.resource.data) || request.resource.data.grade is string);
+                    && (!("grade" in request.resource.data) || request.resource.data.grade is string)
+                    && (!("avatar" in request.resource.data) || request.resource.data.avatar is string);
 
       allow delete: if false;
     }
