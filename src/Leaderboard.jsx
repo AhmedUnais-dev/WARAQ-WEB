@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { getLeaderboard } from "./firebase";
+import { getAvatarOption } from "./AvatarPicker";
 import "./Leaderboard.css";
 
 const TABS = ["Global", "BSEK", "BIEK"];
@@ -74,12 +75,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const myPlayer = myRank >= 0 ? players[myRank] : null;
   const myPts = myPlayer?.points || 0;
 
-  const top3 = players.slice(0, 3);
-  const rest = players.slice(3);
 
-  // Podium display order: 2nd, 1st, 3rd
-  const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : top3;
-  const podiumRanks = top3.length >= 3 ? [2, 1, 3] : top3.map((_, i) => i + 1);
 
   return (
     <div className="lb-page">
@@ -130,52 +126,43 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
         </div>
       ) : (
         <>
-          {/* Podium — top 3 */}
-          {podiumOrder.length >= 2 && (
-            <div className="lb-podium">
-              {podiumOrder.map((p, idx) => {
-                const rank = podiumRanks[idx];
-                const isFirst = rank === 1;
-                return (
-                  <div className={`lb-podium-slot ${isFirst ? "first" : rank === 2 ? "second" : "third"}`} key={p.uid || rank}>
-
-                    <div className="lb-podium-name">{(p.name || "Student").split(" ")[0]}</div>
-                    <div className="lb-podium-pts">{(p.points || 0).toLocaleString()}</div>
-                    <div className="lb-podium-bar">
-                      <span className="lb-podium-medal">{PODIUM_MEDALS[rank - 1]}</span>
+          {/* All users list */}
+          <div className="lb-list">
+            {players.map((row, i) => {
+              const rank = i + 1;
+              const isMe = row.uid === user?.uid || row.isMe;
+              const medal = rank <= 3 ? PODIUM_MEDALS[rank - 1] : null;
+              const avatarOpt = getAvatarOption(row.avatar);
+              return (
+                <div className={`lb-row${isMe ? " me" : ""}`} key={row.uid || i}>
+                  <div className="lb-row-rank">
+                    {medal ? <span style={{fontSize: 18}}>{medal}</span> : `#${rank}`}
+                  </div>
+                  {/* Avatar */}
+                  <div className="lb-row-avatar" style={{ background: avatarOpt ? `linear-gradient(145deg, ${avatarOpt.from}, ${avatarOpt.to})` : '#E8E9F0' }}>
+                    {avatarOpt ? (
+                      <img src={`https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${avatarOpt.codepoint}_3d.png`} alt="" onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }} />
+                    ) : null}
+                    <span className="lb-avatar-fallback" style={{ display: avatarOpt ? 'none' : 'block' }}>
+                      {(row.name || 'S')[0]?.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="lb-row-info">
+                    <div className="lb-row-name">
+                      {isMe ? "You" : row.name}
+                      {isMe && <span className="lb-you-badge">You</span>}
+                    </div>
+                    <div className="lb-row-meta">
+                      🎓 {row.school || "Your School"} · {row.board} · Class {row.grade}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* List — rank 4+ */}
-          {rest.length > 0 && (
-            <div className="lb-list">
-              {rest.map((row, i) => {
-                const rank = i + 4;
-                const isMe = row.uid === user?.uid || row.isMe;
-                return (
-                  <div className={`lb-row${isMe ? " me" : ""}`} key={row.uid || i}>
-                    <div className="lb-row-rank">#{rank}</div>
-                    <div className="lb-row-info">
-                      <div className="lb-row-name">
-                        {isMe ? "You" : row.name}
-                        {isMe && <span className="lb-you-badge">You</span>}
-                      </div>
-                      <div className="lb-row-meta">
-                        🎓 {row.school || "Your School"} · {row.board} · Class {row.grade}
-                      </div>
-                    </div>
-                    <div className="lb-row-pts">
-                      {(row.points || 0).toLocaleString()}<span>pts</span>
-                    </div>
+                  <div className="lb-row-pts">
+                    {(row.points || 0).toLocaleString()}<span>pts</span>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                </div>
+              );
+            })}
+          </div>
         </>
       )}
     </div>

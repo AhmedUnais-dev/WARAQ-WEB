@@ -62,7 +62,9 @@ service cloud.firestore {
 
     // ── Public Leaderboard Profiles ────────────────────────────────────────────
     match /public/{publicId} {
-      allow read: if request.auth != null;
+      // Single-doc get is owner-only; list (leaderboard) stays open to authed users.
+      allow read: if request.auth != null
+                  && request.auth.uid == publicId;
       allow list: if request.auth != null
                   && request.query.limit <= 100;
 
@@ -101,7 +103,9 @@ service cloud.firestore {
 
     // ── Quiz History Collection ───────────────────────────────────────────────
     match /quizHistory/{docId} {
-      allow read: if request.auth != null;
+      // Single-doc get is owner-only; list reads are capped below.
+      allow read: if request.auth != null
+                  && resource.data.uid == request.auth.uid;
 
       allow list: if request.auth != null
                   && request.query.limit <= 200;

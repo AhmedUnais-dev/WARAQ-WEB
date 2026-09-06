@@ -10,6 +10,7 @@ import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
 import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile } from "./firebase";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
+import AvatarPicker from "./AvatarPicker";
 
 const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconMCQ, streak: IconMCQ };
 
@@ -205,7 +206,8 @@ function VerificationBanner() {
 
 
 
-function Account({ user, onLogout }) {
+function Account({ user, onLogout, onUserUpdate }) {
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const rows = [["Name",user.name],["Email",user.email],["School",user.school],["Board",user.board],["Grade",`${user.grade}th`]];
   if (user.stream !== "none") rows.push(["Stream", user.stream]);
 
@@ -220,6 +222,28 @@ function Account({ user, onLogout }) {
   return (
     <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: 24, maxWidth: 420, margin: "0 auto" }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 16 }}>Account details</div>
+      
+      {/* Avatar Section */}
+      <div style={{ textAlign: "center", marginBottom: 20 }}>
+        <div style={{ fontSize: 12, color: T.sub, marginBottom: 8 }}>Your Avatar</div>
+        <button 
+          onClick={() => setShowAvatarPicker(!showAvatarPicker)}
+          style={{ padding: "8px 16px", borderRadius: 8, border: `1px solid ${T.border}`, background: "#fff", color: T.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+        >
+          {showAvatarPicker ? "Close" : "Change Avatar"}
+        </button>
+      </div>
+      {showAvatarPicker && (
+        <div style={{ marginBottom: 20, padding: 16, background: "#F8F9FA", borderRadius: 10 }}>
+          <AvatarPicker 
+            currentAvatarId={user.avatar} 
+            onSaved={(avatarId) => {
+              onUserUpdate?.({ avatar: avatarId });
+              setShowAvatarPicker(false);
+            }} 
+          />
+        </div>
+      )}
       {rows.map(([l,v]) => (
         <div key={l} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
           <span style={{ color: T.sub }}>{l}</span><span style={{ color: T.text, fontWeight: 500 }}>{v}</span>
@@ -440,7 +464,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
             onStartQuiz={() => setActive("mcq")}
           />
         )}
-        {active==="account" && <Account user={freshUser} onLogout={onLogout} />}
+        {active==="account" && <Account user={freshUser} onLogout={onLogout} onUserUpdate={onUserUpdate} />}
       </div>
     </div>
   );

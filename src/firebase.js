@@ -84,6 +84,7 @@ export async function signUp(email, password, profile) {
     board: profile.board,
     grade: profile.grade,
     stream: profile.stream,
+    avatar: "",
     points: 0,
     quizzesCompleted: 0,
     correctAnswers: 0,
@@ -122,6 +123,7 @@ async function ensureProfileForGoogleUser(user) {
     board: "BSEK",
     grade: "9",
     stream: "none",
+    avatar: "",
     points: 0,
     quizzesCompleted: 0,
     correctAnswers: 0,
@@ -217,7 +219,7 @@ export async function getUserProfile(uid) {
 // Leaderboard data lives in a separate `public/{uid}` collection that mirrors
 // the public-facing fields of /users. Emails and createdAt stay inside the
 // owner's own /users doc — they are never shipped for leaderboard reads.
-const PUBLIC_FIELDS = ["name", "school", "board", "grade", "points", "quizzesCompleted", "correctAnswers"];
+const PUBLIC_FIELDS = ["name", "school", "board", "grade", "avatar", "points", "quizzesCompleted", "correctAnswers"];
 
 function pickPublic(data) {
   const out = {};
@@ -227,12 +229,13 @@ function pickPublic(data) {
   return out;
 }
 
-function buildPublicDoc({ name, school, board, grade } = {}) {
+function buildPublicDoc({ name, school, board, grade, avatar } = {}) {
   return {
     name: String(name || "Student").slice(0, 100),
     school: String(school || "").slice(0, 200),
     board: board === "BIEK" ? "BIEK" : "BSEK",
     grade: ["9", "10", "11", "12"].includes(grade) ? grade : "9",
+    avatar: avatar || "",
     points: 0,
     quizzesCompleted: 0,
     correctAnswers: 0,
