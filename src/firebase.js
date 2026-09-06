@@ -24,6 +24,7 @@ import {
   getDocs,
   serverTimestamp,
 } from "firebase/firestore";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 // Firebase config from .env
 const firebaseConfig = {
@@ -41,6 +42,21 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
+
+// ── App Check (reCAPTCHA Enterprise) ─────────────────────────────────────────
+// Protects Firestore + Storage from abuse. Requires VITE_RECAPTCHA_SITE_KEY in .env.
+try {
+  const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+  if (siteKey) {
+    const provider = new ReCaptchaEnterpriseProvider(siteKey);
+    initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
+    console.log("[WARAQ] App Check initialized with reCAPTCHA Enterprise");
+  } else {
+    console.warn("[WARAQ] VITE_RECAPTCHA_SITE_KEY not set — App Check disabled");
+  }
+} catch (err) {
+  console.warn("[WARAQ] App Check init failed (non-fatal):", err?.message);
+}
 
 // ── Rate limiting (client-side throttle to prevent rapid-fire abuse) ──────────
 const _lastCall = {};

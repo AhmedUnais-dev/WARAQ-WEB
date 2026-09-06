@@ -3,12 +3,26 @@
 // the browser bundle. Verifies the caller's Firebase ID token so only signed-in
 // users can burn AI quota, and rate-limits per user.
 
-import { initializeApp, getApps } from "firebase-admin/app";
+import { initializeApp, getApps, cert } from "firebase-admin/app";
 
 export function getFirebaseAdmin() {
   if (getApps().length) return getApps()[0];
-  // Firebase ID token verification only needs the project ID + public certs;
-  // no service account secrets are used here.
+
+  // Prefer service account when available (full admin access).
+  // Falls back to projectId-only (sufficient for token verification).
+  const saJson = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (saJson) {
+    try {
+      const sa = JSON.parse(saJson);
+      if (sa.project_id && sa.client_email && sa.private_key) {
+        return initializeApp({ credential: cert(sa) });
+      }
+    } catch (err) {
+      console.error("[WARAQ] Failed to parse FIREBASE_SERVICE_ACCOUNT:", err?.message);
+    }
+  }
+
+  // Fallback: projectId only (token verification + public Firestore reads)
   return initializeApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID });
 }
 
