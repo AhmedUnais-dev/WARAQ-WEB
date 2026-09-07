@@ -124,10 +124,8 @@ function getFromPool(subject, grade, difficulty) {
   if (combined.length === 0) {
     // Relaxed: try subject + grade only (ignore difficulty)
     const relaxed = [...getPool().filter((q) => bySubject(q) && byGrade(q)), ...MCQ_POOL.filter((q) => bySubject(q) && byGrade(q))];
-    if (relaxed.length > 0) return pickRandom(relaxed, relaxed.length);
-    // Ultra relaxed: subject only (last resort)
-    const ultraRelaxed = [...getPool().filter((q) => bySubject(q)), ...MCQ_POOL.filter((q) => bySubject(q))];
-    return pickRandom(ultraRelaxed, ultraRelaxed.length);
+    // No ultra-relaxed fallback — returning wrong-grade content is worse than showing an error
+    return pickRandom(relaxed, relaxed.length);
   }
   return pickRandom(combined, combined.length);
 }
@@ -167,6 +165,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
   const cancelRef = useRef(false);
   const nextQuestionRef = useRef(null);
   const scheduleNextRef = useRef(null);
+  const quizIdRef = useRef(null);
 
   const needsStream = selectedClass && parseInt(selectedClass) >= 11;
   const effectiveStream = needsStream ? (selectedStream || user.stream) : user.stream;
@@ -239,13 +238,17 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
 
   const persistResult = async (uid, finalScore, earnedPoints) => {
     setSaveStatus("saving");
+    // Generate quiz ID once — retries use the same ID (idempotent)
+    if (!quizIdRef.current) {
+      quizIdRef.current = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
     for (let tries = 2; tries > 0; tries--) {
       try {
         // Find the most common chapter in this quiz for WeakSpotRadar
         const chapCounts = {};
         questions.forEach((q) => { if (q.chapter) chapCounts[q.chapter] = (chapCounts[q.chapter] || 0) + 1; });
         const mainChapter = Object.entries(chapCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "General";
-        await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints, mainChapter);
+        await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints, mainChapter, quizIdRef.current);
         // Streak is best-effort — don't fail the quiz if streak update fails
         await updateStreak(uid).catch(() => {});
         setSaveStatus("saved");
@@ -296,7 +299,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
     if (pendingTimeRef.current) clearTimeout(pendingTimeRef.current);
     setStep("class"); setSelectedClass(null); setSelectedStream(null); setSelectedSubject(null);
     setSelectedDifficulty(null); setSelectedCount(null); setQuestions([]);
-    setCurrent(0); setSelected(null); setScore(0); setAnswers([]); setSaveStatus(null);
+    setCurrent(0); setSelected(null); setScore(0); setAnswers([]); setSaveStatus(null); quizIdRef.current = null;
   };
 
   const STEPS = needsStream ? ["Class", "Stream", "Subject", "Difficulty", "Questions"] : STEPS_BASE;

@@ -109,14 +109,18 @@ export default function Auth({ mode, onBack, onSubmit }) {
       }
     } catch (err) {
       const code = err.code || "";
-      if (code.includes("email-already-in-use")) setAuthError("This email is already registered. Try signing in.");
-      else if (code.includes("invalid-email")) setAuthError("Invalid email address.");
-      else if (code.includes("weak-password")) setAuthError("Password must be at least 6 characters.");
-      else if (code.includes("user-not-found")) setAuthError("No account found with this email.");
-      else if (code.includes("wrong-password")) setAuthError("Incorrect password.");
-      else if (code.includes("too-many-requests")) setAuthError("Too many attempts. Try again later.");
-      else if (code.includes("account-exists-with-different-credential")) setAuthError("This email is already used with a different sign-in method. Try signing in with Google or your password.");
-      else setAuthError("Something went wrong. Please try again.");
+      if (isSignUp) {
+        // Sign-up: show specific errors (user needs to know what went wrong)
+        if (code.includes("email-already-in-use")) setAuthError("This email is already registered. Try signing in.");
+        else if (code.includes("invalid-email")) setAuthError("Invalid email address.");
+        else if (code.includes("weak-password")) setAuthError("Password must be at least 6 characters.");
+        else if (code.includes("too-many-requests")) setAuthError("Too many attempts. Try again later.");
+        else setAuthError("Something went wrong. Please try again.");
+      } else {
+        // Sign-in: generic error to prevent account enumeration
+        if (code.includes("too-many-requests")) setAuthError("Too many attempts. Try again later.");
+        else setAuthError("Invalid email or password.");
+      }
     } finally {
       setLoading(false);
     }

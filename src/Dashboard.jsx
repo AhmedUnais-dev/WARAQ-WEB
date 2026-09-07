@@ -58,8 +58,10 @@ function Home({ user, onNavigate }) {
   const pts = user.points || 0;
   const quizzes = user.quizzesCompleted || 0;
   const correct = user.correctAnswers || 0;
+  const wrong = Math.max(0, (stats?.totalQs || 0) - correct);
+  const totalQs = stats?.totalQs || 0;
   const accuracy = stats?.accuracyPercent
-    ?? (quizzes > 0 ? Math.min(100, Math.round((correct / quizzes) * 100)) : 0);
+    ?? (totalQs > 0 ? Math.min(100, Math.round((correct / totalQs) * 100)) : 0);
 
   const topics = hotTopics(user, 4);
   const recent = (stats?.recent || []).slice(0, 5);
@@ -89,6 +91,7 @@ function Home({ user, onNavigate }) {
           <div className="dh-hstat"><span className="v" style={{ color: "#fff" }}>{stats?.totalQuizzes ?? quizzes}</span><span className="l">Quizzes</span></div>
           <div className="dh-hstat"><span className="v" style={{ color: "#8be9c4" }}>{stats ? Math.min(100, accuracy) : accuracy}%</span><span className="l">Accuracy</span></div>
           <div className="dh-hstat"><span className="v" style={{ color: "#fff" }}>{stats?.correctQs ?? correct}</span><span className="l">Correct</span></div>
+          <div className="dh-hstat"><span className="v" style={{ color: "#f04a4a" }}>{stats ? wrong : 0}</span><span className="l">Wrong</span></div>
         </div>
       </div>
 

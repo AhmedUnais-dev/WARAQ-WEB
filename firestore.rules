@@ -31,8 +31,8 @@ service cloud.firestore {
                     && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
                     && (!("schoolEdited" in request.resource.data) || request.resource.data.schoolEdited is bool)
                     // Stats: bounded-delta anti-cheat. Each write may only raise
-                    // quizzesCompleted by ≤1, correctAnswers by ≤20, and points by
-                    // ≤ (correctAnswers risen) × 20 (max 20 pts per correct).
+                    // quizzesCompleted by <=1, correctAnswers by <=20, and points by
+                    // <= (correctAnswers risen) x 20 (max 20 pts per correct).
                     && (!("quizzesCompleted" in request.resource.data)
                         || (request.resource.data.quizzesCompleted is int
                             && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
@@ -78,8 +78,8 @@ service cloud.firestore {
                     && request.resource.data.correctAnswers == 0;
 
       // Update: guarded per-field for partial updates.
-      // Stats: bounded-delta anti-cheat (quizCompleted ≤1, correct ≤20,
-      // points ≤ correctΔ×20 per write).
+      // Stats: bounded-delta anti-cheat (quizCompleted <=1, correct <=20,
+      // points <= correctDelta x 20 per write).
       allow update: if request.auth != null
                     && request.auth.uid == publicId
                     && (!("quizzesCompleted" in request.resource.data)
@@ -119,7 +119,7 @@ service cloud.firestore {
                     && request.resource.data.score >= 0
                     && request.resource.data.total is int
                     && request.resource.data.total > 0
-                    && request.resource.data.total <= 20
+                    && request.resource.data.total <= 100
                     && request.resource.data.score <= request.resource.data.total
                     && request.resource.data.points is int
                     && request.resource.data.points >= 0

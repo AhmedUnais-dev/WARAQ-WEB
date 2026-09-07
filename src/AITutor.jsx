@@ -58,7 +58,7 @@ export default function AITutor({ user, onHome }) {
   const [activeChatId, setActiveChatId] = useState(() => chats[0]?.id || null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 768);
   const chatEnd = useRef(null);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
@@ -153,7 +153,7 @@ export default function AITutor({ user, onHome }) {
             <div
               key={chat.id}
               className={`sidebar-chat-item ${chat.id === activeChatId ? "active" : ""}`}
-              onClick={() => setActiveChatId(chat.id)}
+              onClick={() => { setActiveChatId(chat.id); if (window.innerWidth <= 768) setSidebarOpen(false); }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="sidebar-chat-icon">
                 <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
@@ -173,6 +173,9 @@ export default function AITutor({ user, onHome }) {
           <div className="sidebar-limit">Max {MAX_CHATS} chats. Delete one to start a new chat.</div>
         )}
       </aside>
+
+      {/* Mobile backdrop */}
+      {sidebarOpen && <div className="tutor-sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       {/* Main chat area */}
       <div className="tutor-main">

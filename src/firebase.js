@@ -357,9 +357,26 @@ export async function updateUserProfile(uid, data) {
  * Writes: /users/{uid} (stats), /quizHistory/{uid_ts} (immutable record),
  * /public/{uid} (leaderboard mirror).
  */
-export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "") {
+const VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English","Urdu","Islamiyat","Pakistan Studies","Computer Science","Economics","Statistics","Accounting","Commerce","Banking","Business Mathematics","Commercial Geography","Business Statistics"];
+const VALID_GRADES = ["9","10","11","12"];
+
+export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "", quizId = "") {
   const earnedPoints = points > 0 ? points : score * 10;
-  console.log("[WARAQ] saveQuizResult (direct)", { uid, subject, score, total, grade, earnedPoints, chapter });
+
+  // M6: Validate input fields before any Firestore writes
+  if (!uid || typeof uid !== "string") throw new Error("Invalid uid");
+  if (!VALID_SUBJECTS.includes(subject)) throw new Error("Invalid subject: " + subject);
+  if (!VALID_GRADES.includes(String(grade))) throw new Error("Invalid grade: " + grade);
+  if (typeof score !== "number" || score < 0 || score > 100) throw new Error("Invalid score");
+  if (typeof total !== "number" || total <= 0 || total > 100) throw new Error("Invalid total");
+  if (score > total) throw new Error("Score exceeds total");
+  if (typeof earnedPoints !== "number" || earnedPoints < 0 || earnedPoints > 2000) throw new Error("Invalid points");
+  if (chapter && typeof chapter !== "string") throw new Error("Invalid chapter");
+  const safeSubject = String(subject).slice(0, 50);
+  const safeChapter = chapter ? String(chapter).slice(0, 100) : "";
+  const safeGrade = String(grade);
+
+  console.log("[WARAQ] saveQuizResult (direct)", { uid, subject: safeSubject, score, total, grade: safeGrade, earnedPoints, chapter: safeChapter, quizId });
 
   if (!rateLimit("saveQuiz", 2000)) throw new Error("Too many saves. Please wait.");
 
@@ -386,12 +403,13 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   console.log("[WARAQ] /users updated");
 
   // 2. Save immutable quiz history record (subcollection under user doc)
-  const histRef = doc(db, "users", uid, "quizHistory", `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+  const docId = quizId || `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const histRef = doc(db, "users", uid, "quizHistory", docId);
   const histData = {
-    subject, score, total, grade, points: earnedPoints,
+    subject: safeSubject, score, total, grade: safeGrade, points: earnedPoints,
     createdAt: serverTimestamp(),
   };
-  if (chapter) histData.chapter = chapter;
+  if (safeChapter) histData.chapter = safeChapter;
   await setDoc(histRef, histData);
   console.log("[WARAQ] /users/{uid}/quizHistory saved");
 

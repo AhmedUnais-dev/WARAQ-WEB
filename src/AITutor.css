@@ -233,10 +233,21 @@
 .tutor-send-btn:hover { background: #4a3de0; }
 .tutor-send-btn:disabled { background: #c4c4cc; cursor: not-allowed; }
 
+/* ── Backdrop (mobile sidebar overlay) ───────────────────── */
+.tutor-sidebar-backdrop {
+  display: none;
+}
+
 /* ── Mobile ──────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .tutor-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; width: 240px; }
   .tutor-sidebar:not(.open) { margin-left: -240px; }
+  .tutor-sidebar-backdrop {
+    display: block;
+    position: fixed; inset: 0; z-index: 49;
+    background: rgba(0,0,0,0.45);
+    -webkit-tap-highlight-color: transparent;
+  }
   .tutor-prompt-grid { grid-template-columns: 1fr; }
   .tutor-message { max-width: 92%; font-size: 13px; padding: 8px 12px; }
   .tutor-topbar { padding: 12px 16px 10px; }
@@ -250,6 +261,7 @@
   .tutor-welcome p { font-size: 12px; }
   .tutor-prompt-card { padding: 10px 12px; }
   .tutor-prompt-card span { font-size: 11px; }
+  .tutor-layout { height: 100%; }
 }
 
 @media (max-width: 380px) {
