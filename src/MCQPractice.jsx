@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { G, STREAMS as THEME_STREAMS, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
-import { saveQuizResult, updateStreak, getAuthIdToken } from "./firebase";
+import { saveQuizResult, updateStreak, getAuthIdToken, getSharedPool, backfillSharedPool } from "./firebase";
 import { MCQ_POOL } from "./mcqPool";
 import "./MCQPractice.css";
 
@@ -81,9 +81,13 @@ function autoTag(q, grade, difficulty) {
   return out;
 }
 
-async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK") {
+async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK", avoidTexts = []) {
   const diffLabel = difficulty === "easy" ? "easy (basic concept recall)" : difficulty === "hard" ? "hard (application-level, tricky options)" : "medium (standard board exam level)";
-  const prompt = `You are a ${subject} exam question generator for the ${board} (Sindh Board) Class ${grade} curriculum. Generate exactly 1 multiple-choice question that is STRICTLY about ${subject}, specifically about the topic "${chapter}". Do NOT generate a question about any other subject or topic.\n\nRequirements:\n- Exactly 4 options, and exactly ONE must be the single correct answer.\n- The options must be plausible and not obviously wrong.\n- The correct answer index must be an integer 0-3.\n- Include a brief 1-2 sentence explanation.\n- Difficulty: ${diffLabel}.\n\nReturn ONLY valid JSON, with no extra text:\n{"question":"...","options":["A)...","B)...","C)...","D)..."],"correct":0,"explanation":"..."}`;
+  const avoidSection = avoidTexts.length
+    ? `\n\nDO NOT generate any question that repeats these previously-seen questions:\n${avoidTexts.slice(0, 8).map((t) => `- ${String(t).slice(0, 120)}`).join("\n")}`
+    : "";
+  const prompt = `You are a ${subject} exam question generator for the ${board} (Sindh Board) Class ${grade} curriculum. Generate exactly 1 multiple-choice question that is STRICTLY about ${subject}, specifically about the topic "${chapter}". Do NOT generate a question about any other subject or topic.\n\nRequirements:\n- Exactly 4 options, and exactly ONE must be the single correct answer.\n- The options must be plausible and not obviously wrong.\n- The correct answer index must be an integer 0-3.\n- Include a brief 1-2 sentence explanation.\n- Difficulty: ${diffLabel}.\n\nReturn ONLY valid JSON, with no extra text:\n${JSON.stringify({ question: "...", options: ["A)...", "B)...", "C)...", "D)..."], correct: 0, explanation: "..." })}
+${avoidSection}`;
 
   const token = await getAuthIdToken();
   if (!token) return null;
@@ -92,7 +96,7 @@ async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK") 
     const res = await fetch("/api/ai-mcq", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, subject, grade, difficulty, chapter }),
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) return null;
@@ -113,17 +117,60 @@ function saveToPool(q) {
     localStorage.setItem("waraq_mcq_pool", JSON.stringify(pool));
   }
 }
-function getFromPool(subject, grade, difficulty) {
+function normText(s) { return String(s || "").trim().toLowerCase(); }
+
+// ── Per-user "already seen" memory (localStorage) so quizzes avoid repeats. ──
+const SEEN_KEY = (uid) => `waraq_seen_questions_${uid || "anon"}`;
+const SEEN_CAP = 400;
+function getSeenTexts(uid) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(SEEN_KEY(uid)) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function getSeenNorm(uid) {
+  return getSeenTexts(uid).map(normText);
+}
+function rememberSeen(uid, questionText) {
+  try {
+    const arr = getSeenTexts(uid);
+    const norm = normText(questionText);
+    if (!norm) return;
+    if (!arr.some((t) => normText(t) === norm)) {
+      arr.push(questionText.trim().slice(0, 300));
+      if (arr.length > SEEN_CAP) arr.splice(0, arr.length - SEEN_CAP);
+      localStorage.setItem(SEEN_KEY(uid), JSON.stringify(arr));
+    }
+  } catch { /* storage full/unavailable */ }
+}
+async function getFromPool(subject, grade, difficulty, seenNorm = []) {
   const g = parseInt(grade);
   const byGrade = (q) => !q.grades || q.grades.includes(g);
   const byDifficulty = (q) => !q.difficulty || String(q.difficulty).toLowerCase() === String(difficulty).toLowerCase();
   const bySubject = (q) => q.subject === subject;
+  const unseen = (q) => !seenNorm.includes(normText(q.question));
+
+  // Shared pool (Firestore) first — grows over time across all users.
+  let shared = [];
+  try { shared = await getSharedPool(subject, grade, difficulty); } catch { }
   const localFiltered = getPool().filter((q) => bySubject(q) && byGrade(q) && byDifficulty(q));
   const staticFiltered = MCQ_POOL.filter((q) => bySubject(q) && byGrade(q) && byDifficulty(q));
-  const combined = [...localFiltered, ...staticFiltered];
+
+  // Dedup across sources by normalized question text.
+  const byText = new Map();
+  [...shared, ...localFiltered, ...staticFiltered].forEach((q) => {
+    const key = normText(q.question);
+    if (!byText.has(key)) byText.set(key, q);
+  });
+  const combined = [...byText.values()].filter((q) => unseen(q));
   if (combined.length === 0) {
     // Relaxed: try subject + grade only (ignore difficulty)
-    const relaxed = [...getPool().filter((q) => bySubject(q) && byGrade(q)), ...MCQ_POOL.filter((q) => bySubject(q) && byGrade(q))];
+    const relaxedSet = new Map();
+    [...shared, ...getPool().filter((q) => bySubject(q) && byGrade(q)), ...MCQ_POOL.filter((q) => bySubject(q) && byGrade(q))].forEach((q) => {
+      const key = normText(q.question);
+      if (!relaxedSet.has(key)) relaxedSet.set(key, q);
+    });
+    const relaxed = [...relaxedSet.values()].filter((q) => unseen(q));
     // No ultra-relaxed fallback — returning wrong-grade content is worse than showing an error
     return pickRandom(relaxed, relaxed.length);
   }
@@ -173,6 +220,22 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
   const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
 
+  // One-time backfill: push this user's existing localStorage pool into the
+  // shared /mcqPool collection (no fresh start needed). Fires once per user.
+  useEffect(() => {
+    const uid = user?.uid;
+    if (!uid) return;
+    try {
+      const flagKey = `waraq_pool_backfilled_${uid}`;
+      if (localStorage.getItem(flagKey)) return;
+      const local = getPool();
+      if (local.length === 0) { localStorage.setItem(flagKey, "empty"); return; }
+      backfillSharedPool(local.map((q) => autoTag(q))).then((saved) => {
+        localStorage.setItem(flagKey, String(saved));
+      }).catch(() => { /* retry next mount */ });
+    } catch { /* ignore */ }
+  }, [user?.uid]);
+
   // Timer
   useEffect(() => {
     if (step !== "quiz") return;
@@ -194,27 +257,35 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
     const noChapters = !chapters || chapters.length === 0;
     const generated = [];
 
+    // Anti-repeat: feed previously-seen questions to the AI + pool reader so a
+    // user never gets the same question twice.
+    const seenNorm = getSeenNorm(user?.uid);
+    const avoidRecently = [...getSeenTexts(user?.uid)].slice(-6);
+
     try {
       for (let i = 0; i < numQ; i++) {
         if (cancelRef.current) return;
         const ch = noChapters ? { name: "General" } : chapters[i % chapters.length];
-        const q = await generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK");
+        const q = await generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently);
         if (q) {
           q.subject = selectedSubject;
           q.chapter = ch.name;
           generated.push(q);
+          rememberSeen(user?.uid, q.question);
+          avoidRecently.push(q.question);
           try { saveToPool(q); } catch { /* storage full */ }
         }
       }
       if (cancelRef.current) return;
 
       if (generated.length < numQ) {
-        const poolQs = getFromPool(selectedSubject, selectedClass, selectedDifficulty);
+        const poolQs = await getFromPool(selectedSubject, selectedClass, selectedDifficulty, seenNorm);
         const available = poolQs.filter((q) => !generated.some((g) => g.question === q.question));
         const fill = pickRandom(available, numQ - generated.length);
         fill.forEach((q, k) => {
           if (!q.chapter) q.chapter = noChapters ? "General" : chapters[(generated.length + k) % chapters.length].name;
           generated.push(q);
+          rememberSeen(user?.uid, q.question);
         });
       }
 
@@ -266,6 +337,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
     clearInterval(timerRef.current);
     const q = questions[current];
     if (!q) return;
+    rememberSeen(user?.uid, q.question);
     const newAnswers = [...answers, { question: q.question, selected, correct: q.correct, options: q.options, explanation: q.explanation, chapter: q.chapter }];
     setAnswers(newAnswers);
     if (selected === q.correct) setScore((prev) => prev + 1);

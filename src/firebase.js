@@ -185,6 +185,40 @@ export async function logOut() {
 }
 
 /**
+ * Shared MCQ pool — READ ONLY from clients.
+ * Queries /mcqPool by subject::grade::difficulty composite key and returns
+ * docs we can drop into getFromPool as extra candidates.
+ */
+export async function getSharedPool(subject, grade, difficulty) {
+  const key = [subject, String(grade), String(difficulty).toLowerCase()].join("::");
+  const q = query(collection(db, "mcqPool"), where("key", "==", key), limit(100));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * One-time backfill of this user's existing localStorage MCQ cache into the
+ * shared pool (server-side endpoint does the writes). Call once per user.
+ */
+export async function backfillSharedPool(items) {
+  const token = await getAuthIdToken();
+  if (!token) return 0;
+  try {
+    const res = await fetch("/api/backfill-pool", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ items: items.slice(0, 300) }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) return 0;
+    const data = await res.json();
+    return data?.ok ? (data.saved || 0) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
  * Get the current user's Firebase ID token (for authenticating to our
  * serverless AI proxy). Returns null if not signed in.
  */

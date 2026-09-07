@@ -1,0 +1,43 @@
+// WARAQ shared-pool backfill (Vercel serverless).
+// One-time import of a user's existing localStorage MCQ cache into the shared
+// /mcqPool collection so they don't start from an empty pool. Server-side only.
+// Body: { items: [{ subject, grades:[..], difficulty, chapter, question, options, correct, explanation }] }
+
+import { readAuth, readBody, sendError, rateLimitUser, savePoolQuestion } from "./_utils.js";
+
+export const config = { runtime: "nodejs", region: "auto" };
+
+const MAX_ITEMS = 300;
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return sendError(res, 405, "Method not allowed");
+
+  const auth = await readAuth(req);
+  if (!auth) return sendError(res, 401, "Unauthorized");
+
+  // A user may backfill once per day (front-end gates it to a single shot).
+  const rl = rateLimitUser(`backfill:${auth.uid}`, { max: 5, windowMs: 24 * 60 * 60 * 1000 });
+  if (!rl.ok) return sendError(res, 429, "Backfill rate limit exceeded. Try again tomorrow.");
+
+  let body;
+  try {
+    body = await readBody(req, 512 * 1024);
+  } catch {
+    return sendError(res, 413, "Payload too large");
+  }
+
+  const items = Array.isArray(body.items) ? body.items.slice(0, MAX_ITEMS) : [];
+  if (items.length === 0) return sendError(res, 400, "No items provided");
+
+  let saved = 0;
+  for (const item of items) {
+    try {
+      const ok = await savePoolQuestion(item);
+      if (ok) saved += 1;
+    } catch {
+      // best-effort per item — keep going
+    }
+  }
+
+  return res.status(200).json({ ok: true, saved, total: items.length });
+}

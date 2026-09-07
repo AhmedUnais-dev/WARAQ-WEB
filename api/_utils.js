@@ -4,6 +4,7 @@
 // users can burn AI quota, and rate-limits per user.
 
 import { initializeApp, getApps, cert } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
 
 export function getFirebaseAdmin() {
   if (getApps().length) return getApps()[0];
@@ -41,6 +42,87 @@ export async function readAuth(req) {
     return { uid: decoded.uid };
   } catch {
     return null;
+  }
+}
+
+// ── Shared MCQ pool (server-side writes) ────────────────────────────────────
+// The pool is a Firestore collection /mcqPool/{docId}. Clients can only READ
+// it (see firestore.rules); writes go through this admin path so no client can
+// spam garbage into the pool. Requires FIREBASE_SERVICE_ACCOUNT.
+const POOL_APP_NAME = "waraq-pool-writes";
+
+export function getPoolAdmin() {
+  const existing = getApps().find((a) => a.name === POOL_APP_NAME);
+  if (existing) return existing;
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) return null;
+  try {
+    const sa = JSON.parse(raw);
+    if (!sa.project_id || !sa.client_email || !sa.private_key) return null;
+    return initializeApp({ credential: cert(sa) }, POOL_APP_NAME);
+  } catch {
+    return null;
+  }
+}
+
+// Deterministic docId from question text → natural dedup for identical questions.
+export function poolDocId(subject, questionText) {
+  const base = String(subject || "").trim().toLowerCase() + "|" + String(questionText || "").trim().toLowerCase();
+  let hash = 5381;
+  for (let i = 0; i < base.length; i++) {
+    hash = ((hash << 5) + hash + base.charCodeAt(i)) >>> 0;
+  }
+  return hash.toString(36);
+}
+
+const POOL_VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English","Urdu","Islamiyat","Pakistan Studies","Computer Science","Economics","Statistics","Accounting","Commerce","Banking","Business Mathematics","Commercial Geography","Business Statistics"];
+const POOL_DIFFICULTY = ["easy", "medium", "hard"];
+
+// Validate + normalize a pool question. Returns the doc payload or null.
+export function normalizePoolQuestion(q) {
+  if (!q || typeof q !== "object") return null;
+  const question = typeof q.question === "string" ? q.question.trim().slice(0, 300) : "";
+  if (!question) return null;
+  const options = Array.isArray(q.options)
+    ? q.options.map((o) => String(o || "").trim().slice(0, 200))
+    : [];
+  if (options.length !== 4 || options.some((o) => !o)) return null;
+  const correct = q.correct;
+  if (!Number.isInteger(correct) || correct < 0 || correct > 3) return null;
+  const subject = String(q.subject || "").slice(0, 50);
+  if (!POOL_VALID_SUBJECTS.includes(subject)) return null;
+  const difficulty = POOL_DIFFICULTY.includes(q.difficulty) ? q.difficulty : "medium";
+  const grades = Array.isArray(q.grades) ? q.grades.map(Number).filter((g) => Number.isInteger(g)) : [];
+  if (grades.length === 0) return null;
+  return {
+    subject,
+    grades,
+    difficulty,
+    chapter: typeof q.chapter === "string" ? q.chapter.trim().slice(0, 100) : "",
+    question,
+    options,
+    correct,
+    explanation: typeof q.explanation === "string" ? q.explanation.trim().slice(0, 300) : "",
+  };
+}
+
+// Write one question to /mcqPool. Best-effort; returns true if newly created.
+export async function savePoolQuestion(q) {
+  const admin = getPoolAdmin();
+  if (!admin) return false;
+  const norm = normalizePoolQuestion(q);
+  if (!norm) return false;
+  try {
+    const db = getFirestore(admin);
+    const ref = db.collection("mcqPool").doc(poolDocId(norm.subject, norm.question));
+    const grade = norm.grades[0];
+    const key = [norm.subject, String(grade), norm.difficulty].join("::");
+    await ref.set({ ...norm, key, createdAt: new Date().toISOString() });
+    return true;
+  } catch (err) {
+    if (err?.code === "already-exists") return false;
+    console.error("[WARAQ] savePoolQuestion failed:", err?.code || err?.message);
+    return false;
   }
 }
 
