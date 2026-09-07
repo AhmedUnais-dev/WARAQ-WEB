@@ -95,3 +95,11 @@
   color: #9497a6;
   cursor: not-allowed;
 }
+
+@media (max-width: 480px) {
+  .avatar-picker-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .avatar-picker-option { width: 48px; height: 48px; }
+  .avatar-picker-option img { width: 32px; height: 32px; }
+  .avatar-picker-preview { width: 88px; height: 88px; }
+  .avatar-picker-preview img { width: 64px; height: 64px; }
+}

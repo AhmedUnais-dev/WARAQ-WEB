@@ -8,9 +8,9 @@ import PastPapers from "./PastPapers";
 import Leaderboard from "./Leaderboard";
 import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
-import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile } from "./firebase";
+import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile, updateUserProfile } from "./firebase";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
-import AvatarPicker from "./AvatarPicker";
+import AvatarPicker, { getAvatarOption } from "./AvatarPicker";
 
 const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconMCQ, streak: IconMCQ };
 
@@ -208,8 +208,14 @@ function VerificationBanner() {
 
 function Account({ user, onLogout, onUserUpdate }) {
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
-  const rows = [["Name",user.name],["Email",user.email],["School",user.school],["Board",user.board],["Grade",`${user.grade}th`]];
-  if (user.stream !== "none") rows.push(["Stream", user.stream]);
+  const [editingSchool, setEditingSchool] = useState(false);
+  const [editingGrade, setEditingGrade] = useState(false);
+  const [schoolValue, setSchoolValue] = useState(user.school || "");
+  const [gradeValue, setGradeValue] = useState(user.grade || "9");
+  const [saving, setSaving] = useState(false);
+
+  const schoolEdited = user.schoolEdited === true;
+  const avatarOpt = getAvatarOption(user.avatar);
 
   const streak = user.currentStreak || 0;
   const badges = [
@@ -219,13 +225,44 @@ function Account({ user, onLogout, onUserUpdate }) {
   ];
   const earned = badges.filter((b) => streak >= b.days);
 
+  const saveSchool = async () => {
+    if (!schoolValue.trim() || schoolEdited) return;
+    setSaving(true);
+    try {
+      const patch = { school: schoolValue.trim(), schoolEdited: true };
+      await updateUserProfile(user.uid, patch);
+      onUserUpdate?.(patch);
+      setEditingSchool(false);
+    } catch {}
+    setSaving(false);
+  };
+
+  const saveGrade = async () => {
+    if (!gradeValue) return;
+    setSaving(true);
+    try {
+      const patch = { grade: gradeValue };
+      await updateUserProfile(user.uid, patch);
+      onUserUpdate?.(patch);
+      setEditingGrade(false);
+    } catch {}
+    setSaving(false);
+  };
+
   return (
     <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: 24, maxWidth: 420, margin: "0 auto" }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 16 }}>Account details</div>
       
       {/* Avatar Section */}
       <div style={{ textAlign: "center", marginBottom: 20 }}>
-        <div style={{ fontSize: 12, color: T.sub, marginBottom: 8 }}>Your Avatar</div>
+        {avatarOpt ? (
+          <div style={{ width: 72, height: 72, borderRadius: "50%", background: `linear-gradient(145deg, ${avatarOpt.from}, ${avatarOpt.to})`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 10px", boxShadow: "0 4px 12px rgba(0,0,0,0.2)" }}>
+            <img src={`https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${avatarOpt.codepoint}_3d.png`} alt={avatarOpt.label} style={{ width: 48, height: 48, objectFit: "contain" }} onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }} />
+            <span style={{ fontSize: 32, display: 'none' }}>{avatarOpt.emoji}</span>
+          </div>
+        ) : (
+          <div style={{ width: 72, height: 72, borderRadius: "50%", background: "#EEF0FF", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 10px", color: T.primary, fontWeight: 700, fontSize: 22 }}>{(user.name || "S").charAt(0).toUpperCase()}</div>
+        )}
         <button 
           onClick={() => setShowAvatarPicker(!showAvatarPicker)}
           style={{ padding: "8px 16px", borderRadius: 8, border: `1px solid ${T.border}`, background: "#fff", color: T.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
@@ -244,11 +281,80 @@ function Account({ user, onLogout, onUserUpdate }) {
           />
         </div>
       )}
-      {rows.map(([l,v]) => (
-        <div key={l} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
-          <span style={{ color: T.sub }}>{l}</span><span style={{ color: T.text, fontWeight: 500 }}>{v}</span>
+
+      {/* Name */}
+      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+        <span style={{ color: T.sub }}>Name</span><span style={{ color: T.text, fontWeight: 500 }}>{user.name}</span>
+      </div>
+      {/* Email */}
+      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+        <span style={{ color: T.sub }}>Email</span><span style={{ color: T.text, fontWeight: 500 }}>{user.email}</span>
+      </div>
+
+      {/* School — editable 1 time */}
+      <div style={{ padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ color: T.sub }}>School</span>
+          {editingSchool ? (
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <input value={schoolValue} onChange={(e) => setSchoolValue(e.target.value)} maxLength={200}
+                style={{ width: 160, padding: "5px 8px", borderRadius: 6, border: `1px solid ${T.border}`, fontSize: 12, outline: "none" }} />
+              <button onClick={saveSchool} disabled={saving}
+                style={{ padding: "4px 10px", borderRadius: 6, border: "none", background: G, color: "#fff", fontSize: 11, fontWeight: 600, cursor: saving ? "wait" : "pointer" }}>{saving ? "..." : "Save"}</button>
+              <button onClick={() => { setEditingSchool(false); setSchoolValue(user.school); }}
+                style={{ padding: "4px 8px", borderRadius: 6, border: `1px solid ${T.border}`, background: "#fff", color: T.sub, fontSize: 11, cursor: "pointer" }}>Cancel</button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ color: T.text, fontWeight: 500 }}>{user.school}</span>
+              {!schoolEdited ? (
+                <button onClick={() => setEditingSchool(true)}
+                  style={{ padding: "3px 8px", borderRadius: 5, border: `1px solid ${T.border}`, background: "#fff", color: T.primary, fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Edit</button>
+              ) : (
+                <span style={{ fontSize: 9, color: "#aaa", fontStyle: "italic" }}>locked</span>
+              )}
+            </div>
+          )}
         </div>
-      ))}
+        {!schoolEdited && !editingSchool && <div style={{ fontSize: 10, color: "#aaa", marginTop: 2 }}>You can edit this once</div>}
+      </div>
+
+      {/* Board */}
+      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+        <span style={{ color: T.sub }}>Board</span><span style={{ color: T.text, fontWeight: 500 }}>{user.board}</span>
+      </div>
+
+      {/* Grade — editable unlimited */}
+      <div style={{ padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ color: T.sub }}>Class</span>
+          {editingGrade ? (
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <select value={gradeValue} onChange={(e) => setGradeValue(e.target.value)}
+                style={{ padding: "5px 8px", borderRadius: 6, border: `1px solid ${T.border}`, fontSize: 12, outline: "none", background: "#fff" }}>
+                {["9","10","11","12"].map(g => <option key={g} value={g}>{g}th</option>)}
+              </select>
+              <button onClick={saveGrade} disabled={saving}
+                style={{ padding: "4px 10px", borderRadius: 6, border: "none", background: G, color: "#fff", fontSize: 11, fontWeight: 600, cursor: saving ? "wait" : "pointer" }}>{saving ? "..." : "Save"}</button>
+              <button onClick={() => { setEditingGrade(false); setGradeValue(user.grade); }}
+                style={{ padding: "4px 8px", borderRadius: 6, border: `1px solid ${T.border}`, background: "#fff", color: T.sub, fontSize: 11, cursor: "pointer" }}>Cancel</button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ color: T.text, fontWeight: 500 }}>{user.grade}th</span>
+              <button onClick={() => setEditingGrade(true)}
+                style={{ padding: "3px 8px", borderRadius: 5, border: `1px solid ${T.border}`, background: "#fff", color: T.primary, fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Edit</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Stream */}
+      {user.stream !== "none" && (
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+          <span style={{ color: T.sub }}>Stream</span><span style={{ color: T.text, fontWeight: 500 }}>{user.stream}</span>
+        </div>
+      )}
       {earned.length > 0 && (
         <div style={{ marginTop: 20 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 10 }}>🏆 Earned Badges</div>

@@ -1,5 +1,6 @@
 // src/Landing.jsx
 import { T, G, btnPrimary, btnSecondary } from "./theme";
+import "./Landing.css";
 
 function Logo() {
   return (
@@ -14,15 +15,15 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
   return (
     <div style={{ background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif", minHeight: "100vh" }}>
       {/* NAV */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 32px", borderBottom: `1px solid ${T.border}`, background: T.card }}>
+      <div className="landing-nav">
         <Logo />
-        <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-          <div style={{ display: "flex", gap: 24, fontSize: 13, color: T.sub, fontWeight: 500 }}>
+        <div className="landing-nav-links">
+          <div className="landing-nav-text">
             <span>Features</span>
             <span>About</span>
             <span>FAQ</span>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="landing-nav-btns">
             {user ? (
               <button onClick={onDashboard} style={btnPrimary}>Dashboard</button>
             ) : (
@@ -36,12 +37,12 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
       </div>
 
       {/* HERO */}
-      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "64px 32px 32px", textAlign: "center" }}>
+      <div className="landing-hero">
         <div style={{ display: "inline-block", background: "#EEF0FF", color: T.primary, fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 20, marginBottom: 18 }}>MADE FOR PAKISTAN 🇵🇰</div>
-        <div style={{ fontSize: 42, fontWeight: 800, color: T.text, lineHeight: 1.2, letterSpacing: "-0.5px" }}>
+        <div className="landing-hero-title">
           Pakistan's board exam prep, done right.
         </div>
-        <div style={{ fontSize: 16, color: T.sub, maxWidth: 560, margin: "16px auto 0", lineHeight: 1.6 }}>
+        <div className="landing-hero-sub">
           Chapters ranked by exam frequency, an AI tutor that actually explains things, and a live leaderboard against students across Sindh — all in one place.
         </div>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 24 }}>
@@ -80,12 +81,12 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
       </div>
 
       {/* HOW IT WORKS */}
-      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "20px 32px 60px" }}>
+      <div style={{ maxWidth: 1000, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 32 }}>
           <div style={{ display: "inline-block", background: "#E6F5F1", color: T.accent, fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 20, marginBottom: 12 }}>HOW IT WORKS</div>
           <div style={{ fontSize: 26, fontWeight: 800, color: T.text }}>Everything you need, nothing you don't</div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
+        <div className="landing-features">
           {[
             ["📚", "Subjects", "Chapters ranked by how often they show up in real exams."],
             ["🤖", "AI Tutor", "Ask anything, get a clear explanation in seconds."],
@@ -102,7 +103,7 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
       </div>
 
       {/* ABOUT US */}
-      <div style={{ background: T.sidebar, padding: "56px 32px" }}>
+      <div className="landing-about">
         <div style={{ maxWidth: 700, margin: "0 auto", textAlign: "center" }}>
           <div style={{ display: "inline-block", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 20, marginBottom: 16 }}>ABOUT US</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: "#fff", marginBottom: 14 }}>Built by a student, for students</div>
@@ -115,7 +116,7 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
       </div>
 
       {/* FOOTER */}
-      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "48px 32px", display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 1fr", gap: 24 }}>
+      <div className="landing-footer">
         <div>
           <Logo />
           <div style={{ fontSize: 12, color: T.sub, marginTop: 10, lineHeight: 1.6 }}>Pakistan's board exam prep app — AI tutor, past papers, and live rankings, all free.</div>
@@ -142,7 +143,7 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
           </div>
         </div>
       </div>
-      <div style={{ borderTop: `1px solid ${T.border}`, padding: "16px 32px", fontSize: 12, color: T.muted, textAlign: "center" }}>
+      <div className="landing-copyright">
         © 2026 WARAQ APEX · Made in Pakistan 🇵🇰
       </div>
     </div>

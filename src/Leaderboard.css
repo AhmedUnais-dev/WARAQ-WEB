@@ -252,8 +252,28 @@
 .lb-empty-sub { font-size: 12px; color: #8B8B9A; margin-top: 4px; }
 
 /* ── Responsive ── */
-@media (max-width: 420px) {
-  .lb-podium-slot { max-width: 100px; }
+@media (max-width: 520px) {
+  .lb-page { padding: 12px 12px 60px; }
+  .lb-topbar { gap: 8px; margin-bottom: 14px; }
+  .lb-back { width: 34px; height: 34px; }
+  .lb-title { font-size: 17px; }
+  .lb-hero { padding: 18px 16px; border-radius: 14px; }
+  .lb-hero-name { font-size: 15px; }
+  .lb-hero-sub { font-size: 11px; }
   .lb-hero-rank { font-size: 28px; }
-  .lb-hero-name { font-size: 16px; }
+  .lb-hero-rank-label { font-size: 10px; }
+  .lb-row { padding: 12px 14px; border-radius: 12px; }
+  .lb-row-avatar { width: 36px; height: 36px; }
+  .lb-row-avatar img { width: 26px; height: 26px; }
+  .lb-row-rank { width: 28px; font-size: 13px; }
+  .lb-row-name { font-size: 13px; }
+  .lb-row-meta { font-size: 11px; }
+  .lb-row-pts { font-size: 14px; }
+  .lb-tabs { margin-bottom: 16px; }
+  .lb-tab { font-size: 12px; padding: 8px 0; }
+}
+
+@media (max-width: 360px) {
+  .lb-hero { flex-direction: column; text-align: center; gap: 14px; }
+  .lb-hero-right { margin-left: 0; margin-top: 8px; }
 }

@@ -242,3 +242,14 @@
 @media (max-width: 720px) {
   .wsr-main { padding: 0; }
 }
+
+@media (max-width: 520px) {
+  .wsr-content { padding: 0 4px; }
+  .wsr-title { font-size: 17px; }
+  .wsr-subtitle { font-size: 12px; }
+  .wsr-card { padding: 16px 14px 18px; border-radius: 14px; }
+  .wsr-section-card { padding: 16px 14px 8px; border-radius: 14px; }
+  .wsr-row-name { font-size: 12px; }
+  .wsr-row-pct { font-size: 11px; }
+  .wsr-practice-btn { font-size: 11px; padding: 6px 10px; }
+}

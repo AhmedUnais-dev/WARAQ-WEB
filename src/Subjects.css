@@ -57,5 +57,14 @@
 .sub-heat-dot.filled.low { background: #22b573; }
 
 @media (max-width: 620px) {
-  .sub-grid { grid-template-columns: repeat(2, 1fr); }
+  .sub-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .sub-title { font-size: 17px; }
+  .sub-card { padding: 14px 12px; border-radius: 14px; }
+  .sub-chapter-row { padding: 12px 14px; }
+  .sub-chapter-row > div:first-child { min-width: 0; }
+}
+
+@media (max-width: 380px) {
+  .sub-grid { grid-template-columns: 1fr; }
+  .sub-grade-tabs { flex-wrap: wrap; }
 }

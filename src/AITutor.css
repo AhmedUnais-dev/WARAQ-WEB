@@ -235,8 +235,24 @@
 
 /* ── Mobile ──────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .tutor-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; }
-  .tutor-sidebar:not(.open) { margin-left: -260px; }
+  .tutor-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; width: 240px; }
+  .tutor-sidebar:not(.open) { margin-left: -240px; }
   .tutor-prompt-grid { grid-template-columns: 1fr; }
-  .tutor-message { max-width: 90%; }
+  .tutor-message { max-width: 92%; font-size: 13px; padding: 8px 12px; }
+  .tutor-topbar { padding: 12px 16px 10px; }
+  .tutor-identity h1 { font-size: 15px; }
+  .tutor-chat-body { padding: 12px 16px; }
+  .tutor-input-bar { padding: 10px 16px 16px; }
+  .tutor-input-wrap { padding: 4px 4px 4px 12px; }
+  .tutor-input-wrap input { font-size: 14px; }
+  .tutor-send-btn { width: 34px; height: 34px; }
+  .tutor-welcome h2 { font-size: 17px; }
+  .tutor-welcome p { font-size: 12px; }
+  .tutor-prompt-card { padding: 10px 12px; }
+  .tutor-prompt-card span { font-size: 11px; }
+}
+
+@media (max-width: 380px) {
+  .tutor-topbar-left .tutor-new-btn { display: none; }
+  .tutor-message { max-width: 95%; }
 }

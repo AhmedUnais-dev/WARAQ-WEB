@@ -136,6 +136,24 @@
 
 @media (max-width: 760px) {
   .hero-right { border-left: none; padding-left: 0; border-top: 1px solid rgba(255,255,255,.1); padding-top: 18px; width: 100%; justify-content: space-between; }
+  .streak-hero { padding: 24px 20px; gap: 20px; }
+  .hero-left { flex-direction: column; text-align: center; gap: 16px; }
+  .ring-wrap { width: 120px; height: 120px; }
+  .ring-number { font-size: 30px; }
+  .hero-copy h1 { font-size: 17px; text-align: center; }
+  .hero-copy p { font-size: 12px; text-align: center; max-width: 100%; }
+  .cta { font-size: 12px; padding: 9px 16px; }
+}
+
+@media (max-width: 520px) {
+  .week-card { padding: 16px; }
+  .day-dot { width: 30px; height: 30px; font-size: 11px; }
+  .day-label { font-size: 10px; }
+  .badge-card { padding: 18px 16px; }
+  .milestone { width: 80px; }
+  .milestone-dot { width: 36px; height: 36px; font-size: 16px; }
+  .milestone-name { font-size: 11px; }
+  .milestone-days { font-size: 9.5px; }
 }
 
 /* ---------- Week track ---------- */
