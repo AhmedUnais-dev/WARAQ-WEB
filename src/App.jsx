@@ -47,6 +47,11 @@ export default function App() {
   const expectedUidRef = useRef(null);
   const skipOnboardingRef = useRef(false); // set when Google user already completed profile via Auth overlay
 
+  // Handle redirect sign-in result (mobile Google auth)
+  useEffect(() => {
+    handleAuthRedirect().catch(() => {});
+  }, []);
+
   // Persist auth — stay logged in across refreshes.
   // onAuthStateChanged is the single source of truth for navigation.
   useEffect(() => {

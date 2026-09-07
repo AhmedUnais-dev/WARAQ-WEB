@@ -20,6 +20,11 @@
   font-size: 13px;
   color: #8a8d9f;
   font-weight: 500;
+  user-select: none;
+}
+.landing-nav-text span {
+  cursor: default;
+  pointer-events: none;
 }
 .landing-nav-btns {
   display: flex;
@@ -66,6 +71,10 @@
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr 1fr;
   gap: 24px;
+}
+.landing-footer span {
+  cursor: default;
+  pointer-events: none;
 }
 .landing-copyright {
   border-top: 1px solid #e7e8f2;

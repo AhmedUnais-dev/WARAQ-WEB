@@ -33,7 +33,7 @@ const TIER_META = {
 };
 
 function HeatDots({ score, tier }) {
-  const filled = Math.max(1, Math.round(score / 20));
+  const filled = Math.round(score / 20);
   return (
     <div className="sub-heat-dots">
       {Array.from({ length: 5 }, (_, i) => (
@@ -76,7 +76,7 @@ export default function Subjects({ user, onNavigate, onHome }) {
     return (
       <div className="sub-content">
         <div className="sub-header">
-          <button className="sub-back-btn" onClick={() => setSelectedId(null)}>←</button>
+          <button className="sub-back-btn" onClick={() => setSelectedId(null)} aria-label="Go back">←</button>
           <h1 className="sub-title">{selected.emoji} {selected.name} — {activeGrade}</h1>
         </div>
 
@@ -108,7 +108,7 @@ export default function Subjects({ user, onNavigate, onHome }) {
   return (
     <div className="sub-content">
       <div className="sub-header">
-        <button className="sub-back-btn" onClick={onHome}>←</button>
+        <button className="sub-back-btn" onClick={onHome} aria-label="Go home">←</button>
         <h1 className="sub-title">📚 Subjects</h1>
       </div>
 
@@ -130,7 +130,7 @@ export default function Subjects({ user, onNavigate, onHome }) {
 
       <div className="sub-grid">
         {SUBJECTS.map((s) => (
-          <div key={s.id} className="sub-card" onClick={() => setSelectedId(s.id)}>
+          <div key={s.id} className="sub-card" onClick={() => setSelectedId(s.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedId(s.id); }}>
             <div className="sub-icon" style={{ background: s.bg }}>{s.emoji}</div>
             <p className="sub-name">{s.name}</p>
             <p className="sub-count" style={{ color: s.color }}>{s.chapters.length} chapters</p>

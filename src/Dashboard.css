@@ -93,6 +93,28 @@
 .dh-activity-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-right: 10px; }
 .dh-activity-date { color: #8a8d9f; font-size: 11.5px; white-space: nowrap; margin-left: 12px; }
 
+/* Layout: sidebar + main */
+.dash-layout { display: flex; min-height: 100vh; }
+.dash-sidebar { flex-shrink: 0; }
+.dash-main { overflow-y: auto; flex: 1; }
+
+/* Topbar */
+.dash-topbar { flex-wrap: wrap; gap: 8px; }
+.dash-home-btn {
+  background: linear-gradient(135deg, #5B5EF4, #4548D6);
+  color: #fff; border: none; border-radius: 10px;
+  padding: 9px 18px; font-size: 13px; font-weight: 600;
+  font-family: inherit; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Bottom nav — hidden by default */
+.dash-bottom-nav { display: none; }
+.dash-bottom-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: #8a8d9f; cursor: pointer; min-width: 48px; }
+.dash-bottom-item.active { color: #5b4ef4; }
+.dash-bottom-item svg { width: 20px; height: 20px; }
+
 /* Tablet */
 @media (max-width: 820px) {
   .dh-actions { grid-template-columns: 1fr; }
@@ -101,29 +123,54 @@
   .dh-hero { padding: 24px 24px; }
 }
 
-/* Mobile */
-@media (max-width: 520px) {
-  .dash-home { padding: 0 12px; }
-  .dh-hero { padding: 20px 18px; border-radius: 16px; flex-direction: column; text-align: center; }
+/* Mobile — hide sidebar, show bottom nav, full-width content */
+@media (max-width: 768px) {
+  .dash-sidebar { display: none !important; }
+  .dash-main { padding: 14px 14px 80px !important; max-height: 100vh !important; }
+  .dash-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid #e7e8f2;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around;
+    z-index: 100;
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+  }
+  .dash-home { padding: 0 4px; }
+  .dh-hero { padding: 18px 14px; border-radius: 14px; flex-direction: column; text-align: center; gap: 14px; }
   .dh-hero-copy { flex: none; width: 100%; }
-  .dh-hero-copy h2 { font-size: 18px; max-width: 100%; margin: 0 auto 12px; }
-  .dh-hero-cta { font-size: 12.5px; padding: 9px 16px; }
-  .dh-hero-stats { justify-content: center; gap: 12px; padding-top: 14px; }
-  .dh-hstat { padding: 0 10px; }
-  .dh-hstat .v { font-size: 18px; }
+  .dh-hero-copy h2 { font-size: 17px; max-width: 100%; margin: 0 auto 10px; line-height: 1.3; }
+  .dh-hero-cta { font-size: 12px; padding: 9px 16px; }
+  .dh-hero-stats { border-left: none; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 12px; width: 100%; justify-content: space-between; }
+  .dh-hstat { padding: 0 8px; }
+  .dh-hstat .v { font-size: 17px; }
   .dh-hstat .l { font-size: 9px; }
-  .dh-action-card { padding: 16px; }
+  .dh-actions { grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px; }
+  .dh-action-card { padding: 14px; border-radius: 12px; }
   .dh-action-title strong { font-size: 13px; }
-  .dh-action-sub { font-size: 11.5px; }
-  .dh-panel { padding: 16px; border-radius: 14px; }
-  .dh-panel h3 { font-size: 13px; }
+  .dh-action-sub { font-size: 11px; margin: -4px 0 0; }
+  .dh-grid2 { grid-template-columns: 1fr; gap: 10px; }
+  .dh-panel { padding: 14px; border-radius: 12px; }
+  .dh-panel h3 { font-size: 13px; margin-bottom: 10px; }
+  .dh-topic-row { padding: 10px 0; }
   .dh-topic-name { font-size: 12px; }
-  .dh-topic-subject { font-size: 10.5px; }
-  .dh-topic-pct { font-size: 10.5px; padding: 2px 7px; }
+  .dh-topic-subject { font-size: 10px; }
+  .dh-topic-pct { font-size: 10px; padding: 2px 6px; }
+  .dh-activity-list li { font-size: 12px; padding: 8px 0; }
+  .dh-activity-date { font-size: 10px; }
+  .dash-topbar { margin-bottom: 12px !important; }
+  .dash-topbar > div:first-child { min-width: 0; flex: 1; }
+  .dash-topbar > div:first-child > div:last-child { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+  .dash-home-btn { padding: 7px 12px; font-size: 11px; }
 }
 
 /* Very small */
 @media (max-width: 360px) {
-  .dh-hero-copy h2 { font-size: 16px; }
-  .dh-hstat .v { font-size: 16px; }
+  .dh-hero-copy h2 { font-size: 15px; }
+  .dh-hstat .v { font-size: 15px; }
+  .dh-bottom-item { font-size: 9px; }
 }

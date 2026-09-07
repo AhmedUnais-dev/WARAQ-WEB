@@ -10,7 +10,7 @@ const SUBJECT_STYLES = {
   "English": { icon: "\uD83D\uDCD6", bg: "#FCE7F3", fg: "#DB2777" },
   "Urdu": { icon: "\u270D\uFE0F", bg: "#FEF3C7", fg: "#D97706" },
   "Islamiyat": { icon: "\uD83D\uDD4C", bg: "#E0E7FF", fg: "#4F46E5" },
-  "Pak Studies": { icon: "\uD83C\uDDF5\uD83C\uDDF0", bg: "#CFFAFE", fg: "#0891B2" },
+  "Pakistan Studies": { icon: "\uD83C\uDDF5\uD83C\uDDF0", bg: "#CFFAFE", fg: "#0891B2" },
   "Computer Science": { icon: "\uD83D\uDCBB", bg: "#DBEAFE", fg: "#2563EB" },
   "Economics": { icon: "\uD83D\uDCC8", bg: "#D1FAE5", fg: "#059669" },
   "Statistics": { icon: "\uD83D\uDCCA", bg: "#FEF3C7", fg: "#D97706" },
@@ -62,8 +62,8 @@ const PAST_PAPERS = [
   { subject: "Urdu", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 0, marks: 75 },
   { subject: "Urdu", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 0, marks: 75 },
   // Class 10 has Pakistan Studies, not Islamiyat
-  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
-  { subject: "Pak Studies", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
+  { subject: "Pakistan Studies", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
+  { subject: "Pakistan Studies", year: 2023, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
   { subject: "Computer Science", year: 2024, session: "Annual", board: "BSEK", grade: "10", mcqs: 15, marks: 50 },
   // BSEK 11th (Intermediate)
   { subject: "English", year: 2024, session: "Annual", board: "BSEK", grade: "11", mcqs: 0, marks: 100 },
@@ -77,7 +77,7 @@ const PAST_PAPERS = [
   // BSEK 12th (Intermediate)
   { subject: "English", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 0, marks: 100 },
   { subject: "Urdu", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 0, marks: 100 },
-  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 20, marks: 50 },
+  { subject: "Pakistan Studies", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 20, marks: 50 },
   { subject: "Physics", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 17, marks: 85 },
   { subject: "Chemistry", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 17, marks: 85 },
   { subject: "Biology", year: 2024, session: "Annual", board: "BSEK", grade: "12", mcqs: 17, marks: 85 },
@@ -103,8 +103,8 @@ const PAST_PAPERS = [
   { subject: "Mathematics", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 75 },
   { subject: "English", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 0, marks: 75 },
   { subject: "Urdu", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 0, marks: 75 },
-  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 50 },
-  { subject: "Pak Studies", year: 2023, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 50 },
+  { subject: "Pakistan Studies", year: 2024, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 50 },
+  { subject: "Pakistan Studies", year: 2023, session: "Annual", board: "BIEK", grade: "10", mcqs: 15, marks: 50 },
   // BIEK 11th (Intermediate)
   // Pre-Medical: English, Urdu, Islamiyat, Physics, Chemistry, Biology
   // Pre-Engineering: English, Urdu, Islamiyat, Physics, Chemistry, Mathematics
@@ -123,7 +123,7 @@ const PAST_PAPERS = [
   // Computer Science: English, Urdu, Pak Studies, Mathematics, CS, Physics/Statistics
   { subject: "English", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 0, marks: 100 },
   { subject: "Urdu", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 0, marks: 100 },
-  { subject: "Pak Studies", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 20, marks: 50 },
+  { subject: "Pakistan Studies", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 20, marks: 50 },
   { subject: "Physics", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
   { subject: "Chemistry", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
   { subject: "Biology", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
@@ -140,16 +140,16 @@ export default function PastPapers({ user, onNavigate, onHome }) {
 
   // Build external link to Adamjee Coaching
   const getExternalLink = (paper) => {
-    const subjectSlug = paper.subject.toLowerCase().replace(/\s+/g, "-");
-    const gradeSlug = paper.grade;
-    // Adamjee Coaching URL pattern
-    return `https://adamjeecoaching.blogspot.com/search?q=${paper.subject}+${paper.year}+class+${gradeSlug}+karachi+board`;
+    const subject = encodeURIComponent(paper.subject);
+    const grade = paper.grade;
+    return `https://adamjeecoaching.blogspot.com/search?q=${subject}+${paper.year}+class+${grade}+karachi+board`;
   };
 
-  // Handle Practice button click - opens external site
+  // Handle Practice button click - opens external site safely
   const handlePractice = (paper) => {
     const url = getExternalLink(paper);
-    window.open(url, "_blank");
+    const w = window.open(url, "_blank", "noopener,noreferrer");
+    if (w) w.opener = null;
   };
 
   const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
@@ -268,7 +268,7 @@ export default function PastPapers({ user, onNavigate, onHome }) {
             <div className={`pp-subject-card${isOpen ? " open" : ""}`} key={subject}>
               <div className="pp-subject-header" onClick={() => setOpenSubject(isOpen ? null : subject)}>
                 <div className="pp-subject-icon" style={{ background: style.bg }}>
-                  {String.fromCodePoint(subject === "Physics" ? 0x26A1 : subject === "Chemistry" ? 0x1F9EA : subject === "Biology" ? 0x1F9EC : subject === "Mathematics" ? 0x1F4D0 : subject === "English" ? 0x1F4D6 : subject === "Urdu" ? 0x270D : subject === "Islamiyat" ? 0x1F54C : subject === "Pak Studies" ? 0x1F1F5 : subject === "Computer Science" ? 0x1F4BB : 0x1F4DA)}
+                  {String.fromCodePoint(subject === "Physics" ? 0x26A1 : subject === "Chemistry" ? 0x1F9EA : subject === "Biology" ? 0x1F9EC : subject === "Mathematics" ? 0x1F4D0 : subject === "English" ? 0x1F4D6 : subject === "Urdu" ? 0x270D : subject === "Islamiyat" ? 0x1F54C : subject === "Pakistan Studies" ? 0x1F1F5 : subject === "Computer Science" ? 0x1F4BB : 0x1F4DA)}
                 </div>
                 <div className="pp-subject-info">
                   <div className="pp-subject-name">{subject}</div>

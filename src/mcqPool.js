@@ -523,8 +523,8 @@ export const MCQ_POOL = [
   { subject: "Commercial Geography", grades: [11, 12], question: "Main export crop of Sri Lanka:", options: ["Cotton","Tea","Rice","Jute"], correct: 1, explanation: "Tea is Sri Lanka's chief export crop." },
   { subject: "Commercial Geography", grades: [11, 12], question: "The Panama Canal links:", options: ["Atlantic & Pacific","Mediterranean & Red Sea","Indian & Atlantic","Arctic & Pacific"], correct: 0, explanation: "Panama Canal connects the Atlantic Ocean to the Pacific Ocean." },
   
-  { subject: "Banking & Business Statistics", grades: [11, 12], question: "Commercial banks mainly:", options: ["Print currency","Accept deposits & lend","Collect taxes","Regulate stock market"], correct: 1, explanation: "Commercial banks accept deposits from savers and give loans to borrowers." },
-  { subject: "Banking & Business Statistics", grades: [11, 12], question: "Statistical mean of 3,5,7 is:", options: ["4","5","6","7"], correct: 1, explanation: "Mean = (3+5+7)/3 = 15/3 = 5." },
-  { subject: "Banking & Business Statistics", grades: [11, 12], question: "Central tendency measures:", options: ["Mean only","Mean, Median, Mode","Variance only","Range only"], correct: 1, explanation: "Measures of central tendency: mean, median and mode." },
-  { subject: "Banking & Business Statistics", grades: [11, 12], question: "Credit creation is performed by:", options: ["Central bank loans","Commercial banks","Customs","Post offices"], correct: 1, explanation: "Commercial banks create credit by lending out deposited funds." },
+  { subject: "Banking", grades: [12], question: "Commercial banks mainly:", options: ["Print currency","Accept deposits & lend","Collect taxes","Regulate stock market"], correct: 1, explanation: "Commercial banks accept deposits from savers and give loans to borrowers." },
+  { subject: "Banking", grades: [12], question: "Credit creation is performed by:", options: ["Central bank loans","Commercial banks","Customs","Post offices"], correct: 1, explanation: "Commercial banks create credit by lending out deposited funds." },
+  { subject: "Business Statistics", grades: [11, 12], question: "Statistical mean of 3,5,7 is:", options: ["4","5","6","7"], correct: 1, explanation: "Mean = (3+5+7)/3 = 15/3 = 5." },
+  { subject: "Business Statistics", grades: [11, 12], question: "Central tendency measures:", options: ["Mean only","Mean, Median, Mode","Variance only","Range only"], correct: 1, explanation: "Measures of central tendency: mean, median and mode." },
 ];

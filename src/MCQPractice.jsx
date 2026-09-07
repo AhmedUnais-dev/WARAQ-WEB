@@ -1,16 +1,19 @@
 import { useState, useEffect, useRef } from "react";
-import { G, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
+import { G, STREAMS as THEME_STREAMS, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import { saveQuizResult, updateStreak, getAuthIdToken } from "./firebase";
 import { MCQ_POOL } from "./mcqPool";
 import "./MCQPractice.css";
 
-const STREAMS = [
-  { id: "Pre-Engineering", label: "Pre-Engineering", desc: "Physics · Chemistry · Mathematics", emoji: "\uD83D\uDEE0\uFE0F" },
-  { id: "Pre-Medical", label: "Pre-Medical", desc: "Physics · Chemistry · Biology", emoji: "\uD83E\uDEC0" },
-  { id: "Computer Science", label: "Computer Science", desc: "CS · Mathematics · Physics", emoji: "\uD83D\uDCBB" },
-  { id: "Commerce", label: "Commerce", desc: "Accounting · Economics · Commerce", emoji: "\uD83D\uDCCA" },
-];
+const STREAMS = THEME_STREAMS.map((id) => {
+  const meta = {
+    "Pre-Engineering": { desc: "Physics · Chemistry · Mathematics", emoji: "\uD83D\uDEE0\uFE0F" },
+    "Pre-Medical": { desc: "Physics · Chemistry · Biology", emoji: "\uD83E\uDEC0" },
+    "Computer Science": { desc: "CS · Mathematics · Physics", emoji: "\uD83D\uDCBB" },
+    "Commerce": { desc: "Accounting · Economics · Commerce", emoji: "\uD83D\uDCCA" },
+  }[id] || { desc: "", emoji: "\uD83D\uDCDA" };
+  return { id, label: id, ...meta };
+});
 
 const STEPS_BASE = ["Class", "Subject", "Difficulty", "Questions"];
 
@@ -44,13 +47,13 @@ function cleanOptionText(opt) {
   return String(opt).replace(/^[A-D][.)]\s*/i, "").trim();
 }
 
-function normalizeQuestion(parsed, source) {
+function normalizeQuestion(parsed, source, difficulty) {
   if (!parsed || !parsed.question) return null;
   const options = (parsed.options || []).map(cleanOptionText);
   if (options.length !== 4) return null;
   const correct = parsed.correct;
   if (!Number.isInteger(correct) || correct < 0 || correct > 3) return null;
-  return { question: parsed.question, options, correct, explanation: parsed.explanation || "", source };
+  return { question: parsed.question, options, correct, explanation: parsed.explanation || "", source, difficulty: difficulty || "medium" };
 }
 
 // --- Auto-tag questions missing difficulty or grades ---
@@ -96,7 +99,7 @@ async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK") 
     const data = await res.json();
     if (!data?.ok || !data.text) return null;
     const parsed = JSON.parse(data.text.replace(/```json\n?/g, "").replace(/```/g, "").trim());
-    return normalizeQuestion(parsed, "ai");
+    return normalizeQuestion(parsed, "ai", difficulty);
   } catch {
     return null;
   }

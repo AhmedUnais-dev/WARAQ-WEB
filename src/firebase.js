@@ -6,6 +6,8 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
 } from "firebase/auth";
@@ -138,13 +140,26 @@ async function ensureProfileForGoogleUser(user) {
 }
 
 /**
- * Sign in with Google via redirect. Preferred over popup on deployed domains:
- * the popup variant can close instantly when the origin/App Check rejects it.
- * The page redirects to Google and back; handleAuthRedirect() must be called
- * on load to finish sign-in and create the first-login profile.
+ * Detect mobile browser — popups are unreliable on mobile (blocked by Safari,
+ * Chrome, in-app browsers). Use redirect instead.
+ */
+function isMobile() {
+  return /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+}
+
+/**
+ * Sign in with Google. On mobile → redirect (popup blocked by browsers).
+ * On desktop → popup (better UX, no page reload).
  */
 export async function signInWithGoogle() {
   if (!rateLimit("googleSignIn", 3000)) throw new Error("Too many attempts. Please wait.");
+  if (isMobile()) {
+    // Redirect flow: page reloads after Google sign-in
+    await signInWithRedirect(auth, googleProvider);
+    // Code below won't execute — page redirects
+    return null;
+  }
+  // Desktop: popup flow
   const cred = await signInWithPopup(auth, googleProvider);
   await ensureProfileForGoogleUser(cred.user);
   return cred.user;
@@ -155,8 +170,15 @@ export async function signInWithGoogle() {
  * first login. Returns the signed-in user, or null if there was no redirect.
  */
 export async function handleAuthRedirect() {
-  // No longer needed — we use popup instead of redirect.
-  // Kept as a no-op for backward compatibility.
+  try {
+    const result = await getRedirectResult(auth);
+    if (result?.user) {
+      await ensureProfileForGoogleUser(result.user);
+      return result.user;
+    }
+  } catch (err) {
+    console.error("[WARAQ] Redirect sign-in error:", err);
+  }
   return null;
 }
 
@@ -303,6 +325,8 @@ export async function updateUserProfile(uid, data) {
     if (data.board !== undefined) updates.board = data.board;
     if (data.grade !== undefined) updates.grade = data.grade;
     if (data.stream !== undefined) updates.stream = data.stream;
+    if (data.avatar !== undefined) updates.avatar = data.avatar;
+    if (data.schoolEdited !== undefined) updates.schoolEdited = data.schoolEdited;
     if (Object.keys(updates).length > 0) await updateDoc(userRef, updates);
   } else {
     // Missing doc — create with all fields
@@ -570,13 +594,13 @@ export async function updateStreak(uid) {
   let newStreak;
   if (lastActive === yesterday) {
     // Consecutive day
-    newStreak = (data.currentStreak || 0) + 1;
+    newStreak = Math.min((data.currentStreak || 0) + 1, 365);
   } else {
     // Gap or first time
     newStreak = 1;
   }
 
-  const longest = Math.max(newStreak, data.longestStreak || 0);
+  const longest = Math.min(Math.max(newStreak, data.longestStreak || 0), 365);
 
   // Build weekly activity (last 7 days).
   // Deduplicate, keep only last 7 unique dates (firestore rules: size() <= 7).

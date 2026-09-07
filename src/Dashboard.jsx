@@ -257,7 +257,7 @@ function Account({ user, onLogout, onUserUpdate }) {
       <div style={{ textAlign: "center", marginBottom: 20 }}>
         {avatarOpt ? (
           <div style={{ width: 72, height: 72, borderRadius: "50%", background: `linear-gradient(145deg, ${avatarOpt.from}, ${avatarOpt.to})`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 10px", boxShadow: "0 4px 12px rgba(0,0,0,0.2)" }}>
-            <img src={`https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${avatarOpt.codepoint}_3d.png`} alt={avatarOpt.label} style={{ width: 48, height: 48, objectFit: "contain" }} onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }} />
+            <img src={`https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${avatarOpt.codepoint}_3d.png`} alt={avatarOpt.label} style={{ width: 48, height: 48, objectFit: "contain" }} onError={(e) => { e.target.style.display = 'none'; const fb = e.target.parentElement?.querySelector('span'); if (fb) fb.style.display = 'block'; }} />
             <span style={{ fontSize: 32, display: 'none' }}>{avatarOpt.emoji}</span>
           </div>
         ) : (
@@ -514,8 +514,8 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   }, [user?.uid, user?.currentStreak, user?.longestStreak]);
 
   return (
-    <div style={{ minHeight: "100vh", background: T.bg, display: "flex", fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div style={{ width: 200, background: T.sidebar, padding: "20px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
+    <div className="dash-layout" style={{ minHeight: "100vh", background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <div className="dash-sidebar" style={{ width: 200, background: T.sidebar, padding: "20px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 10px 22px" }}>
           <div style={{ width: 28, height: 28, borderRadius: 8, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: 12 }}>W</div>
           <div style={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>WARAQ</div>
@@ -536,9 +536,9 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           Account
         </div>
       </div>
-      <div style={{ flex: 1, padding: 22, overflowY: "auto", maxHeight: "100vh" }}>
+      <div className="dash-main" style={{ flex: 1, padding: 22, overflowY: "auto", maxHeight: "100vh" }}>
         {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+        <div className="dash-topbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#EEF0FF", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
             <div>
@@ -546,7 +546,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
               <div style={{ fontSize: 11.5, color: T.sub }}>{freshUser.school} · {freshUser.board} · Class {freshUser.grade}{freshUser.stream!=="none" ? ` · ${freshUser.stream}` : ""}</div>
             </div>
           </div>
-          <button onClick={goHome} style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+          <button onClick={goHome} className="dash-home-btn">
               ← Home
             </button>
         </div>
@@ -572,6 +572,19 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
         )}
         {active==="account" && <Account user={freshUser} onLogout={onLogout} onUserUpdate={onUserUpdate} />}
       </div>
+
+      {/* Mobile bottom nav — only visible on small screens */}
+      <nav className="dash-bottom-nav">
+        {[{ id: "home", icon: IconHome, label: "Home" }, { id: "mcq", icon: IconMCQ, label: "Quiz" }, { id: "ai", icon: IconAI, label: "AI" }, { id: "leaderboard", icon: IconTrophy, label: "Rank" }, { id: "account", icon: IconUser, label: "You" }].map((n) => {
+          const isActive = active === n.id;
+          return (
+            <div key={n.id} className={`dash-bottom-item${isActive ? " active" : ""}`} onClick={() => setActive(n.id)}>
+              <n.icon active={isActive} />
+              <span>{n.label}</span>
+            </div>
+          );
+        })}
+      </nav>
     </div>
   );
 }

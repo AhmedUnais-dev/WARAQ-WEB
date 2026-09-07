@@ -6,12 +6,12 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
 
-      // Create: user creates their own doc with zeros
+      // Create: user creates their own doc with zeros — stats must start at 0
       allow create: if request.auth != null
                     && request.auth.uid == userId
-                    && request.resource.data.points is int
-                    && request.resource.data.quizzesCompleted is int
-                    && request.resource.data.correctAnswers is int;
+                    && request.resource.data.points == 0
+                    && request.resource.data.quizzesCompleted == 0
+                    && request.resource.data.correctAnswers == 0;
 
       // Update: owner can update profile + stats.
       // CRITICAL: updateDoc only sends changed fields, so we must guard
@@ -25,7 +25,9 @@ service cloud.firestore {
                     && (!("board" in request.resource.data) || request.resource.data.board is string)
                     && (!("grade" in request.resource.data) || request.resource.data.grade is string)
                     && (!("stream" in request.resource.data) || request.resource.data.stream is string)
-                    && (!("email" in request.resource.data) || request.resource.data.email is string)
+                    // email and createdAt are immutable after creation
+                    && !("email" in request.resource.data)
+                    && !("createdAt" in request.resource.data)
                     && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
                     && (!("schoolEdited" in request.resource.data) || request.resource.data.schoolEdited is bool)
                     // Stats: bounded-delta anti-cheat. Each write may only raise
@@ -71,9 +73,9 @@ service cloud.firestore {
 
       allow create: if request.auth != null
                     && request.auth.uid == publicId
-                    && request.resource.data.points is int
-                    && request.resource.data.quizzesCompleted is int
-                    && request.resource.data.correctAnswers is int;
+                    && request.resource.data.points == 0
+                    && request.resource.data.quizzesCompleted == 0
+                    && request.resource.data.correctAnswers == 0;
 
       // Update: guarded per-field for partial updates.
       // Stats: bounded-delta anti-cheat (quizCompleted ≤1, correct ≤20,

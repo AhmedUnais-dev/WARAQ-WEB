@@ -72,6 +72,7 @@ export default function Auth({ mode, onBack, onSubmit }) {
     if (isSignUp && !name.trim()) e.name = "Enter your full name";
     else if (isSignUp && name.trim().length > 100) e.name = "Name must be under 100 characters";
     if (!email.trim()) e.email = "Enter your email";
+    else if (email.trim().length > 254) e.email = "Email must be under 254 characters";
     if (!pass.trim()) e.pass = "Enter a password";
     if (pass.length < 6) e.pass = "Password must be at least 6 characters";
     if (isSignUp && !school.trim()) e.school = "Enter your school name";
@@ -215,7 +216,8 @@ export default function Auth({ mode, onBack, onSubmit }) {
             setAuthError("");
             try {
               const user = await signInWithGoogle();
-              setGoogleUser(user);
+              if (user) setGoogleUser(user);
+              // On mobile redirect flow, user is null — page will reload
             } catch (err) {
               const code = err.code || "";
               if (code.includes("popup-closed-by-user")) setAuthError("");

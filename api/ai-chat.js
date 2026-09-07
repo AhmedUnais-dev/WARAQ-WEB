@@ -9,11 +9,13 @@ export const config = { runtime: "nodejs", region: "auto" };
 const MAX_HISTORY_TURNS = 16;
 
 const VALID_GRADES = ["9", "10", "11", "12"];
-const VALID_STREAMS = ["pre-engineering", "pre-medical", "commerce", "arts"];
+const VALID_STREAMS = ["Pre-Engineering", "Pre-Medical", "Computer Science", "Commerce"];
 function buildSystemPrompt(user) {
-  const grade = VALID_GRADES.includes(String(user?.grade)) ? String(user.grade) : "9";
-  const rawStream = String(user?.stream || "");
-  const stream = VALID_STREAMS.includes(rawStream) ? ", " + rawStream : "";
+  const rawGrade = String(user?.grade || "").trim().slice(0, 4);
+  const grade = VALID_GRADES.includes(rawGrade) ? rawGrade : "9";
+  const rawStream = String(user?.stream || "").trim().slice(0, 30);
+  const matchedStream = VALID_STREAMS.find((s) => s.toLowerCase() === rawStream.toLowerCase());
+  const stream = matchedStream ? ", " + matchedStream : "";
   return `You are WARAQ AI Tutor, a friendly expert tutor for Pakistani Sindh Board students (BSEK/BIEK). The student is in Class ${grade}${stream}. Keep answers concise, use examples relevant to Pakistani students. If explaining science, use everyday examples. For math, show step-by-step solutions. Reply in plain text only — no images, no markdown tables, no special formatting.`;
 }
 

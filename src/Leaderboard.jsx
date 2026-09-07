@@ -141,7 +141,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
                   {/* Avatar */}
                   <div className="lb-row-avatar" style={{ background: avatarOpt ? `linear-gradient(145deg, ${avatarOpt.from}, ${avatarOpt.to})` : '#E8E9F0' }}>
                     {avatarOpt ? (
-                      <img src={`https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${avatarOpt.codepoint}_3d.png`} alt="" onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }} />
+                      <img src={`https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${avatarOpt.codepoint}_3d.png`} alt="" onError={(e) => { e.target.style.display = 'none'; const fb = e.target.parentElement?.querySelector('.lb-avatar-fallback'); if (fb) fb.style.display = 'block'; }} />
                     ) : null}
                     <span className="lb-avatar-fallback" style={{ display: avatarOpt ? 'none' : 'block' }}>
                       {(row.name || 'S')[0]?.toUpperCase()}
