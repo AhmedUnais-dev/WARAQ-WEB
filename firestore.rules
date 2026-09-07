@@ -105,18 +105,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ── Quiz History Collection ───────────────────────────────────────────────
-    match /quizHistory/{docId} {
-      // Single-doc get is owner-only; list reads are capped below.
-      allow read: if request.auth != null
-                  && resource.data.uid == request.auth.uid;
-
+    // ── Quiz History (subcollection under each user) ──────────────────────────
+    // Scoped to /users/{userId}/quizHistory — only the owner can read/write.
+    match /users/{userId}/quizHistory/{docId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow list: if request.auth != null
+                  && request.auth.uid == userId
                   && request.query.limit <= 200;
 
-      // Create: user creates their own immutable quiz record
       allow create: if request.auth != null
-                    && request.auth.uid == request.resource.data.uid
+                    && request.auth.uid == userId
                     && request.resource.data.score is int
                     && request.resource.data.score >= 0
                     && request.resource.data.total is int
@@ -128,7 +126,6 @@ service cloud.firestore {
                     && request.resource.data.points <= request.resource.data.score * 20
                     && request.resource.data.createdAt == request.time;
 
-      // Immutable — no updates or deletes
       allow update, delete: if false;
     }
 

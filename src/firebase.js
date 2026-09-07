@@ -385,15 +385,15 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   }
   console.log("[WARAQ] /users updated");
 
-  // 2. Save immutable quiz history record
-  const histRef = doc(db, "quizHistory", `${uid}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+  // 2. Save immutable quiz history record (subcollection under user doc)
+  const histRef = doc(db, "users", uid, "quizHistory", `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   const histData = {
-    uid, subject, score, total, grade, points: earnedPoints,
+    subject, score, total, grade, points: earnedPoints,
     createdAt: serverTimestamp(),
   };
   if (chapter) histData.chapter = chapter;
   await setDoc(histRef, histData);
-  console.log("[WARAQ] /quizHistory saved");
+  console.log("[WARAQ] /users/{uid}/quizHistory saved");
 
   // 3. Update public leaderboard mirror (best-effort)
   try {
@@ -447,9 +447,8 @@ export async function getLeaderboard(filters = {}) {
  */
 export async function getQuizHistory(uid, max = 20) {
   const q = query(
-    collection(db, "quizHistory"),
-    where("uid", "==", uid),
-    limit(200) // fetch up to max, sort client-side, return top max
+    collection(db, "users", uid, "quizHistory"),
+    limit(200)
   );
   const snap = await getDocs(q);
   return snap.docs
@@ -470,8 +469,7 @@ export async function getQuizHistory(uid, max = 20) {
 export async function getQuizStats(uid) {
   const snap = await getDocs(
     query(
-      collection(db, "quizHistory"),
-      where("uid", "==", uid),
+      collection(db, "users", uid, "quizHistory"),
       limit(200)
     )
   );
@@ -505,9 +503,8 @@ export async function getQuizStats(uid) {
 export async function getAllQuizDates(uid) {
   const snap = await getDocs(
     query(
-      collection(db, "quizHistory"),
-      where("uid", "==", uid),
-      limit(200) // must stay within the rules list cap (firestore.rules: list limit <= 200)
+      collection(db, "users", uid, "quizHistory"),
+      limit(200)
     )
   );
   const dates = new Set();
