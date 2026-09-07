@@ -12,7 +12,7 @@ export const MCQ_POOL_URDU_9 = [
   { subject: "Urdu", grades: [9], question: "سبق 'قومی حمد درد' کیا ہے؟", options: ["شعر", "مضمون", "قصہ", "خط"], correct: 3, explanation: "قومی حمد درد ایک مضمون ہے جس میں قوم کی حالت بیان کی گئی ہے۔", difficulty: "Easy", chapter: "نثر" },
   { subject: "Urdu", grades: [9], question: "سبق 'گوپال ٹافٹہ' میں گوپال کیا تھا؟", options: ["شریر لڑکا", "سلیقہ شعار لڑکا", "نڈر لڑکا", "کمزور لڑکا"], correct: 0, explanation: "گوپال ایک شریر اور چالاک لڑکا تھا جو محلے پر رہتا تھا۔", difficulty: "Hard", chapter: "نثر" },
   { subject: "Urdu", grades: [9], question: "سبق 'رشتہ ناتا' میں کس چیز کی بات کی گئی ہے؟", options: ["بارش", "خاندانی رشتے", "تعلیم", "تجارت"], correct: 1, explanation: "یہ سبق خاندانی رشتہ ناتوں کی اہمیت اور ان کی حفاظت کے بارے میں ہے۔", difficulty: "Easy", chapter: "نثر" },
-  { subject: "Urdu", grades: [9], question: "سبق 'شہید' میں شہید کس کو کہا گیا ہے؟", options: ["سپاہی کو", "فوجیوں کو", " soldier کو", " merchant کو"], correct: 0, explanation: "شہید سبق میں جنگ میں شہید ہونے والے بہادر سپاہی کی کہانی ہے۔", difficulty: "Easy", chapter: "نثر" },
+  { subject: "Urdu", grades: [9], question: "سبق 'شہید' میں شہید کس کو کہا گیا ہے؟", options: ["سپاہی کو", "فوجیوں کو", "جنگجو کو", "تاجر کو"], correct: 0, explanation: "شہید سبق میں جنگ میں شہید ہونے والے بہادر سپاہی کی کہانی ہے۔", difficulty: "Easy", chapter: "نثر" },
 
   // ══════════════════════════════════════════════════════════════════════
   // Topic 2: نظم — Poetry (8 questions)

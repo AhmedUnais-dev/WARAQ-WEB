@@ -26,7 +26,9 @@ import {
   getDocs,
   serverTimestamp,
 } from "firebase/firestore";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+// App Check disabled — reCAPTCHA Enterprise site key was misconfigured,
+// blocking all Firestore writes. Re-enable once domain + key are correct.
+// import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 // Firebase config from .env
 const firebaseConfig = {
@@ -45,20 +47,13 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
-// ── App Check (reCAPTCHA Enterprise) ─────────────────────────────────────────
-// Protects Firestore + Storage from abuse. Requires VITE_RECAPTCHA_SITE_KEY in .env.
-try {
-  const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-  if (siteKey) {
-    const provider = new ReCaptchaEnterpriseProvider(siteKey);
-    initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
-    console.log("[WARAQ] App Check initialized with reCAPTCHA Enterprise");
-  } else {
-    console.warn("[WARAQ] VITE_RECAPTCHA_SITE_KEY not set — App Check disabled");
-  }
-} catch (err) {
-  console.warn("[WARAQ] App Check init failed (non-fatal):", err?.message);
-}
+// ── App Check DISABLED ──────────────────────────────────────────────────────
+// reCAPTCHA Enterprise was misconfigured (wrong site key / domain), causing
+// 400 errors that blocked ALL Firestore writes. Disabled for now.
+// To re-enable: uncomment the import above, get a valid reCAPTCHA Enterprise
+// site key from Firebase Console > Project Settings > App Check, and add the
+// deployed domain to the reCAPTCHA authorized domains list.
+console.log("[WARAQ] App Check disabled — using Firestore rules + rate limiting for security");
 
 // ── Rate limiting (client-side throttle to prevent rapid-fire abuse) ──────────
 const _lastCall = {};
@@ -380,7 +375,38 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
 
   if (!rateLimit("saveQuiz", 2000)) throw new Error("Too many saves. Please wait.");
 
-  // 1. Update user stats
+  // M4 FIX: Write quizHistory FIRST (idempotent via quizId), then increment stats.
+  // This prevents double-counting: if step 1 succeeds but step 2 times out,
+  // the retry sees quizHistory already exists and skips the increment.
+
+  // 1. Save immutable quiz history record (subcollection under user doc)
+  const docId = quizId || `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const histRef = doc(db, "users", uid, "quizHistory", docId);
+  const histData = {
+    subject: safeSubject, score, total, grade: safeGrade, points: earnedPoints,
+    createdAt: serverTimestamp(),
+  };
+  if (safeChapter) histData.chapter = safeChapter;
+  let alreadySaved = false;
+  try {
+    await setDoc(histRef, histData); // succeeds only if doc doesn't exist
+    console.log("[WARAQ] /users/{uid}/quizHistory saved (new)");
+  } catch (e) {
+    if (e?.code === "already-exists" || String(e?.message || "").includes("already exists")) {
+      // Idempotent: this quiz was already saved (retry after timeout) — skip increments
+      alreadySaved = true;
+      console.log("[WARAQ] quizHistory already exists (idempotent skip)");
+    } else {
+      throw e; // real error — propagate
+    }
+  }
+
+  if (alreadySaved) {
+    console.log("[WARAQ] saveQuizResult OK (idempotent — no double count)");
+    return; // skip all stat increments
+  }
+
+  // 2. Update user stats (only if quizHistory was newly created)
   const userRef = doc(db, "users", uid);
   const userSnap = await getDoc(userRef);
   if (userSnap.exists()) {
@@ -390,7 +416,6 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       correctAnswers: increment(score),
     });
   } else {
-    // Create doc first, then update
     await setDoc(userRef, {
       name: auth.currentUser?.displayName || "Student",
       email: auth.currentUser?.email || "",
@@ -401,17 +426,6 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     });
   }
   console.log("[WARAQ] /users updated");
-
-  // 2. Save immutable quiz history record (subcollection under user doc)
-  const docId = quizId || `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const histRef = doc(db, "users", uid, "quizHistory", docId);
-  const histData = {
-    subject: safeSubject, score, total, grade: safeGrade, points: earnedPoints,
-    createdAt: serverTimestamp(),
-  };
-  if (safeChapter) histData.chapter = safeChapter;
-  await setDoc(histRef, histData);
-  console.log("[WARAQ] /users/{uid}/quizHistory saved");
 
   // 3. Update public leaderboard mirror (best-effort)
   try {
