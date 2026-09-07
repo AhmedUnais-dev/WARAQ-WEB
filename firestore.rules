@@ -25,8 +25,8 @@ service cloud.firestore {
                     && (!("grade" in request.resource.data) || request.resource.data.grade is string)
                     && (!("stream" in request.resource.data) || request.resource.data.stream is string)
                     // email and createdAt are immutable after creation
-                    && !("email" in request.resource.data)
-                    && !("createdAt" in request.resource.data)
+                    && (!("email" in request.resource.data) || request.resource.data.email == resource.data.email)
+                    && (!("createdAt" in request.resource.data) || request.resource.data.createdAt == resource.data.createdAt)
                     && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
                     && (!("schoolEdited" in request.resource.data) || request.resource.data.schoolEdited is bool)
                     // Stats: must only increase, with reasonable bounds.

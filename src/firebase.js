@@ -416,13 +416,19 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       correctAnswers: increment(score),
     });
   } else {
+    // Create user doc with zeros first (to satisfy create rule), then update stats
     await setDoc(userRef, {
       name: auth.currentUser?.displayName || "Student",
       email: auth.currentUser?.email || "",
       school: "", board: "BSEK", grade: "9", stream: "none",
-      points: earnedPoints, quizzesCompleted: 1, correctAnswers: score,
+      points: 0, quizzesCompleted: 0, correctAnswers: 0,
       createdAt: serverTimestamp(),
       currentStreak: 0, longestStreak: 0, lastActiveDate: "", weeklyActivity: [],
+    });
+    await updateDoc(userRef, {
+      points: increment(earnedPoints),
+      quizzesCompleted: increment(1),
+      correctAnswers: increment(score),
     });
   }
   console.log("[WARAQ] /users updated");
@@ -442,7 +448,12 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       await setDoc(pubRef, {
         name: user.name || auth.currentUser?.displayName || "Student",
         school: user.school || "", board: user.board || "BSEK", grade: user.grade || "9",
-        points: earnedPoints, quizzesCompleted: 1, correctAnswers: score,
+        points: 0, quizzesCompleted: 0, correctAnswers: 0,
+      });
+      await updateDoc(pubRef, {
+        points: increment(earnedPoints),
+        quizzesCompleted: increment(1),
+        correctAnswers: increment(score),
       });
     }
     console.log("[WARAQ] /public updated");
