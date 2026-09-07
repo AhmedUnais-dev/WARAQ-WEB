@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Analytics } from "@vercel/analytics/react";
 import Landing from "./Landing";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
@@ -149,8 +150,8 @@ export default function App() {
   };
 
   if (screen === "loading") return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
-  if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} />;
-  if (screen === "onboarding" && user) return <Onboarding user={user} onSubmit={handleOnboarding} />;
-  if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} onGoHome={() => setScreen("landing")} onUserUpdate={(p) => setUser((prev) => ({ ...prev, ...p }))} />;
-  return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} />;
+  if (screen === "auth") return <><Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} /><Analytics /></>;
+  if (screen === "onboarding" && user) return <><Onboarding user={user} onSubmit={handleOnboarding} /><Analytics /></>;
+  if (screen === "dashboard" && user) return <><Dashboard user={user} onLogout={handleLogout} onGoHome={() => setScreen("landing")} onUserUpdate={(p) => setUser((prev) => ({ ...prev, ...p }))} /><Analytics /></>;
+  return <><Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} /><Analytics /></>;
 }
