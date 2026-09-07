@@ -33,15 +33,15 @@ service cloud.firestore {
                     && (!("quizzesCompleted" in request.resource.data)
                         || (request.resource.data.quizzesCompleted is int
                             && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
-                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 5))
+                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
                     && (!("correctAnswers" in request.resource.data)
                         || (request.resource.data.correctAnswers is int
                             && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 50))
+                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 20))
                     && (!("points" in request.resource.data)
                         || (request.resource.data.points is int
                             && request.resource.data.points >= resource.data.points
-                            && request.resource.data.points - resource.data.points <= 1000))
+                            && request.resource.data.points - resource.data.points <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20))
                     // Streak fields (if present)
                     && (!("currentStreak" in request.resource.data)
                         || (request.resource.data.currentStreak is int
@@ -62,8 +62,9 @@ service cloud.firestore {
 
     // ── Public Leaderboard Profiles ────────────────────────────────────────────
     match /public/{publicId} {
-      // List is open to all authed users (for leaderboard). Single-doc read is owner-only.
-      allow read: if request.auth != null;
+      // Single-doc get is owner-only; list (leaderboard) stays open to authed users.
+      allow read: if request.auth != null
+                  && request.auth.uid == publicId;
       allow list: if request.auth != null
                   && request.query.limit <= 100;
 
@@ -79,15 +80,15 @@ service cloud.firestore {
                     && (!("quizzesCompleted" in request.resource.data)
                         || (request.resource.data.quizzesCompleted is int
                             && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
-                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 5))
+                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
                     && (!("correctAnswers" in request.resource.data)
                         || (request.resource.data.correctAnswers is int
                             && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 50))
+                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 20))
                     && (!("points" in request.resource.data)
                         || (request.resource.data.points is int
                             && request.resource.data.points >= resource.data.points
-                            && request.resource.data.points - resource.data.points <= 1000))
+                            && request.resource.data.points - resource.data.points <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20))
                     // Profile fields (if present)
                     && (!("name" in request.resource.data) || request.resource.data.name is string)
                     && (!("school" in request.resource.data) || request.resource.data.school is string)
@@ -117,7 +118,7 @@ service cloud.firestore {
                     && request.resource.data.score <= request.resource.data.total
                     && request.resource.data.points is int
                     && request.resource.data.points >= 0
-                    && request.resource.data.points <= 2000
+                    && request.resource.data.points <= request.resource.data.score * 20
                     && request.resource.data.createdAt == request.time;
 
       allow update, delete: if false;
