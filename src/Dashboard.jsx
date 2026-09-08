@@ -559,10 +559,10 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           );
         })}
         <div style={{ flex: 1 }} />
-        <div onClick={toggleDark} style={{ padding: "9px 12px", borderRadius: 8, background: "transparent", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 14, marginTop: 8, color: T.sidebarText, fontSize: 13, fontWeight: 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+        <div className="dash-side-row sep" onClick={toggleDark}>
           <IconTheme active={dark} />
           Dark mode
-          <span style={{ marginLeft: "auto", fontSize: 10.5, fontWeight: 700, color: dark ? "#8b91ff" : "#6E7480" }}>{dark ? "ON" : "OFF"}</span>
+          <span className={`dash-theme-badge${dark ? " on" : ""}`}>{dark ? "ON" : "OFF"}</span>
         </div>
         <div onClick={() => setActive("account")} style={{ padding: "9px 12px", borderRadius: 8, background: active==="account" ? T.sidebarActive : "transparent", color: active==="account" ? "#fff" : T.sidebarText, fontSize: 13, fontWeight: active==="account" ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
           <IconUser active={active==="account"} />
@@ -572,21 +572,16 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
       <div className="dash-main" style={{ flex: 1, padding: 22, overflowY: "auto", maxHeight: "100vh" }}>
         {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && active !== "mcq" && (
         <div className="dash-topbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#EEF0FF", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>{titles[active]}</div>
-              <div style={{ fontSize: 11.5, color: T.sub }}>{freshUser.school} · {freshUser.board} · Class {freshUser.grade}{freshUser.stream!=="none" ? ` · ${freshUser.stream}` : ""}</div>
+<div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#EEF0FF", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>{titles[active]}</div>
+                <div style={{ fontSize: 11.5, color: T.sub }}>{freshUser.school} · {freshUser.board} · Class {freshUser.grade}{freshUser.stream!=="none" ? ` · ${freshUser.stream}` : ""}</div>
+              </div>
             </div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button onClick={toggleDark} className="dash-dark-btn" title={dark ? "Switch to light mode" : "Switch to dark mode"}>
-              <IconTheme active={dark} />
-            </button>
             <button onClick={goHome} className="dash-home-btn">
               ← Home
             </button>
-          </div>
         </div>
         )}
         {active==="home" && <Home user={freshUser} onNavigate={setActive} />}
