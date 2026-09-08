@@ -36,6 +36,36 @@ const DIFFICULTY_OPTIONS = [
 
 const QUESTION_COUNTS = [5, 10, 15, 20];
 
+const MCQ_MODELS = {
+  flare: {
+    name: "Flare",
+    desc: "Quick, varied questions — good for daily practice",
+    color: "#e85d2c",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2c1 4-3 5-3 9a3 3 0 006 0c1.2 1 2 2.6 2 4.2A5.2 5.2 0 0112 20.4a5.2 5.2 0 01-5-5.2c0-4.6 4-6 5-13z" />
+      </svg>
+    ),
+  },
+  apex: {
+    name: "Apex",
+    desc: "More rigorous, exam-style questions",
+    color: "#5b6ee8",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 3l9 18H3L12 3zm0 5.5L7.2 18h2.1l1.1-2.4h3.2L14.7 18h2.1L12 8.5z" />
+      </svg>
+    ),
+  },
+};
+const MCQ_MODEL_KEY = "waraq_mcq_model";
+function loadMcqModel() {
+  try {
+    const saved = localStorage.getItem(MCQ_MODEL_KEY);
+    return saved === "apex" || saved === "flare" ? saved : "flare";
+  } catch { return "flare"; }
+}
+
 const TIPS = [
   { title: "Tip: mix your difficulty", text: "Students who practice a blend of easy and hard questions each session tend to retain topics longer than those who stick to one level." },
   { title: "Tip: review your mistakes", text: "Reading the explanation after each wrong answer helps you remember the correct concept next time." },
@@ -81,7 +111,7 @@ function autoTag(q, grade, difficulty) {
   return out;
 }
 
-async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK", avoidTexts = []) {
+async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK", avoidTexts = [], model = "flare") {
   const diffLabel = difficulty === "easy" ? "easy (basic concept recall)" : difficulty === "hard" ? "hard (application-level, tricky options)" : "medium (standard board exam level)";
   const avoidSection = avoidTexts.length
     ? `\n\nDO NOT generate any question that repeats these previously-seen questions:\n${avoidTexts.slice(0, 8).map((t) => `- ${String(t).slice(0, 120)}`).join("\n")}`
@@ -96,7 +126,7 @@ ${avoidSection}`;
     const res = await fetch("/api/ai-mcq", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ prompt, subject, grade, difficulty, chapter }),
+      body: JSON.stringify({ prompt, subject, grade, difficulty, chapter, model }),
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) return null;
@@ -207,12 +237,16 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
   const [timeLeft, setTimeLeft] = useState(30);
   const [answers, setAnswers] = useState([]);
   const [saveStatus, setSaveStatus] = useState(null);
+  const [selectedModel, setSelectedModel] = useState(loadMcqModel);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const timerRef = useRef(null);
   const pendingTimeRef = useRef(null);
   const cancelRef = useRef(false);
   const nextQuestionRef = useRef(null);
   const scheduleNextRef = useRef(null);
   const quizIdRef = useRef(null);
+  const modelPillRef = useRef(null);
+  const modelMenuRef = useRef(null);
 
   const needsStream = selectedClass && parseInt(selectedClass) >= 11;
   const effectiveStream = needsStream ? (selectedStream || user.stream) : user.stream;
@@ -235,6 +269,26 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
       }).catch(() => { /* retry next mount */ });
     } catch { /* ignore */ }
   }, [user?.uid]);
+
+  // Close the model dropdown when clicking outside
+  useEffect(() => {
+    function onDown(e) {
+      if (
+        modelPillRef.current && !modelPillRef.current.contains(e.target) &&
+        modelMenuRef.current && !modelMenuRef.current.contains(e.target)
+      ) {
+        setModelMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
+
+  const chooseModel = (key) => {
+    setSelectedModel(key);
+    setModelMenuOpen(false);
+    try { localStorage.setItem(MCQ_MODEL_KEY, key); } catch { /* storage unavailable */ }
+  };
 
   // Timer
   useEffect(() => {
@@ -266,7 +320,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
       for (let i = 0; i < numQ; i++) {
         if (cancelRef.current) return;
         const ch = noChapters ? { name: "General" } : chapters[i % chapters.length];
-        const q = await generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently);
+        const q = await generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently, selectedModel);
         if (q) {
           q.subject = selectedSubject;
           q.chapter = ch.name;
@@ -576,6 +630,57 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
   const SUBJECT_CHIPS = subjects.map(s => ({ name: s.name || s, icon: SUBJECT_ICONS[s.name || s] || "\uD83D\uDCDA" }));
 
   return (
+    <>
+      <div className="mcq-model-bar">
+        <div className="mcq-mb-left">
+          <div className="mcq-mb-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2l2.5 5.5L20 9l-4.5 4 1 6-4.5-3-4.5 3 1-6L4 9l5.5-1.5z" />
+            </svg>
+          </div>
+          <div>
+            <div className="mcq-mb-title">Generate MCQs with</div>
+            <div className="mcq-mb-sub">Choose which AI writes your questions</div>
+          </div>
+        </div>
+        <div className="mcq-picker-wrap">
+          <div
+            className={`mcq-model-pill${modelMenuOpen ? " mcq-open" : ""}`}
+            ref={modelPillRef}
+            onClick={() => setModelMenuOpen((v) => !v)}
+          >
+            <span className="mcq-glyph" style={{ color: MCQ_MODELS[selectedModel].color }}>
+              {MCQ_MODELS[selectedModel].icon}
+            </span>
+            <span>{MCQ_MODELS[selectedModel].name}</span>
+            <span className="mcq-chev">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+          </div>
+          <div className={`mcq-model-menu${modelMenuOpen ? " mcq-visible" : ""}`} ref={modelMenuRef}>
+            {Object.entries(MCQ_MODELS).map(([key, m]) => (
+              <div
+                key={key}
+                className={`mcq-model-option${selectedModel === key ? " mcq-selected" : ""}`}
+                onClick={() => chooseModel(key)}
+              >
+                <span className={`mcq-glyph-wrap mcq-${key}`}>{m.icon}</span>
+                <div className="mcq-copy">
+                  <span className="mcq-name">{m.name}</span>
+                  <span className="mcq-desc">{m.desc}</span>
+                </div>
+                <span className="mcq-check">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     <div className="mcq-card">
       {/* Top strip */}
       <div className="mcq-top-strip">
@@ -759,5 +864,6 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
         </div>
       </div>
     </div>
+    </>
   );
 }

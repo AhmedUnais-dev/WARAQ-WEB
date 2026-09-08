@@ -1,10 +1,17 @@
 // WARAQ MCQ generator proxy (Vercel serverless).
-// Holds Gemini/Groq keys server-side. Requires a Firebase ID token.
-// Body: { prompt, attempts } -> returns raw model JSON text (Gemini -> Groq).
+// Apex / Flare model switcher with per-model durable quotas. Holds the AI keys
+// server-side. Requires a Firebase ID token.
+// Body: { prompt, subject, grade, difficulty, chapter, model: "apex"|"flare" }
 
-import { readAuth, readBody, sendError, rateLimitUser, geminiText, groqText, savePoolQuestion } from "./_utils.js";
+import { readAuth, readBody, sendError, rateLimitUser, geminiText, groqText, modelQuota, savePoolQuestion } from "./_utils.js";
 
 export const config = { runtime: "nodejs", region: "auto" };
+
+const QUOTAS = {
+  apex: { max: 80 },
+  flare: { max: 100 },
+};
+const VALID_MODELS = ["apex", "flare"];
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return sendError(res, 405, "Method not allowed");
@@ -27,6 +34,17 @@ export default async function handler(req, res) {
   const prompt = String(body.prompt || "").slice(0, 4000);
   if (!prompt) return sendError(res, 400, "Missing prompt");
 
+  const model = VALID_MODELS.includes(body.model) ? body.model : "apex";
+  const q = await modelQuota(auth.uid, model, QUOTAS[model].max);
+  if (!q.ok) {
+    return res.status(429).json({
+      ok: false,
+      error: "AI limit reached",
+      quotaResetsInMs: q.resetsInMs,
+      model,
+    });
+  }
+
   // Tags for the shared pool (client sends these; strictly type-checked).
   const poolTags = {
     subject: String(body.subject || "").slice(0, 50),
@@ -37,21 +55,27 @@ export default async function handler(req, res) {
   const rawGrade = parseInt(body.grade, 10);
   if (Number.isInteger(rawGrade) && rawGrade >= 9 && rawGrade <= 12) poolTags.grades = [rawGrade];
 
-  // Gemini first, then Groq — return the model's raw text.
-  const geminiTextOut = await geminiText(prompt, { temperature: 0.8, maxOutputTokens: 512 });
-  if (geminiTextOut) {
-    const pooled = await savePoolQuestion(parseMcq(geminiTextOut, poolTags));
-    return res.status(200).json({ ok: true, text: geminiTextOut, pooled });
+  // Route by chosen model. If the chosen provider fails AND the other has quota,
+  // fall back to the other so the student isn't left with an error wall.
+  let text = null;
+  if (model === "flare") {
+    text = await groqText([{ role: "user", content: prompt }], { temperature: 0.8, max_tokens: 512 });
+    if (!text) {
+      const other = await modelQuota(auth.uid, "apex", QUOTAS.apex.max);
+      if (other.ok) text = await geminiText(prompt, { temperature: 0.8, maxOutputTokens: 512 });
+    }
+  } else {
+    text = await geminiText(prompt, { temperature: 0.8, maxOutputTokens: 512 });
+    if (!text) {
+      const other = await modelQuota(auth.uid, "flare", QUOTAS.flare.max);
+      if (other.ok) text = await groqText([{ role: "user", content: prompt }], { temperature: 0.8, max_tokens: 512 });
+    }
   }
 
-  const groqTextOut = await groqText(
-    [{ role: "user", content: prompt }],
-    { temperature: 0.8, max_tokens: 512 }
-  );
-  if (!groqTextOut) return res.status(200).json({ ok: false, error: "Both AI providers failed" });
+  if (!text) return res.status(200).json({ ok: false, error: "Both AI providers failed" });
 
-  const pooled = await savePoolQuestion(parseMcq(groqTextOut, poolTags));
-  return res.status(200).json({ ok: true, text: groqTextOut, pooled });
+  const pooled = await savePoolQuestion(parseMcq(text, poolTags));
+  return res.status(200).json({ ok: true, text, pooled });
 }
 
 function parseMcq(text, tags) {

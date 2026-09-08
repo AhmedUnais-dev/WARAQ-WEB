@@ -51,6 +51,19 @@ body.dark-mode .dh-activity-date { color: #6e7480; }
 
 body.dark-mode .verify-banner { background: #2a2417 !important; border-color: #4a3a1b !important; }
 
+body.dark-mode .dh-hero {
+  background: linear-gradient(155deg, #191a26 0%, #14151f 55%, #1a1327 100%);
+  color: #fff;
+}
+body.dark-mode .dh-hero::after { background: radial-gradient(circle, rgba(91, 78, 244, 0.25), transparent 70%); }
+body.dark-mode .dh-hero-eyebrow { color: #b8b9ff; }
+body.dark-mode .dh-hero-cta { background: #fff; color: #5b4ef4; }
+body.dark-mode .dh-hero-cta:hover { opacity: 1; }
+body.dark-mode .dh-hero-stats { border-left-color: rgba(255, 255, 255, 0.12); }
+body.dark-mode .dh-hstat .v.pts { color: #c7c4ff; }
+body.dark-mode .dh-hstat .v.acc { color: #8be9c4; }
+body.dark-mode .dh-hstat .l { color: #a9abc0; }
+
 /* ---------- Mobile bottom nav ---------- */
 body.dark-mode .dash-bottom-nav { background: #10131a; border-top-color: #262b33; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.4); }
 body.dark-mode .dash-bottom-item { color: #9aa3b1; }
@@ -87,6 +100,37 @@ body.dark-mode .mcq-card {
   --text-muted: #9aa3b1;
   --line: #262b33;
 }
+
+body.dark-mode .mcq-top-strip {
+  background: linear-gradient(155deg, #191a26 0%, #14151f 60%, #1a1327 100%);
+  color: #fff;
+}
+body.dark-mode .mcq-strip-label { color: #a9abc0; }
+body.dark-mode .mcq-chip { color: #fff; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); }
+body.dark-mode .mcq-summary {
+  background: linear-gradient(155deg, #191a26 0%, #14151f 100%);
+  color: #fff;
+}
+body.dark-mode .mcq-summary h4 { color: #d6d7ea; }
+body.dark-mode .mcq-sum-row { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+body.dark-mode .mcq-sum-row:last-of-type { border-bottom: none; }
+body.dark-mode .mcq-sum-label { color: #9698ac; }
+body.dark-mode .mcq-sum-value { color: #fff; }
+body.dark-mode .mcq-sum-value.pending { color: #6b6d82; }
+body.dark-mode .mcq-sum-note { color: #8385a0; }
+
+/* ---------- MCQ model picker bar ---------- */
+body.dark-mode .mcq-model-bar { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .mcq-mb-title { color: #e9ebf0; }
+body.dark-mode .mcq-model-pill { background: #1c2029; border-color: #262b33; color: #e9ebf0; }
+body.dark-mode .mcq-model-pill:hover { border-color: #3c4350; }
+body.dark-mode .mcq-model-menu { background: #1c2029; border-color: #262b33; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+body.dark-mode .mcq-model-option:hover { background: #232936; }
+body.dark-mode .mcq-name { color: #e9ebf0; }
+body.dark-mode .mcq-desc { color: #6e7480; }
+body.dark-mode .mcq-chev { color: #6e7480; }
+body.dark-mode .mcq-glyph-wrap.mcq-flare { background: rgba(232, 93, 44, 0.16); color: #ff9168; }
+body.dark-mode .mcq-glyph-wrap.mcq-apex { background: rgba(91, 110, 232, 0.16); color: #a7afff; }
 
 /* ---------- Daily Streak (scoped vars on .streak-page) ---------- */
 body.dark-mode .streak-page {

@@ -1,4 +1,4 @@
-// src/AITutor.jsx — AI Tutor with Apex (Gemini) / Flare (Groq) model switcher
+// src/AITutor.jsx — AI Tutor with Apex / Flare model switcher
 import { useState, useRef, useEffect, useCallback } from "react";
 import "./AITutor.css";
 import { getAuthIdToken } from "./firebase";
@@ -8,13 +8,11 @@ const MAX_CHATS = 10;
 const STORAGE_KEY = "waraq_ai_chats";
 const MODEL_KEY = "waraq_ai_model";
 
-// Apex = Gemini (strict quota, 25 msgs / 3h), Flare = Groq (loose quota, 30 msgs / 2h)
 const MODELS = {
   apex: {
     key: "apex",
     name: "Apex",
     desc: "Deep reasoning for hard problems",
-    hint: "Gemini",
     color: "#5b6ee8",
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
@@ -26,7 +24,6 @@ const MODELS = {
     key: "flare",
     name: "Flare",
     desc: "Fast and expressive for everyday work",
-    hint: "Groq",
     color: "#e85d2c",
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
@@ -227,7 +224,7 @@ export default function AITutor({ user, onHome }) {
                   </defs>
                 </svg>
                 <h1>Hey {firstName}, welcome back</h1>
-                <p>Ask anything — {activeModel.name} ({activeModel.hint}) and {selectedModel === "apex" ? MODELS.flare.name : MODELS.apex.name} are ready.</p>
+                <p>Ask anything — {activeModel.name} and {selectedModel === "apex" ? MODELS.flare.name : MODELS.apex.name} are ready.</p>
               </div>
 
               <div className="composer">
@@ -247,7 +244,6 @@ export default function AITutor({ user, onHome }) {
                     >
                       <span className="glyph" style={{ color: activeModel.color }}>{activeModel.icon}</span>
                       <span>{activeModel.name}</span>
-                      <span className="mode-label">{activeModel.hint}</span>
                       <span className="chev">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                           <path d="M18 15l-6-6-6 6" />
@@ -264,7 +260,7 @@ export default function AITutor({ user, onHome }) {
                         >
                           <span className={`glyph-wrap ${key}`}>{model.icon}</span>
                           <div className="copy">
-                            <span className="name">{model.name} <em>{model.hint}</em></span>
+                            <span className="name">{model.name}</span>
                             <span className="desc">{model.desc}</span>
                           </div>
                           <span className="check">
@@ -277,7 +273,7 @@ export default function AITutor({ user, onHome }) {
                       <div className="menu-divider" />
                       <div className="menu-row">
                         <span>Model</span>
-                        <span className="row-right">{activeModel.name} · {activeModel.hint}</span>
+                        <span className="row-right">{activeModel.name}</span>
                       </div>
                     </div>
 
@@ -305,7 +301,7 @@ export default function AITutor({ user, onHome }) {
                 </button>
                 <div className="chat-model-tag">
                   <span className="glyph" style={{ color: activeModel.color }}>{activeModel.icon}</span>
-                  <span>{activeModel.name} <em>{activeModel.hint}</em></span>
+                  <span>{activeModel.name}</span>
                 </div>
               </div>
               <div className="message-list">
@@ -336,7 +332,6 @@ export default function AITutor({ user, onHome }) {
                     >
                       <span className="glyph" style={{ color: activeModel.color }}>{activeModel.icon}</span>
                       <span>{activeModel.name}</span>
-                      <span className="mode-label">{activeModel.hint}</span>
                       <span className="chev">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                           <path d="M18 15l-6-6-6 6" />
@@ -349,7 +344,7 @@ export default function AITutor({ user, onHome }) {
                         <div key={key} className={`model-option${selectedModel === key ? " selected" : ""}`} onClick={() => { setSelectedModel(key); setMenuOpen(false); }}>
                           <span className={`glyph-wrap ${key}`}>{model.icon}</span>
                           <div className="copy">
-                            <span className="name">{model.name} <em>{model.hint}</em></span>
+                            <span className="name">{model.name}</span>
                             <span className="desc">{model.desc}</span>
                           </div>
                           <span className="check">
@@ -360,7 +355,7 @@ export default function AITutor({ user, onHome }) {
                       <div className="menu-divider" />
                       <div className="menu-row">
                         <span>Model</span>
-                        <span className="row-right">{activeModel.name} · {activeModel.hint}</span>
+                        <span className="row-right">{activeModel.name}</span>
                       </div>
                     </div>
 

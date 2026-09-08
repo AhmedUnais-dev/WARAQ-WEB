@@ -219,8 +219,12 @@
      composer + newest messages sit at the bottom, not the middle of the page. */
   .main.chat-mode {
     align-items: stretch;
-    justify-content: stretch;
+    justify-content: center;
     padding: 0;
+  }
+
+  .main.chat-mode .stage {
+    max-width: 720px;
   }
 
   .stage {
