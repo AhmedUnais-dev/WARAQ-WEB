@@ -71,6 +71,11 @@ body.dark-mode .dash-bottom-nav { background: #10131a; border-top-color: #262b33
 body.dark-mode .dash-bottom-item { color: #9aa3b1; }
 body.dark-mode .dash-bottom-item.active { color: #8b91ff; }
 
+body.dark-mode .dash-side-row:hover { background: rgba(255, 255, 255, 0.06); }
+body.dark-mode .dash-side-row.sep { border-top-color: rgba(255, 255, 255, 0.08); }
+body.dark-mode .dash-theme-badge { background: rgba(255, 255, 255, 0.08); color: #8a8d9f; }
+body.dark-mode .dash-theme-badge.on { background: rgba(139, 145, 255, 0.18); color: #b7baff; }
+
 /* ---------- Subjects ---------- */
 body.dark-mode .sub-back-btn { background: #171a21; border-color: #262b33; box-shadow: none; }
 body.dark-mode .sub-grade-tabs { background: #1c2029; }

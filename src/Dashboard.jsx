@@ -549,28 +549,28 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
 
   return (
     <div className="dash-layout" style={{ minHeight: "100vh", background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div className="dash-sidebar" style={{ width: 200, background: T.sidebar, padding: "20px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
+      <div className="dash-sidebar" style={{ width: 200, background: dark ? T.sidebar : "#FFFFFF", borderRight: dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid #e7e8f2", padding: "20px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 10px 22px" }}>
           <div style={{ width: 28, height: 28, borderRadius: 8, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: 12 }}>W</div>
-          <div style={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>WARAQ</div>
+          <div style={{ color: dark ? "#fff" : "#1c1d27", fontWeight: 700, fontSize: 15 }}>WARAQ</div>
         </div>
         {NAV.map(n => {
           const IconComp = ICONS[n.id];
           const isActive = active === n.id;
           return (
-            <div key={n.id} onClick={() => setActive(n.id)} style={{ padding: "9px 12px", borderRadius: 8, background: isActive ? T.sidebarActive : "transparent", color: isActive ? "#fff" : T.sidebarText, fontSize: 13, fontWeight: isActive ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+            <div key={n.id} onClick={() => setActive(n.id)} style={{ padding: "9px 12px", borderRadius: 8, background: isActive ? (dark ? "rgba(91,94,244,0.18)" : "linear-gradient(135deg,#5B5EF4,#4548D6)") : "transparent", color: isActive ? "#fff" : (dark ? "#9AA3B5" : "#8A8D9F"), fontSize: 13, fontWeight: isActive ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
               {IconComp && <IconComp active={isActive} />}
               {n.label}
             </div>
           );
         })}
         <div style={{ flex: 1 }} />
-        <div className="dash-side-row sep" onClick={toggleDark}>
+        <div className="dash-side-row sep" onClick={toggleDark} style={{ color: dark ? "#9AA3B5" : "#8A8D9F" }}>
           <IconTheme active={dark} />
           Dark mode
           <span className={`dash-theme-badge${dark ? " on" : ""}`}>{dark ? "ON" : "OFF"}</span>
         </div>
-        <div onClick={() => setActive("account")} style={{ padding: "9px 12px", borderRadius: 8, background: active==="account" ? T.sidebarActive : "transparent", color: active==="account" ? "#fff" : T.sidebarText, fontSize: 13, fontWeight: active==="account" ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+        <div onClick={() => setActive("account")} style={{ padding: "9px 12px", borderRadius: 8, background: active==="account" ? (dark ? "rgba(91,94,244,0.18)" : "linear-gradient(135deg,#5B5EF4,#4548D6)") : "transparent", color: active==="account" ? "#fff" : (dark ? "#9AA3B5" : "#8A8D9F"), fontSize: 13, fontWeight: active==="account" ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
           <IconUser active={active==="account"} />
           Account
         </div>
@@ -579,7 +579,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
         {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && active !== "mcq" && (
         <div className="dash-topbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#EEF0FF", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
+              <div style={{ width: 38, height: 38, borderRadius: "50%", background: dark ? "rgba(139,145,255,0.18)" : "#EEF0FF", color: dark ? "#B7BAFF" : T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
               <div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>{titles[active]}</div>
                 <div style={{ fontSize: 11.5, color: T.sub }}>{freshUser.school} · {freshUser.board} · Class {freshUser.grade}{freshUser.stream!=="none" ? ` · ${freshUser.stream}` : ""}</div>
