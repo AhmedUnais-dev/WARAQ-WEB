@@ -221,6 +221,8 @@
     align-items: stretch;
     justify-content: center;
     padding: 0;
+    height: 100vh;
+    min-height: 0;
   }
 
   .main.chat-mode .stage {
@@ -529,6 +531,7 @@
     .tutor-app { flex-direction: column; }
     .sidebar { width: 100%; height: auto; order: 1; border-left: none; border-bottom: 1px solid var(--border); position: sticky; }
     .main { order: 2; padding: 16px; min-height: auto; }
+    .main.chat-mode { height: auto; }
     .chat-view { height: calc(100vh - 160px); padding: 16px 16px 20px; }
     .model-menu { right: auto; left: 0; width: 290px; }
     .message { max-width: 92%; }

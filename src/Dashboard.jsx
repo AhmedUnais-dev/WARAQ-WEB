@@ -484,16 +484,22 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", account:"Account", streak:"Daily Streak" };
 
   // Apply/persist the theme, and reset it on logout so Landing/Auth stay light.
+  const applyDark = (v) => {
+    setDarkTheme(v);
+    document.documentElement.classList.toggle("dark-mode", v);
+    document.body.classList.toggle("dark-mode", v);
+  };
   useEffect(() => {
-    setDarkTheme(dark);
-    document.body.classList.toggle("dark-mode", dark);
+    applyDark(dark);
     try { localStorage.setItem("waraq_dark", dark ? "1" : "0"); } catch { /* storage unavailable */ }
   }, [dark]);
   useEffect(() => () => {
     setDarkTheme(false);
+    document.documentElement.classList.remove("dark-mode");
     document.body.classList.remove("dark-mode");
   }, []);
-  const toggleDark = () => setDark((v) => !v);
+  // Apply instantly on click (no wait for a re-render/effect).
+  const toggleDark = () => setDark((v) => { applyDark(!v); return !v; });
 
   // Refetch user profile when returning to home/account (quiz may have updated stats)
   useEffect(() => {
@@ -569,7 +575,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           Account
         </div>
       </div>
-      <div className="dash-main" style={{ flex: 1, padding: 22, overflowY: "auto", maxHeight: "100vh" }}>
+      <div className="dash-main" style={{ flex: 1, padding: active === "ai" ? 0 : 22, overflowY: "auto", maxHeight: "100vh" }}>
         {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && active !== "mcq" && (
         <div className="dash-topbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

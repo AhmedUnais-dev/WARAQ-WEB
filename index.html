@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>WARAQ</title>
+    <script>
+      try {
+        if (localStorage.getItem("waraq_dark") === "1") {
+          document.documentElement.classList.add("dark-mode");
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
