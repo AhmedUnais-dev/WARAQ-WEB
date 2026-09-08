@@ -28,6 +28,7 @@ body.dark-mode .tutor-back:hover { border-color: #3c4350; }
 body.dark-mode .chip { color: #9aa3b1; }
 body.dark-mode .chip:hover { border-color: #3c4350; color: #e9ebf0; }
 body.dark-mode .sb-item.active { background: rgba(232, 93, 44, 0.18); color: #ff9168; }
+body.dark-mode .message.user { background: #232a45; color: #e9ebf0; }
 
 /* ---------- Dashboard shell (Home cards, action cards, activity) ---------- */
 body.dark-mode .dh-action-card { background: #171a21; border-color: #262b33; box-shadow: none; }
@@ -64,6 +65,7 @@ body.dark-mode .dh-hero-cta:hover { opacity: 1; }
 body.dark-mode .dh-hero-stats { border-left-color: rgba(255, 255, 255, 0.12); }
 body.dark-mode .dh-hstat .v.pts { color: #c7c4ff; }
 body.dark-mode .dh-hstat .v.acc { color: #8be9c4; }
+body.dark-mode .dh-hstat .v.wrong { color: #ff725e; }
 body.dark-mode .dh-hstat .l { color: #a9abc0; }
 
 /* ---------- Mobile bottom nav ---------- */

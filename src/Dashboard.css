@@ -44,6 +44,7 @@
 .dh-hstat .v { font-family: "Space Grotesk", sans-serif; font-size: 21px; font-weight: 700; color: #4a4f5e; }
 .dh-hstat .v.pts { color: #5b4ef4; }
 .dh-hstat .v.acc { color: #0e9a6e; }
+.dh-hstat .v.wrong { color: #d9412f; }
 .dh-hstat .l { font-size: 10px; color: #6b7280; text-align: center; }
 
 /* ---------- Quick actions ---------- */

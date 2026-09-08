@@ -96,11 +96,11 @@ function Home({ user, onNavigate }) {
           </button>
         </div>
         <div className="dh-hero-stats">
-          <div className="dh-hstat"><span className="v pts" style={{ color: "#c7c4ff" }}>{pts.toLocaleString()}</span><span className="l">Points</span></div>
-          <div className="dh-hstat"><span className="v" style={{ color: "#fff" }}>{stats?.totalQuizzes ?? quizzes}</span><span className="l">Quizzes</span></div>
-          <div className="dh-hstat"><span className="v" style={{ color: "#8be9c4" }}>{stats ? Math.min(100, accuracy) : accuracy}%</span><span className="l">Accuracy</span></div>
-          <div className="dh-hstat"><span className="v" style={{ color: "#fff" }}>{stats?.correctQs ?? correct}</span><span className="l">Correct</span></div>
-          <div className="dh-hstat"><span className="v" style={{ color: "#f04a4a" }}>{stats ? wrong : 0}</span><span className="l">Wrong</span></div>
+          <div className="dh-hstat"><span className="v pts">{pts.toLocaleString()}</span><span className="l">Points</span></div>
+          <div className="dh-hstat"><span className="v">{stats?.totalQuizzes ?? quizzes}</span><span className="l">Quizzes</span></div>
+          <div className="dh-hstat"><span className="v acc">{stats ? Math.min(100, accuracy) : accuracy}%</span><span className="l">Accuracy</span></div>
+          <div className="dh-hstat"><span className="v">{stats?.correctQs ?? correct}</span><span className="l">Correct</span></div>
+          <div className="dh-hstat"><span className="v wrong">{stats ? wrong : 0}</span><span className="l">Wrong</span></div>
         </div>
       </div>
 
