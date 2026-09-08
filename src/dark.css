@@ -1,0 +1,153 @@
+/* dark.css — dark mode overrides. Applied when body has the `dark-mode` class.
+   Dashboard adds/removes it, scoped to the logged-in student session only. */
+
+/* ---------- AI Tutor (uses :root vars) ---------- */
+body.dark-mode {
+  --bg: #0e1116;
+  --sidebar-bg: #141720;
+  --panel: #171a21;
+  --panel-raised: #1c2029;
+  --border: #262b33;
+  --border-soft: #2a2f3a;
+  --text-primary: #e9ebf0;
+  --text-secondary: #9aa3b1;
+  --text-tertiary: #6e7480;
+  --flare-dim: rgba(232, 93, 44, 0.16);
+  --flare-dim-strong: rgba(232, 93, 44, 0.26);
+  --apex-dim: rgba(91, 110, 232, 0.16);
+  --apex-dim-strong: rgba(91, 110, 232, 0.26);
+}
+
+body.dark-mode .model-menu { background: #1c2029; border-color: #262b33; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+body.dark-mode .model-option:hover { background: #232936; }
+body.dark-mode .menu-row:hover { background: #232936; }
+body.dark-mode .composer:focus-within { border-color: #3c4350; }
+body.dark-mode .model-pill:hover { border-color: #3c4350; }
+body.dark-mode .sb-newchat:hover { border-color: #3c4350; box-shadow: none; }
+body.dark-mode .tutor-back:hover { border-color: #3c4350; }
+body.dark-mode .chip { color: #9aa3b1; }
+body.dark-mode .chip:hover { border-color: #3c4350; color: #e9ebf0; }
+body.dark-mode .sb-item.active { background: rgba(232, 93, 44, 0.18); color: #ff9168; }
+
+/* ---------- Dashboard shell (Home cards, action cards, activity) ---------- */
+body.dark-mode .dash-dark-btn { background: #171a21; border-color: #262b33; color: #b7baff; }
+body.dark-mode .dash-dark-btn:hover { border-color: #3c4350; }
+
+body.dark-mode .dh-action-card { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .dh-action-title strong { color: #e9ebf0; }
+body.dark-mode .dh-action-sub { color: #9aa3b1; }
+body.dark-mode .dh-action-title svg { color: #6e7480; }
+
+body.dark-mode .dh-panel { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .dh-panel h3 { color: #e9ebf0; }
+body.dark-mode .dh-topic-row { border-bottom-color: #262b33; }
+body.dark-mode .dh-topic-row:hover { background: #1c2029; }
+body.dark-mode .dh-topic-name { color: #e9ebf0; }
+body.dark-mode .dh-topic-subject { color: #9aa3b1; }
+body.dark-mode .dh-topic-pct { background: #232a45 !important; color: #8b91ff !important; }
+
+body.dark-mode .dh-empty-activity p { color: #9aa3b1; }
+body.dark-mode .dh-empty-cta { background: #2a1f19; color: #ff8a5c; }
+body.dark-mode .dh-empty-cta:hover { background: #3a2a20; }
+body.dark-mode .dh-activity-list li { border-bottom-color: #262b33; }
+body.dark-mode .dh-activity-date { color: #6e7480; }
+
+body.dark-mode .verify-banner { background: #2a2417 !important; border-color: #4a3a1b !important; }
+
+/* ---------- Mobile bottom nav ---------- */
+body.dark-mode .dash-bottom-nav { background: #10131a; border-top-color: #262b33; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.4); }
+body.dark-mode .dash-bottom-item { color: #9aa3b1; }
+body.dark-mode .dash-bottom-item.active { color: #8b91ff; }
+
+/* ---------- Subjects ---------- */
+body.dark-mode .sub-back-btn { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .sub-grade-tabs { background: #1c2029; }
+body.dark-mode .sub-grade-tab { color: #9aa3b1; }
+body.dark-mode .sub-legend { color: #9aa3b1; }
+body.dark-mode .sub-legend b { color: #e9ebf0; }
+body.dark-mode .sub-card { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .sub-card:hover { box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.5); }
+body.dark-mode .sub-name { color: #e9ebf0; }
+body.dark-mode .sub-count { color: #9aa3b1; }
+body.dark-mode .sub-chapter-row { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .sub-chapter-row.hot { background: #2a1a1d; border-color: #4a2a31; }
+body.dark-mode .sub-chapter-row.medium { background: #241f15; border-color: #4a3a1b; }
+body.dark-mode .sub-chapter-row.low { background: #12241c; border-color: #1f4533; }
+body.dark-mode .sub-chapter-name { color: #e9ebf0; }
+body.dark-mode .sub-heat-dot { background: #2f3543; }
+
+/* ---------- MCQ Practice (scoped vars on .mcq-card) ---------- */
+body.dark-mode .mcq-card {
+  --ink: #e9ebf0;
+  --paper: #12151c;
+  --card: #171a21;
+  --indigo: #8b91ff;
+  --indigo-soft: #232a45;
+  --ember: #ff8a5c;
+  --ember-deep: #ff7a45;
+  --ember-soft: #2a1f19;
+  --text: #e9ebf0;
+  --text-muted: #9aa3b1;
+  --line: #262b33;
+}
+
+/* ---------- Daily Streak (scoped vars on .streak-page) ---------- */
+body.dark-mode .streak-page {
+  --paper: #12151c;
+  --card: #171a21;
+  --indigo: #8b91ff;
+  --ember-soft: #2a1f19;
+  --text: #e9ebf0;
+  --text-muted: #9aa3b1;
+  --line: #262b33;
+}
+
+/* ---------- Past Papers (scoped vars on .pastpapers-page) ---------- */
+body.dark-mode .pastpapers-page {
+  --bg: #0e1116;
+  --card: #171a21;
+  --ink: #e9ebf0;
+  --ink-soft: #9aa3b1;
+  --border: #262b33;
+  --primary: #8b91ff;
+  --primary-soft: #232a45;
+  --pill-bg: #1c2029;
+  --success-soft: #143225;
+  --warning-soft: #2a2417;
+}
+
+/* ---------- Leaderboard ---------- */
+body.dark-mode .lb-page { background: #0e1116; color: #e9ebf0; }
+body.dark-mode .lb-back { background: #171a21; border-color: #262b33; color: #e9ebf0; }
+body.dark-mode .lb-back:hover { background: #1c2029; }
+body.dark-mode .lb-tabs { background: #1c2029; }
+body.dark-mode .lb-tab { color: #9aa3b1; }
+body.dark-mode .lb-tab.active { background: #171a21; color: #e9ebf0; }
+body.dark-mode .lb-row:nth-child(1) { background: linear-gradient(90deg, #2a2015 0%, #1c171a 100%); }
+body.dark-mode .lb-row:nth-child(2) { background: linear-gradient(90deg, #15222b 0%, #1c171a 100%); }
+body.dark-mode .lb-row:nth-child(3) { background: linear-gradient(90deg, #241a26 0%, #1c171a 100%); }
+body.dark-mode .lb-row:nth-child(4) { background: linear-gradient(90deg, #12221a 0%, #1c171a 100%); }
+body.dark-mode .lb-row:nth-child(5) { background: linear-gradient(90deg, #2a2417 0%, #1c171a 100%); }
+body.dark-mode .lb-row.me { background: linear-gradient(90deg, #232243 0%, #2a2a4a 100%) !important; box-shadow: 0 2px 8px rgba(91, 79, 229, 0.25); }
+body.dark-mode .lb-row-name { color: #e9ebf0; }
+body.dark-mode .lb-row-rank { color: #8a90a0; }
+body.dark-mode .lb-row-meta { color: #8a90a0; }
+body.dark-mode .lb-row-pts span { color: #8a90a0; }
+body.dark-mode .lb-empty-text { color: #e9ebf0; }
+
+/* ---------- Weak Spot Radar ---------- */
+body.dark-mode .wsr-card { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .wsr-card-title { color: #e9ebf0; }
+body.dark-mode .wsr-section-card.needs { background: #2a1a1d; border-color: #4a2a31; }
+body.dark-mode .wsr-section-card.strong { background: #12241c; border-color: #1f4533; }
+body.dark-mode .wsr-section-heading { color: #e9ebf0; }
+body.dark-mode .wsr-row-name { color: #e9ebf0; }
+body.dark-mode .wsr-chapter-name { color: #b9bdc9; }
+body.dark-mode .wsr-chapters { border-left-color: #262b33; }
+body.dark-mode .wsr-chapter-bar-track { background: #262b33; }
+body.dark-mode .wsr-section-card.needs .wsr-bar-track { background: #4a2a31; }
+body.dark-mode .wsr-section-card.strong .wsr-bar-track { background: #1f4533; }
+body.dark-mode .wsr-practice-btn { background: #171a21; border-color: #4a2a31; }
+body.dark-mode .wsr-practice-btn:hover { background: #2a1a1d; }
+body.dark-mode .wsr-expand-icon { color: #6e7480; }
+body.dark-mode .wsr-loading-title { color: #e9ebf0 !important; }

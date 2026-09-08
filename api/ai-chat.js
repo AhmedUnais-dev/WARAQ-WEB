@@ -1,12 +1,20 @@
 // WARAQ AI Tutor proxy (Vercel serverless).
+// Apex = Gemini (25 msgs / 3h), Flare = Groq (30 msgs / 2h), user-switchable.
 // Holds Gemini/Groq keys server-side. Requires a Firebase ID token.
-// Body: { messages: [{role:"user"|"assistant", text}], user: {grade, stream} }
+// Body: { messages: [{role:"user"|"assistant", text}], user: {grade, stream}, model: "apex"|"flare" }
 
-import { readAuth, readBody, sendError, rateLimitUser, pickText } from "./_utils.js";
+import { readAuth, readBody, sendError, rateLimitUser, geminiText, groqText, modelQuota } from "./_utils.js";
 
 export const config = { runtime: "nodejs", region: "auto" };
 
 const MAX_HISTORY_TURNS = 16;
+
+// Durable quotas per model per user.
+const QUOTAS = {
+  apex: { max: 25 },
+  flare: { max: 30 },
+};
+const VALID_MODELS = ["apex", "flare"];
 
 const VALID_GRADES = ["9", "10", "11", "12"];
 const VALID_STREAMS = ["Pre-Engineering", "Pre-Medical", "Computer Science", "Commerce"];
@@ -25,8 +33,9 @@ export default async function handler(req, res) {
   const auth = await readAuth(req);
   if (!auth) return sendError(res, 401, "Unauthorized");
 
-  const rl = rateLimitUser(auth.uid, { max: 30, windowMs: 60000 });
-  if (!rl.ok) {
+  // In-memory burst guard (fast, cheap).
+  const burst = rateLimitUser(auth.uid, { max: 30, windowMs: 60000 });
+  if (!burst.ok) {
     return res.status(429).json({ ok: false, error: "Rate limit exceeded. Slow down a bit." });
   }
 
@@ -40,12 +49,25 @@ export default async function handler(req, res) {
   const raw = Array.isArray(body.messages) ? body.messages.slice(-MAX_HISTORY_TURNS) : [];
   if (raw.length === 0) return sendError(res, 400, "No messages provided");
 
+  const model = VALID_MODELS.includes(body.model) ? body.model : "apex";
+  const quota = QUOTAS[model];
+
+  // Durable per-model quota. Fail-open means this usually returns ok.
+  const q = await modelQuota(auth.uid, model, quota.max);
+  if (!q.ok) {
+    return res.status(429).json({
+      ok: false,
+      error: "AI limit reached",
+      quotaResetsInMs: q.resetsInMs,
+      model,
+    });
+  }
+
   const sanitized = raw.map((m) => ({
     role: m.role === "user" ? "user" : "assistant",
     text: String(m.text || "").slice(0, 1000),
   }));
 
-  // Gemini wants role "model" for assistant turns.
   const contents = sanitized.map((m) => ({
     role: m.role === "user" ? "user" : "model",
     parts: [{ text: m.text }],
@@ -61,10 +83,22 @@ export default async function handler(req, res) {
 
   const promptText = geminiInput.map((c) => c.parts?.map((p) => p.text).join("\n")).join("\n");
 
-  const reply = await pickText(promptText, groqMessages, {
-    gemini: { temperature: 0.7, maxOutputTokens: 1024 },
-    groq: { temperature: 0.7, max_tokens: 1024 },
-  });
+  // Route by chosen model. If the chosen provider fails AND the other has quota,
+  // fall back to the other so the student isn't left with an error wall.
+  let reply = null;
+  if (model === "flare") {
+    reply = await groqText(groqMessages, { temperature: 0.7, max_tokens: 1024 });
+    if (!reply) {
+      const other = await modelQuota(auth.uid, "apex", QUOTAS.apex.max);
+      if (other.ok) reply = await geminiText(promptText, { temperature: 0.7, maxOutputTokens: 1024 });
+    }
+  } else {
+    reply = await geminiText(promptText, { temperature: 0.7, maxOutputTokens: 1024 });
+    if (!reply) {
+      const other = await modelQuota(auth.uid, "flare", QUOTAS.flare.max);
+      if (other.ok) reply = await groqText(groqMessages, { temperature: 0.7, max_tokens: 1024 });
+    }
+  }
 
   if (!reply) {
     return res.status(200).json({
@@ -73,5 +107,5 @@ export default async function handler(req, res) {
     });
   }
 
-  return res.status(200).json({ ok: true, text: reply });
+  return res.status(200).json({ ok: true, text: reply, model });
 }

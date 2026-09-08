@@ -196,7 +196,7 @@ export default function WeakSpotRadar({ user, onNavigate }) {
   if (loading) {
     return (
       <div style={{ textAlign: "center", padding: 60 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: "#1c1d27" }}>Analyzing your performance...</div>
+        <div className="wsr-loading-title" style={{ fontSize: 14, fontWeight: 600, color: "#1c1d27" }}>Analyzing your performance...</div>
         <div style={{ fontSize: 12, color: "#8a8d9f", marginTop: 6 }}>Crunching quiz data</div>
       </div>
     );

@@ -413,19 +413,19 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
 
           {/* Progress bar */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-            <div style={{ fontSize: 12, color: "#8a8d9f", fontWeight: 500, minWidth: 60 }}>{current + 1}/{questions.length}</div>
-            <div style={{ flex: 1, height: 4, background: "#e7e8f2", borderRadius: 2, overflow: "hidden" }}>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500, minWidth: 60 }}>{current + 1}/{questions.length}</div>
+            <div style={{ flex: 1, height: 4, background: "var(--line)", borderRadius: 2, overflow: "hidden" }}>
               <div style={{ width: `${((current + 1) / questions.length) * 100}%`, height: "100%", background: G, borderRadius: 2, transition: "width 0.3s" }} />
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, color: timeLeft <= 10 ? "#F04A4A" : "#1c1d27" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600, color: timeLeft <= 10 ? "#F04A4A" : "var(--text)" }}>
               <IconClock /> {timeLeft}s
             </div>
           </div>
 
           {/* Question */}
-          <div style={{ background: "#fff", border: "1px solid #e7e8f2", borderRadius: 12, padding: "20px 24px", marginBottom: 16 }}>
-            <div style={{ fontSize: 11, color: "#8a8d9f", marginBottom: 8 }}>{q.chapter}</div>
-            <div style={{ fontSize: 15, fontWeight: 600, color: "#1c1d27", lineHeight: 1.6 }}>{q.question}</div>
+          <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 12, padding: "20px 24px", marginBottom: 16 }}>
+            <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 8 }}>{q.chapter}</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text)", lineHeight: 1.6 }}>{q.question}</div>
           </div>
 
           {/* Options */}
@@ -433,7 +433,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
             {q.options.map((opt, idx) => {
               const isCorrect = idx === q.correct;
               const isSelected = idx === selected;
-              let bg = "#fff", border = "#e7e8f2", color = "#1c1d27";
+              let bg = "var(--card)", border = "var(--line)", color = "var(--text)";
               if (selected !== null) {
                 if (isCorrect) { bg = "#EEFBF3"; border = "#22C77A"; color = "#22C77A"; }
                 else if (isSelected) { bg = "#FEF0EE"; border = "#F04A4A"; color = "#F04A4A"; }
@@ -451,7 +451,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
           </div>
 
           {selected !== null && q.explanation && (
-            <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 8, background: "#F8F9FA", border: "1px solid #e7e8f2", fontSize: 12.5, color: "#8a8d9f", lineHeight: 1.6 }}>
+            <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 8, background: "var(--paper)", border: "1px solid var(--line)", fontSize: 12.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
               {q.explanation}
             </div>
           )}
@@ -494,8 +494,8 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
 
           <div style={{ textAlign: "center", marginBottom: 24 }}>
             <GradeCircle pct={pct} />
-            <div style={{ fontSize: 20, fontWeight: 800, color: "#1c1d27", marginTop: 14 }}>{getMessage(pct)}</div>
-            <div style={{ fontSize: 13, color: "#8a8d9f", marginTop: 4 }}>{selectedSubject} · {selectedClass}th · {selectedDifficulty} ({ptsPerQ} pts/q)</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", marginTop: 14 }}>{getMessage(pct)}</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>{selectedSubject} · {selectedClass}th · {selectedDifficulty} ({ptsPerQ} pts/q)</div>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 20 }}>
@@ -506,7 +506,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
             ].map((s) => (
               <div key={s.label} style={{ background: s.bg, borderRadius: 10, padding: "14px 12px", textAlign: "center" }}>
                 <div style={{ fontSize: 20, fontWeight: 800, color: s.color }}>{s.value}</div>
-                <div style={{ fontSize: 11, color: "#8a8d9f", marginTop: 2 }}>{s.label}</div>
+                <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{s.label}</div>
               </div>
             ))}
           </div>
@@ -524,27 +524,27 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
             </div>
           </div>
 
-          <div style={{ fontSize: 14, fontWeight: 700, color: "#1c1d27", marginBottom: 12 }}>Review Answers</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>Review Answers</div>
           {answers.map((a, i) => (
-            <div key={i} style={{ background: "#fff", border: "1px solid #e7e8f2", borderRadius: 10, padding: "14px 16px", marginBottom: 10 }}>
+            <div key={i} style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, padding: "14px 16px", marginBottom: 10 }}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 8 }}>
                 <div style={{ width: 20, height: 20, borderRadius: 4, background: a.selected === a.correct ? "#EEFBF3" : "#FEF0EE", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>
                   {a.selected === a.correct ? <IconCheck /> : <IconX />}
                 </div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: "#1c1d27" }}>Q{i + 1}. {a.question}</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>Q{i + 1}. {a.question}</div>
               </div>
               <div style={{ marginLeft: 28, fontSize: 12, lineHeight: 1.6 }}>
                 <div style={{ color: "#22C77A", marginBottom: 2 }}>&#10003; {a.options[a.correct]}</div>
                 {a.selected !== a.correct && a.selected !== null && (
                   <div style={{ color: "#F04A4A", marginBottom: 2 }}>&#10007; Your answer: {a.options[a.selected]}</div>
                 )}
-                {a.explanation && <div style={{ color: "#8a8d9f", marginTop: 4 }}>{a.explanation}</div>}
+                {a.explanation && <div style={{ color: "var(--text-muted)", marginTop: 4 }}>{a.explanation}</div>}
               </div>
             </div>
           ))}
 
           <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 20 }}>
-            <div onClick={reset} style={{ padding: "10px 20px", borderRadius: 8, border: "1px solid #e7e8f2", background: "#fff", color: "#1c1d27", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
+            <div onClick={reset} style={{ padding: "10px 20px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--card)", color: "var(--text)", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
               Try another subject
             </div>
             <div onClick={() => { setStep("generating"); startQuiz(); }} style={{ padding: "10px 20px", borderRadius: 8, background: G, color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
@@ -561,12 +561,12 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
     return (
       <div className="mcq-card">
         <div className="mcq-content" style={{ textAlign: "center", padding: "60px 34px" }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: "#1c1d27" }}>Generating questions...</div>
-          <div style={{ fontSize: 12, color: "#8a8d9f", marginTop: 6 }}>{selectedSubject} · {selectedDifficulty} · {selectedCount} questions</div>
-          <div style={{ width: 200, height: 4, background: "#e7e8f2", borderRadius: 2, margin: "16px auto", overflow: "hidden" }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>Generating questions...</div>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6 }}>{selectedSubject} · {selectedDifficulty} · {selectedCount} questions</div>
+          <div style={{ width: 200, height: 4, background: "var(--line)", borderRadius: 2, margin: "16px auto", overflow: "hidden" }}>
             <div style={{ width: "60%", height: "100%", background: G, borderRadius: 2 }} />
           </div>
-          <div onClick={cancelGeneration} style={{ marginTop: 18, fontSize: 12.5, color: "#8a8d9f", cursor: "pointer", textDecoration: "underline" }}>Cancel</div>
+          <div onClick={cancelGeneration} style={{ marginTop: 18, fontSize: 12.5, color: "var(--text-muted)", cursor: "pointer", textDecoration: "underline" }}>Cancel</div>
         </div>
       </div>
     );
@@ -658,7 +658,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
                       onClick={() => { setSelectedStream(st.id); setStep("subject"); }}>
                       <div className="mcq-subject-icon" style={{ fontSize: 28 }}>{st.emoji}</div>
                       <div className="mcq-subject-name">{st.label}</div>
-                      <div style={{ fontSize: 11, color: "#8a8d9f", marginTop: 4 }}>{st.desc}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>{st.desc}</div>
                     </div>
                   ))}
                 </div>

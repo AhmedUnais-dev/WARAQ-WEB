@@ -1,4 +1,4 @@
-// src/AITutor.jsx — AI Tutor with chat sidebar (max 10 chats)
+// src/AITutor.jsx — AI Tutor with Apex (Gemini) / Flare (Groq) model switcher
 import { useState, useRef, useEffect, useCallback } from "react";
 import "./AITutor.css";
 import { getAuthIdToken } from "./firebase";
@@ -6,8 +6,53 @@ import { getAuthIdToken } from "./firebase";
 const MAX_HISTORY_TURNS = 16;
 const MAX_CHATS = 10;
 const STORAGE_KEY = "waraq_ai_chats";
+const MODEL_KEY = "waraq_ai_model";
 
-async function askAI(messages, user) {
+// Apex = Gemini (strict quota, 25 msgs / 3h), Flare = Groq (loose quota, 30 msgs / 2h)
+const MODELS = {
+  apex: {
+    key: "apex",
+    name: "Apex",
+    desc: "Deep reasoning for hard problems",
+    hint: "Gemini",
+    color: "#5b6ee8",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 3l9 18H3L12 3zm0 5.5L7.2 18h2.1l1.1-2.4h3.2L14.7 18h2.1L12 8.5z" />
+      </svg>
+    ),
+  },
+  flare: {
+    key: "flare",
+    name: "Flare",
+    desc: "Fast and expressive for everyday work",
+    hint: "Groq",
+    color: "#e85d2c",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2c1 4-3 5-3 9a3 3 0 006 0c1.2 1 2 2.6 2 4.2A5.2 5.2 0 0112 20.4a5.2 5.2 0 01-5-5.2c0-4.6 4-6 5-13z" />
+      </svg>
+    ),
+  },
+};
+
+const CHIPS = ["Explain a concept", "Solve an equation", "Summarize a chapter", "Quiz me on a topic"];
+
+function BrandMark({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 34 34" fill="none">
+      <path d="M17 8L20 15L27 17L20 19L17 26L14 19L7 17L14 15L17 8Z" fill="url(#gMark)" />
+      <defs>
+        <linearGradient id="gMark" x1="7" y1="8" x2="27" y2="26" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#e85d2c" />
+          <stop offset="1" stopColor="#5b6ee8" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
+async function askAI(messages, user, model) {
   const trimmed = messages.slice(-MAX_HISTORY_TURNS);
   const token = await getAuthIdToken();
   if (!token) return "Sign in to chat with the AI Tutor.";
@@ -15,11 +60,19 @@ async function askAI(messages, user) {
     const res = await fetch("/api/ai-chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ messages: trimmed, user }),
-      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ messages: trimmed, user, model }),
+      signal: AbortSignal.timeout(20000),
     });
-    if (res.status === 429) return "You're sending too many messages. Please wait a moment.";
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
+    if (res.status === 429) {
+      if (data?.quotaResetsInMs) {
+        const mins = Math.ceil(data.quotaResetsInMs / 60000);
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return `You've hit your ${MODELS[model]?.name || "AI"} limit. It resets in ${h > 0 ? `${h}h ` : ""}${m}m.`;
+      }
+      return "You're sending too many messages. Please wait a moment.";
+    }
     if (data?.ok && data.text) return data.text;
     return "I'm having trouble connecting right now. Please check your internet and try again.";
   } catch {
@@ -33,6 +86,15 @@ function loadChats() {
 function saveChats(chats) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); } catch { /* storage full */ }
 }
+function loadModel() {
+  try {
+    const saved = localStorage.getItem(MODEL_KEY);
+    return MODELS[saved] ? saved : "apex";
+  } catch { return "apex"; }
+}
+function saveModel(m) {
+  try { localStorage.setItem(MODEL_KEY, m); } catch { /* storage full */ }
+}
 function makeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function chatTitle(messages) {
   const first = messages.find((m) => m.role === "user");
@@ -40,16 +102,9 @@ function chatTitle(messages) {
   return first.text.length > 40 ? first.text.slice(0, 40) + "…" : first.text;
 }
 
-const SUGGESTED_PROMPTS = [
-  { text: "Explain Newton's Second Law", tint: "indigo", icon: (<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></>) },
-  { text: "What is photosynthesis?", tint: "teal", icon: (<><path d="M12 2l9 5-9 5-9-5 9-5z" /><path d="M3 7v6a9 3 0 0018 0V7" /></>) },
-  { text: "Solve: 2x + 5 = 15", tint: "ember", icon: <path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 4.5A2.5 2.5 0 016.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15z" /> },
-  { text: "Tips for essay writing", tint: "indigo", icon: (<><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 4.5A2.5 2.5 0 016.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15z" /><path d="M8 7h8M8 11h8M8 15h5" /></>) },
-];
-
 export default function AITutor({ user, onHome }) {
   const firstName = (user.name || "Student").split(" ")[0];
-  const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const initials = (user.name || "Student").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   const [chats, setChats] = useState(() => {
     const saved = loadChats();
@@ -58,28 +113,44 @@ export default function AITutor({ user, onHome }) {
   const [activeChatId, setActiveChatId] = useState(() => chats[0]?.id || null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 768);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedModel, setSelectedModel] = useState(loadModel);
+  const pillRef = useRef(null);
+  const menuRef = useRef(null);
   const chatEnd = useRef(null);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
   const messages = activeChat?.messages || [];
+  const hasMessages = messages.length > 0;
 
-  // Persist chats to localStorage
-  useEffect(() => { saveChats(chats); }, [chats]);
-
-  // Scroll to top on mount
+  // Close the model dropdown when clicking outside
   useEffect(() => {
-    const container = document.querySelector(".tutor-page")?.closest("div[style]")?.parentElement;
-    if (container) container.scrollTop = 0;
-    window.scrollTo(0, 0);
+    function handleClickOutside(e) {
+      if (
+        pillRef.current && !pillRef.current.contains(e.target) &&
+        menuRef.current && !menuRef.current.contains(e.target)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
   }, []);
 
-  // Scroll to bottom on new messages
+  const activeModel = MODELS[selectedModel];
+
+  useEffect(() => { saveChats(chats); }, [chats]);
+  useEffect(() => { saveModel(selectedModel); }, [selectedModel]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeChatId]);
+
   useEffect(() => {
     if (messages.length > 0) {
       chatEnd.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, loading]);
+  }, [messages.length, loading]);
 
   const updateChat = useCallback((chatId, updater) => {
     setChats((prev) => prev.map((c) => c.id === chatId ? { ...c, ...updater(c) } : c));
@@ -91,11 +162,12 @@ export default function AITutor({ user, onHome }) {
     const chat = { id, title: "New chat", messages: [] };
     setChats((prev) => [chat, ...prev]);
     setActiveChatId(id);
+    setMenuOpen(false);
   };
 
   const deleteChat = (chatId) => {
     setChats((prev) => prev.filter((c) => c.id !== chatId));
-    setActiveChatId((prev) => {
+    setActiveChatId(() => {
       const remaining = chats.filter((c) => c.id !== chatId);
       return remaining[0]?.id || null;
     });
@@ -109,8 +181,8 @@ export default function AITutor({ user, onHome }) {
       return;
     }
     setInput("");
+    setMenuOpen(false);
 
-    // Create a new chat if none active
     let chatId = activeChatId;
     if (!chatId || !chats.find((c) => c.id === chatId)) {
       if (chats.length >= MAX_CHATS) return;
@@ -128,7 +200,7 @@ export default function AITutor({ user, onHome }) {
     setLoading(true);
     try {
       const currentMsgs = chats.find((c) => c.id === chatId)?.messages || [];
-      const reply = await askAI([...currentMsgs, userMsg], user);
+      const reply = await askAI([...currentMsgs, userMsg], user, selectedModel);
       updateChat(chatId, (c) => ({ messages: [...c.messages, { role: "assistant", text: reply }] }));
     } catch {
       updateChat(chatId, (c) => ({ messages: [...c.messages, { role: "assistant", text: "Something went wrong. Please try again." }] }));
@@ -136,31 +208,206 @@ export default function AITutor({ user, onHome }) {
     setLoading(false);
   };
 
-  const hasMessages = messages.length > 0;
-
   return (
-    <div className="tutor-layout">
-      {/* Sidebar */}
-      <aside className={`tutor-sidebar ${sidebarOpen ? "open" : ""}`}>
-        <div className="sidebar-header">
-          <button className="sidebar-new-chat" onClick={newChat} disabled={chats.length >= MAX_CHATS}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14" /></svg>
-            New Chat
-          </button>
+    <div className="tutor-app">
+      {/* ===== MAIN (chat) ===== */}
+      <div className={"main" + (hasMessages ? " chat-mode" : "")}>
+        <div className="stage">
+          {!hasMessages ? (
+            <>
+              <div className="greeting">
+                <svg className="mark" viewBox="0 0 34 34" fill="none">
+                  <circle cx="17" cy="17" r="16" stroke="url(#g1)" strokeWidth="2" />
+                  <path d="M17 8L20 15L27 17L20 19L17 26L14 19L7 17L14 15L17 8Z" fill="url(#g1)" />
+                  <defs>
+                    <linearGradient id="g1" x1="7" y1="8" x2="27" y2="26" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#e85d2c" />
+                      <stop offset="1" stopColor="#5b6ee8" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <h1>Hey {firstName}, welcome back</h1>
+                <p>Ask anything — {activeModel.name} ({activeModel.hint}) and {selectedModel === "apex" ? MODELS.flare.name : MODELS.apex.name} are ready.</p>
+              </div>
+
+              <div className="composer">
+                <textarea
+                  rows="1"
+                  placeholder={`Ask ${activeModel.name} anything...`}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+                />
+                <div className="composer-row">
+                  <div className="composer-right">
+                    <div
+                      className={`model-pill${menuOpen ? " open" : ""}`}
+                      ref={pillRef}
+                      onClick={() => setMenuOpen((v) => !v)}
+                    >
+                      <span className="glyph" style={{ color: activeModel.color }}>{activeModel.icon}</span>
+                      <span>{activeModel.name}</span>
+                      <span className="mode-label">{activeModel.hint}</span>
+                      <span className="chev">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                          <path d="M18 15l-6-6-6 6" />
+                        </svg>
+                      </span>
+                    </div>
+
+                    <div className={`model-menu${menuOpen ? " visible" : ""}`} ref={menuRef}>
+                      {Object.entries(MODELS).map(([key, model]) => (
+                        <div
+                          key={key}
+                          className={`model-option${selectedModel === key ? " selected" : ""}`}
+                          onClick={() => { setSelectedModel(key); setMenuOpen(false); }}
+                        >
+                          <span className={`glyph-wrap ${key}`}>{model.icon}</span>
+                          <div className="copy">
+                            <span className="name">{model.name} <em>{model.hint}</em></span>
+                            <span className="desc">{model.desc}</span>
+                          </div>
+                          <span className="check">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M20 6L9 17l-5-5" />
+                            </svg>
+                          </span>
+                        </div>
+                      ))}
+                      <div className="menu-divider" />
+                      <div className="menu-row">
+                        <span>Model</span>
+                        <span className="row-right">{activeModel.name} · {activeModel.hint}</span>
+                      </div>
+                    </div>
+
+                    <button className="send-btn" title="Send" onClick={() => send()} disabled={loading || !input.trim()}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 19V5M5 12l7-7 7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="chips">
+                {CHIPS.map((label) => (
+                  <div className="chip" key={label} onClick={() => send(label)}>{label}</div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="chat-view">
+              <div className="chat-head">
+                <button className="tutor-back" onClick={() => setActiveChatId(null)}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
+                  New chat
+                </button>
+                <div className="chat-model-tag">
+                  <span className="glyph" style={{ color: activeModel.color }}>{activeModel.icon}</span>
+                  <span>{activeModel.name} <em>{activeModel.hint}</em></span>
+                </div>
+              </div>
+              <div className="message-list">
+                {messages.map((m, i) => (
+                  <div className={`message ${m.role}`} key={i}>{m.text}</div>
+                ))}
+                {loading && (
+                  <div className="tutor-loading">
+                    <div className="tutor-dot" /><div className="tutor-dot" /><div className="tutor-dot" />
+                  </div>
+                )}
+                <div ref={chatEnd} />
+              </div>
+              <div className="composer">
+                <textarea
+                  rows="1"
+                  placeholder={`Ask ${activeModel.name} anything...`}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+                />
+                <div className="composer-row">
+                  <div className="composer-right">
+                    <div
+                      className={`model-pill${menuOpen ? " open" : ""}`}
+                      ref={pillRef}
+                      onClick={() => setMenuOpen((v) => !v)}
+                    >
+                      <span className="glyph" style={{ color: activeModel.color }}>{activeModel.icon}</span>
+                      <span>{activeModel.name}</span>
+                      <span className="mode-label">{activeModel.hint}</span>
+                      <span className="chev">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                          <path d="M18 15l-6-6-6 6" />
+                        </svg>
+                      </span>
+                    </div>
+
+                    <div className={`model-menu${menuOpen ? " visible" : ""}`} ref={menuRef}>
+                      {Object.entries(MODELS).map(([key, model]) => (
+                        <div key={key} className={`model-option${selectedModel === key ? " selected" : ""}`} onClick={() => { setSelectedModel(key); setMenuOpen(false); }}>
+                          <span className={`glyph-wrap ${key}`}>{model.icon}</span>
+                          <div className="copy">
+                            <span className="name">{model.name} <em>{model.hint}</em></span>
+                            <span className="desc">{model.desc}</span>
+                          </div>
+                          <span className="check">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                          </span>
+                        </div>
+                      ))}
+                      <div className="menu-divider" />
+                      <div className="menu-row">
+                        <span>Model</span>
+                        <span className="row-right">{activeModel.name} · {activeModel.hint}</span>
+                      </div>
+                    </div>
+
+                    <button className="send-btn" title="Send" onClick={() => send()} disabled={loading || !input.trim()}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 19V5M5 12l7-7 7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-        <div className="sidebar-list">
+      </div>
+
+      {/* ===== SIDEBAR (right) ===== */}
+      <div className="sidebar">
+        <div className="sb-top">
+          <div className="sb-brand">
+            <BrandMark />
+            <span>AI Tutor</span>
+          </div>
+          <div className="sb-home" onClick={onHome} title="Home">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-10.5z" /></svg>
+          </div>
+        </div>
+
+        <div className="sb-newchat" onClick={newChat} disabled={chats.length >= MAX_CHATS}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          New chat
+        </div>
+
+        <div className="sb-list">
+          {chats.length === 0 && <div className="sb-empty">No chats yet — ask your first question.</div>}
           {chats.map((chat) => (
             <div
               key={chat.id}
-              className={`sidebar-chat-item ${chat.id === activeChatId ? "active" : ""}`}
-              onClick={() => { setActiveChatId(chat.id); if (window.innerWidth <= 768) setSidebarOpen(false); }}
+              className={`sb-item${chat.id === activeChatId ? " active" : ""}`}
+              onClick={() => setActiveChatId(chat.id)}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="sidebar-chat-icon">
-                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-              </svg>
-              <span className="sidebar-chat-title">{chat.title}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
+              <span className="sb-item-title">{chat.title}</span>
               <button
-                className="sidebar-delete-btn"
+                className="sb-delete"
                 onClick={(e) => { e.stopPropagation(); deleteChat(chat.id); }}
                 title="Delete chat"
               >
@@ -169,101 +416,14 @@ export default function AITutor({ user, onHome }) {
             </div>
           ))}
         </div>
-        {chats.length >= MAX_CHATS && (
-          <div className="sidebar-limit">Max {MAX_CHATS} chats. Delete one to start a new chat.</div>
-        )}
-      </aside>
 
-      {/* Mobile backdrop */}
-      {sidebarOpen && <div className="tutor-sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
+        {chats.length >= MAX_CHATS && <div className="sb-limit">Max {MAX_CHATS} chats. Delete one to start a new chat.</div>}
 
-      {/* Main chat area */}
-      <div className="tutor-main">
-        {/* Topbar */}
-        <div className="tutor-topbar">
-          <div className="tutor-topbar-left">
-            <button className="tutor-sidebar-toggle" onClick={() => setSidebarOpen((p) => !p)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M3 12h18M3 6h18M3 18h18" /></svg>
-            </button>
-            <div className="tutor-identity">
-              <div className="tutor-avatar">{initials}</div>
-              <div>
-                <h1>AI Tutor</h1>
-                <div className="tutor-tag-row">
-                  <span className="tutor-tag">{user.board}</span>
-                  <span className="tutor-tag">Class {user.grade}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="tutor-topbar-right">
-            {hasMessages && (
-              <button className="tutor-new-btn" onClick={newChat} disabled={chats.length >= MAX_CHATS} title="New chat">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14" /></svg>
-                New Chat
-              </button>
-            )}
-            <button className="tutor-home-btn" onClick={onHome}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
-              Home
-            </button>
-          </div>
-        </div>
-
-        {/* Chat body */}
-        <div className="tutor-chat-body">
-          {!hasMessages ? (
-            <div className="tutor-welcome">
-              <div className="tutor-orb">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 2a3 3 0 013 3v1h1a3 3 0 013 3v3a3 3 0 01-3 3h-1v1a3 3 0 01-3 3 3 3 0 01-3-3v-1H8a3 3 0 01-3-3v-3a3 3 0 013-3h1V5a3 3 0 013-3z" />
-                  <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
-                  <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
-                </svg>
-              </div>
-              <h2>Hi {firstName}! I'm your Waraq AI Tutor</h2>
-              <p>Ask me anything about your Class {user.grade} subjects, or try one of these to get started.</p>
-              <div className="tutor-prompt-grid">
-                {SUGGESTED_PROMPTS.map((p) => (
-                  <button className="tutor-prompt-card" key={p.text} onClick={() => send(p.text)}>
-                    <div className={`tutor-prompt-icon tint-${p.tint}`}>
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{p.icon}</svg>
-                    </div>
-                    <span>{p.text}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="tutor-message-list">
-              {messages.map((m, i) => (
-                <div className={`tutor-message ${m.role}`} key={i}>{m.text}</div>
-              ))}
-              {loading && (
-                <div className="tutor-loading">
-                  <div className="tutor-dot" /><div className="tutor-dot" /><div className="tutor-dot" />
-                </div>
-              )}
-              <div ref={chatEnd} />
-            </div>
-          )}
-        </div>
-
-        {/* Input bar */}
-        <div className="tutor-input-bar">
-          <div className="tutor-input-wrap">
-            <input
-              type="text"
-              placeholder="Ask anything about your subjects..."
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && send()}
-            />
-            <button className="tutor-send-btn" onClick={() => send()} disabled={loading || !input.trim()}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
-                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
-              </svg>
-            </button>
+        <div className="sb-bottom">
+          <div className="sb-avatar">{initials || "AU"}</div>
+          <div className="who">
+            <span className="name">{user.name || "Ahmed"}</span>
+            <span className="plan">Waraq AI Tutor</span>
           </div>
         </div>
       </div>

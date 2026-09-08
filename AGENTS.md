@@ -13,6 +13,7 @@
 No test framework is configured. Verify changes with `npm run lint` then `npm run build`.
 
 ## Environment / secrets
+- **`FIREBASE DATA BASE KEY.json` (anywhere on disk, e.g. Downloads) is the user's private Firebase credential — a SECRET. NEVER read, inspect, print, upload, commit, or modify it, even if the user mentions it. Do not touch it, period.**
 - All config is read from `.env` via `import.meta.env.VITE_*` (Firebase keys, `VITE_RECAPTCHA_SITE_KEY`). `.env` is gitignored and contains secrets — never read, print, or commit it.
 - Vite only exposes env vars prefixed `VITE_`. Any client-side secret must use that prefix.
 - If `VITE_RECAPTCHA_SITE_KEY` is missing or App Check init throws, App Check is disabled (warns in console) — initialization is wrapped in try/catch.
@@ -20,6 +21,7 @@ No test framework is configured. Verify changes with `npm run lint` then `npm ru
 
 ## Serverless AI proxy (Vercel Functions)
 - `api/ai-chat.js` (AI Tutor) and `api/ai-mcq.js` (MCQ generation) proxy Gemini → Groq. They hold the keys, require a **Firebase ID token** (`Authorization: Bearer`, verified via `firebase-admin` using only `VITE_FIREBASE_PROJECT_ID` — no service account needed), and rate-limit per UID in-memory (`_utils.js`).
+- **Branded models**: **Apex = Gemini**, **Flare = Groq** (user-switchable in the UI, persisted in localStorage `waraq_ai_model`). Client sends `model: "apex" | "flare"` in the body; server whitelists it (default `apex`). AI Tutor quota: Apex **25 msgs / 3h**, Flare **30 msgs / 2h**. MCQ quota (when wired): Apex **80 / 3h**, Flare **100 / 2h**. Quotas are **durable** — `modelQuota` in `api/_utils.js` writes to Firestore `/rateLimits/{model:uid}` via the **admin SDK** (needs `FIREBASE_SERVICE_ACCOUNT`; fails OPEN to in-memory if missing or on error, never blocks the app). `firestore.rules` denies all client access to `/rateLimits`.
 - Client calls `fetch("/api/ai-chat")` / `fetch("/api/ai-mcq")` with the token from `getAuthIdToken()` (`src/firebase.js`). The client no longer calls Gemini/Groq directly; if the fetch fails it falls back to the static pool (MCQ) or a friendly message (AI Tutor).
 - `api/package.json` holds server-only deps (`firebase-admin`); Vercel installs it separately. It is NOT bundled into the client.
 - Verify after changes: client bundle must NOT contain `generativelanguage.googleapis.com`, `api.groq.com`, `GEMINI_KEY`, or `GROQ_KEY` (`npm run build`, then grep `dist/assets/*.js`).

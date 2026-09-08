@@ -112,6 +112,13 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // ── Durable Model Quotas ─────────────────────────────────────────────────
+    // Per-user, per-model quota counters (Apex/Flare). Server-only writes via
+    // the admin SDK (api/_utils.js modelQuota) — no client access.
+    match /rateLimits/{docId} {
+      allow read, list, create, update, delete: if false;
+    }
+
     // ── Quiz History (subcollection under each user) ──────────────────────────
     // Only the owner can read/write their own quiz history.
     match /users/{userId}/quizHistory/{docId} {

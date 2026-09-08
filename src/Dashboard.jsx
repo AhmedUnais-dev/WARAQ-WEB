@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { T, G, NAV, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser } from "./theme";
+import { T, G, NAV, useTheme, setDarkTheme, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser } from "./theme";
 import "./Dashboard.css";
+import "./dark.css";
 import Subjects from "./Subjects";
 import AITutor from "./AITutor";
 import MCQPractice from "./MCQPractice";
@@ -13,6 +14,14 @@ import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import AvatarPicker, { getAvatarOption } from "./AvatarPicker";
 
 const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconMCQ, streak: IconMCQ };
+
+function IconTheme({ active }) {
+  return (
+    <svg style={{ width: 16, height: 16, flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke={active ? "#fff" : "#9AA3B5"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+    </svg>
+  );
+}
 
 function relativeTime(ts) {
   if (!ts) return "";
@@ -190,7 +199,7 @@ function VerificationBanner() {
   };
 
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "#FFF8E1", border: `1px solid #F5E6B8`, borderRadius: 10, padding: "10px 16px", marginBottom: 18 }}>
+    <div className="verify-banner" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "#FFF8E1", border: `1px solid #F5E6B8`, borderRadius: 10, padding: "10px 16px", marginBottom: 18 }}>
       <div style={{ fontSize: 12.5, color: T.text }}>
         <span style={{ fontWeight: 600 }}>Verify your email</span> — {status === "ok" ? "Verification link sent. Check your inbox." : "confirm it to secure your account."}
       </div>
@@ -268,13 +277,13 @@ function Account({ user, onLogout, onUserUpdate }) {
         )}
         <button 
           onClick={() => setShowAvatarPicker(!showAvatarPicker)}
-          style={{ padding: "8px 16px", borderRadius: 8, border: `1px solid ${T.border}`, background: "#fff", color: T.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+          style={{ padding: "8px 16px", borderRadius: 8, border: `1px solid ${T.border}`, background: T.card, color: T.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
         >
           {showAvatarPicker ? "Close" : "Change Avatar"}
         </button>
       </div>
       {showAvatarPicker && (
-        <div style={{ marginBottom: 20, padding: 16, background: "#F8F9FA", borderRadius: 10 }}>
+        <div style={{ marginBottom: 20, padding: 16, background: T.card, borderRadius: 10, border: `1px solid ${T.border}` }}>
           <AvatarPicker 
             currentAvatarId={user.avatar} 
             onSaved={(avatarId) => {
@@ -286,67 +295,67 @@ function Account({ user, onLogout, onUserUpdate }) {
       )}
 
       {/* Name */}
-      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: `1px solid ${T.border}`, fontSize: 13 }}>
         <span style={{ color: T.sub }}>Name</span><span style={{ color: T.text, fontWeight: 500 }}>{user.name}</span>
       </div>
       {/* Email */}
-      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: `1px solid ${T.border}`, fontSize: 13 }}>
         <span style={{ color: T.sub }}>Email</span><span style={{ color: T.text, fontWeight: 500 }}>{user.email}</span>
       </div>
 
       {/* School — editable 1 time */}
-      <div style={{ padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+      <div style={{ padding: "10px 0", borderBottom: `1px solid ${T.border}`, fontSize: 13 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ color: T.sub }}>School</span>
           {editingSchool ? (
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <input value={schoolValue} onChange={(e) => setSchoolValue(e.target.value)} maxLength={200}
-                style={{ width: 160, padding: "5px 8px", borderRadius: 6, border: `1px solid ${T.border}`, fontSize: 12, outline: "none" }} />
+                style={{ width: 160, padding: "5px 8px", borderRadius: 6, border: `1px solid ${T.border}`, fontSize: 12, outline: "none", background: T.card, color: T.text }} />
               <button onClick={saveSchool} disabled={saving}
                 style={{ padding: "4px 10px", borderRadius: 6, border: "none", background: G, color: "#fff", fontSize: 11, fontWeight: 600, cursor: saving ? "wait" : "pointer" }}>{saving ? "..." : "Save"}</button>
               <button onClick={() => { setEditingSchool(false); setSchoolValue(user.school); }}
-                style={{ padding: "4px 8px", borderRadius: 6, border: `1px solid ${T.border}`, background: "#fff", color: T.sub, fontSize: 11, cursor: "pointer" }}>Cancel</button>
+                style={{ padding: "4px 8px", borderRadius: 6, border: `1px solid ${T.border}`, background: T.card, color: T.sub, fontSize: 11, cursor: "pointer" }}>Cancel</button>
             </div>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ color: T.text, fontWeight: 500 }}>{user.school}</span>
               {!schoolEdited ? (
                 <button onClick={() => setEditingSchool(true)}
-                  style={{ padding: "3px 8px", borderRadius: 5, border: `1px solid ${T.border}`, background: "#fff", color: T.primary, fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Edit</button>
+                  style={{ padding: "3px 8px", borderRadius: 5, border: `1px solid ${T.border}`, background: T.card, color: T.primary, fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Edit</button>
               ) : (
-                <span style={{ fontSize: 9, color: "#aaa", fontStyle: "italic" }}>locked</span>
+                <span style={{ fontSize: 9, color: T.muted, fontStyle: "italic" }}>locked</span>
               )}
             </div>
           )}
         </div>
-        {!schoolEdited && !editingSchool && <div style={{ fontSize: 10, color: "#aaa", marginTop: 2 }}>You can edit this once</div>}
+        {!schoolEdited && !editingSchool && <div style={{ fontSize: 10, color: T.muted, marginTop: 2 }}>You can edit this once</div>}
       </div>
 
       {/* Board */}
-      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: `1px solid ${T.border}`, fontSize: 13 }}>
         <span style={{ color: T.sub }}>Board</span><span style={{ color: T.text, fontWeight: 500 }}>{user.board}</span>
       </div>
 
       {/* Grade — editable unlimited */}
-      <div style={{ padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+      <div style={{ padding: "10px 0", borderBottom: `1px solid ${T.border}`, fontSize: 13 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ color: T.sub }}>Class</span>
           {editingGrade ? (
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <select value={gradeValue} onChange={(e) => setGradeValue(e.target.value)}
-                style={{ padding: "5px 8px", borderRadius: 6, border: `1px solid ${T.border}`, fontSize: 12, outline: "none", background: "#fff" }}>
+                style={{ padding: "5px 8px", borderRadius: 6, border: `1px solid ${T.border}`, fontSize: 12, outline: "none", background: T.card, color: T.text }}>
                 {["9","10","11","12"].map(g => <option key={g} value={g}>{g}th</option>)}
               </select>
               <button onClick={saveGrade} disabled={saving}
                 style={{ padding: "4px 10px", borderRadius: 6, border: "none", background: G, color: "#fff", fontSize: 11, fontWeight: 600, cursor: saving ? "wait" : "pointer" }}>{saving ? "..." : "Save"}</button>
               <button onClick={() => { setEditingGrade(false); setGradeValue(user.grade); }}
-                style={{ padding: "4px 8px", borderRadius: 6, border: `1px solid ${T.border}`, background: "#fff", color: T.sub, fontSize: 11, cursor: "pointer" }}>Cancel</button>
+                style={{ padding: "4px 8px", borderRadius: 6, border: `1px solid ${T.border}`, background: T.card, color: T.sub, fontSize: 11, cursor: "pointer" }}>Cancel</button>
             </div>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ color: T.text, fontWeight: 500 }}>{user.grade}th</span>
               <button onClick={() => setEditingGrade(true)}
-                style={{ padding: "3px 8px", borderRadius: 5, border: `1px solid ${T.border}`, background: "#fff", color: T.primary, fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Edit</button>
+                style={{ padding: "3px 8px", borderRadius: 5, border: `1px solid ${T.border}`, background: T.card, color: T.primary, fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Edit</button>
             </div>
           )}
         </div>
@@ -354,7 +363,7 @@ function Account({ user, onLogout, onUserUpdate }) {
 
       {/* Stream */}
       {user.stream !== "none" && (
-        <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #F0F1F5", fontSize: 13 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: `1px solid ${T.border}`, fontSize: 13 }}>
           <span style={{ color: T.sub }}>Stream</span><span style={{ color: T.text, fontWeight: 500 }}>{user.stream}</span>
         </div>
       )}
@@ -373,12 +382,12 @@ function Account({ user, onLogout, onUserUpdate }) {
         </div>
       )}
       {earned.length === 0 && (
-        <div style={{ marginTop: 20, background: "#F8F9FA", borderRadius: 10, padding: 14, textAlign: "center" }}>
+        <div style={{ marginTop: 20, background: T.card, borderRadius: 10, padding: 14, textAlign: "center", border: `1px solid ${T.border}` }}>
           <div style={{ fontSize: 20, marginBottom: 4 }}>{String.fromCodePoint(0x1F3C5)}</div>
           <div style={{ fontSize: 12, color: T.sub, fontWeight: 500 }}>Complete a {7 - (streak || 0)}-day streak to earn your first badge!</div>
         </div>
       )}
-      <button onClick={onLogout} style={{ marginTop: 18, width: "100%", padding: "10px 0", borderRadius: 8, border: `1px solid ${T.danger}`, background: "#fff", color: T.danger, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Log out</button>
+      <button onClick={onLogout} style={{ marginTop: 18, width: "100%", padding: "10px 0", borderRadius: 8, border: `1px solid ${T.danger}`, background: T.card, color: T.danger, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Log out</button>
     </div>
   );
 }
@@ -467,8 +476,24 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   const [active, setActive] = useState("home");
   const [streakData, setStreakData] = useState(null);
   const [freshUser, setFreshUser] = useState(user);
+  const [dark, setDark] = useState(() => {
+    try { return localStorage.getItem("waraq_dark") === "1"; } catch { return false; }
+  });
+  useTheme();
   const initials = (freshUser.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
   const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", account:"Account", streak:"Daily Streak" };
+
+  // Apply/persist the theme, and reset it on logout so Landing/Auth stay light.
+  useEffect(() => {
+    setDarkTheme(dark);
+    document.body.classList.toggle("dark-mode", dark);
+    try { localStorage.setItem("waraq_dark", dark ? "1" : "0"); } catch { /* storage unavailable */ }
+  }, [dark]);
+  useEffect(() => () => {
+    setDarkTheme(false);
+    document.body.classList.remove("dark-mode");
+  }, []);
+  const toggleDark = () => setDark((v) => !v);
 
   // Refetch user profile when returning to home/account (quiz may have updated stats)
   useEffect(() => {
@@ -534,13 +559,18 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           );
         })}
         <div style={{ flex: 1 }} />
-        <div onClick={() => setActive("account")} style={{ padding: "9px 12px", borderRadius: 8, background: active==="account" ? T.sidebarActive : "transparent", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 14, marginTop: 8, color: active==="account" ? "#fff" : T.sidebarText, fontSize: 13, fontWeight: active==="account" ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+        <div onClick={toggleDark} style={{ padding: "9px 12px", borderRadius: 8, background: "transparent", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 14, marginTop: 8, color: T.sidebarText, fontSize: 13, fontWeight: 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+          <IconTheme active={dark} />
+          Dark mode
+          <span style={{ marginLeft: "auto", fontSize: 10.5, fontWeight: 700, color: dark ? "#8b91ff" : "#6E7480" }}>{dark ? "ON" : "OFF"}</span>
+        </div>
+        <div onClick={() => setActive("account")} style={{ padding: "9px 12px", borderRadius: 8, background: active==="account" ? T.sidebarActive : "transparent", color: active==="account" ? "#fff" : T.sidebarText, fontSize: 13, fontWeight: active==="account" ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
           <IconUser active={active==="account"} />
           Account
         </div>
       </div>
       <div className="dash-main" style={{ flex: 1, padding: 22, overflowY: "auto", maxHeight: "100vh" }}>
-        {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && (
+        {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && active !== "mcq" && (
         <div className="dash-topbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#EEF0FF", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
@@ -549,9 +579,14 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
               <div style={{ fontSize: 11.5, color: T.sub }}>{freshUser.school} · {freshUser.board} · Class {freshUser.grade}{freshUser.stream!=="none" ? ` · ${freshUser.stream}` : ""}</div>
             </div>
           </div>
-          <button onClick={goHome} className="dash-home-btn">
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button onClick={toggleDark} className="dash-dark-btn" title={dark ? "Switch to light mode" : "Switch to dark mode"}>
+              <IconTheme active={dark} />
+            </button>
+            <button onClick={goHome} className="dash-home-btn">
               ← Home
             </button>
+          </div>
         </div>
         )}
         {active==="home" && <Home user={freshUser} onNavigate={setActive} />}
@@ -578,8 +613,16 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
 
       {/* Mobile bottom nav — only visible on small screens */}
       <nav className="dash-bottom-nav">
-        {[{ id: "home", icon: IconHome, label: "Home" }, { id: "mcq", icon: IconMCQ, label: "Quiz" }, { id: "ai", icon: IconAI, label: "AI" }, { id: "leaderboard", icon: IconTrophy, label: "Rank" }, { id: "account", icon: IconUser, label: "You" }].map((n) => {
+        {[{ id: "home", icon: IconHome, label: "Home" }, { id: "mcq", icon: IconMCQ, label: "Quiz" }, { id: "ai", icon: IconAI, label: "AI" }, { id: "leaderboard", icon: IconTrophy, label: "Rank" }, { id: "account", icon: IconUser, label: "You" }, { id: "theme", icon: IconTheme, label: dark ? "Light" : "Dark" }].map((n) => {
           const isActive = active === n.id;
+          if (n.id === "theme") {
+            return (
+              <div key={n.id} className={`dash-bottom-item${dark ? " active" : ""}`} onClick={toggleDark}>
+                <n.icon active={dark} />
+                <span>{n.label}</span>
+              </div>
+            );
+          }
           return (
             <div key={n.id} className={`dash-bottom-item${isActive ? " active" : ""}`} onClick={() => setActive(n.id)}>
               <n.icon active={isActive} />

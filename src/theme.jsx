@@ -1,20 +1,75 @@
-export const T = {
+// src/theme.jsx — design tokens + reactive dark-mode theme
+import { useState, useEffect } from "react";
+
+const LIGHT = {
   bg: "#F7F8FA",
   card: "#FFFFFF",
   border: "#E4E7EC",
+  text: "#151821",
+  sub: "#6B7280",
+  muted: "#9AA1AE",
   primary: "#5B5EF4",
   primaryDark: "#4548D6",
+};
+
+const DARK = {
+  bg: "#0E1116",
+  card: "#171A21",
+  border: "#262B33",
+  text: "#E9EBF0",
+  sub: "#9AA3B1",
+  muted: "#6E7480",
+  primary: "#7C80FF",
+  primaryDark: "#5B5EF4",
+};
+
+export const T = {
+  ...LIGHT,
   accent: "#00A389",
   gold: "#B8860B",
   danger: "#D9412F",
   success: "#1E9E5A",
-  text: "#151821",
-  sub: "#6B7280",
-  muted: "#9AA1AE",
   sidebar: "#151821",
   sidebarText: "#9AA3B5",
   sidebarActive: "rgba(91,94,244,0.18)",
 };
+
+let darkEnabled = false;
+const listeners = new Set();
+
+function applyTheme() {
+  const src = darkEnabled ? DARK : LIGHT;
+  T.bg = src.bg;
+  T.card = src.card;
+  T.border = src.border;
+  T.text = src.text;
+  T.sub = src.sub;
+  T.muted = src.muted;
+  T.primary = src.primary;
+  T.primaryDark = src.primaryDark;
+  listeners.forEach((l) => l());
+}
+
+export function setDarkTheme(v) {
+  const next = v === true;
+  if (darkEnabled === next) return;
+  darkEnabled = next;
+  applyTheme();
+}
+
+export function isDarkTheme() {
+  return darkEnabled;
+}
+
+// Re-render the calling component whenever the theme flips.
+export function useTheme() {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    listeners.add(setTick);
+    return () => listeners.delete(setTick);
+  }, []);
+  return darkEnabled;
+}
 
 export const G = `linear-gradient(135deg,${T.primary},${T.primaryDark})`;
 

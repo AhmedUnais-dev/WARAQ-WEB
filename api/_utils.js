@@ -128,7 +128,7 @@ export async function savePoolQuestion(q) {
 
 // In-memory per-UID rate limiter. Resets each cold start (periodic, coalesced
 // per key). Good enough to stop scripted abuse; not a durable cross-instance
-// throttle.
+// throttle. Kept as the burst guard for all endpoints.
 const buckets = new Map();
 function incr(key, now, windowMs) {
   const cur = buckets.get(key);
@@ -147,6 +147,77 @@ export function rateLimitUser(uid, { max = 30, windowMs = 60000 } = {}) {
     count,
     retryAfterMs: Math.max(0, windowMs - (now - (buckets.get(`u:${uid}`)?.start || now))),
   };
+}
+
+// ── Durable per-user, per-model quota (Claude-style rolling window) ──────────
+// Backed by Firestore /rateLimits/{key} so it survives cold starts and is
+// global across Vercel instances. Fixed rolling window per model:
+//   Apex (Gemini) -> 3h window
+//   Flare (Groq)   -> 2h window
+// Requires FIREBASE_SERVICE_ACCOUNT; if missing or on error it FAILS OPEN
+// (allows the call) so the app never breaks, just degrades to the in-memory
+// burst guard above.
+const MODEL_WINDOWS = {
+  apex: 3 * 60 * 60 * 1000, // 3h
+  flare: 2 * 60 * 60 * 1000, // 2h
+};
+
+export function getFirebaseAdminStrict() {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) return null;
+  try {
+    const sa = JSON.parse(raw);
+    if (!sa.project_id || !sa.client_email || !sa.private_key) return null;
+    return getFirebaseAdmin();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Consume 1 quota unit for a per-user, per-model window.
+ * Returns { ok, used, max, resetsInMs }.
+ *   ok=true  -> allowed and 1 consumed
+ *   ok=false -> not allowed (caller should NOT call the AI)
+ */
+export async function modelQuota(uid, model, max) {
+  const key = `${model}:${uid}`;
+  const windowMs = MODEL_WINDOWS[model] || 3 * 60 * 60 * 1000;
+  const now = Date.now();
+  try {
+    const admin = getFirebaseAdminStrict();
+    if (!admin) {
+      // No service account -> fall back to in-memory (loosened burst guard).
+      const count = incr(`q:${key}`, now, windowMs);
+      const resetsInMs = Math.max(0, windowMs - (now - (buckets.get(`q:${key}`)?.start || now)));
+      return { ok: count <= max, used: count, max, resetsInMs };
+    }
+    const db = getFirestore(admin);
+    const ref = db.doc(`rateLimits/${key}`);
+    const result = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const data = snap.exists ? snap.data() : null;
+      let windowStart = data?.windowStart || now;
+      let count = 0;
+      if (snap.exists && now - windowStart < windowMs) {
+        count = data.count || 0;
+      } else {
+        windowStart = now; // new window
+      }
+      if (count >= max) {
+        const resetsInMs = Math.max(0, windowMs - (now - windowStart));
+        return { ok: false, used: count, max, resetsInMs, windowStart };
+      }
+      const next = count + 1;
+      tx.set(ref, { windowStart, count: next });
+      return { ok: true, used: next, max, resetsInMs: 0, windowStart };
+    });
+    return { ok: result.ok, used: result.used, max: result.max, resetsInMs: result.resetsInMs };
+  } catch (err) {
+    // Fail open on any Firestore error — never block a student because of quota bookkeeping.
+    console.error("[WARAQ] modelQuota error (fail-open):", err?.code || err?.message || err);
+    return { ok: true, used: 0, max, resetsInMs: 0 };
+  }
 }
 
 /** Send a small JSON error. */
