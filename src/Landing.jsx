@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { T, btnPrimary, btnSecondary } from "./theme";
 import PrivacyPolicy from "./PrivacyPolicy";
+import Footer from "./Footer";
 import "./Landing.css";
 
 function Logo() {
@@ -153,36 +154,7 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
       <FaqSection />
 
       {/* FOOTER */}
-      <div className="landing-footer">
-        <div>
-          <Logo />
-          <div style={{ fontSize: 12, color: T.sub, marginTop: 10, lineHeight: 1.6 }}>Pakistan's board exam prep app — AI tutor, past papers, and live rankings, all free.</div>
-        </div>
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>PRODUCT</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: T.sub }}>
-            <span>How it works</span>
-            <span>Subjects</span>
-            <span>Leaderboard</span>
-          </div>
-        </div>
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>SUPPORT</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: T.sub }}>
-            <span>support@waraq.app</span>
-          </div>
-        </div>
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>LEGAL</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: T.sub }}>
-            <span>Terms of Use</span>
-            <span style={{ cursor: "pointer" }} onClick={() => setShowPrivacy(true)}>Privacy Policy</span>
-          </div>
-        </div>
-      </div>
-      <div className="landing-copyright">
-        © 2026 WARAQ APEX · Made in Pakistan 🇵🇰
-      </div>
+      <Footer onShowPrivacy={() => setShowPrivacy(true)} />
       {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
     </div>
   );

@@ -69,24 +69,6 @@
   background: #14151f;
   padding: 56px 32px;
 }
-.landing-footer {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 48px 32px;
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  gap: 24px;
-}
-.landing-footer span {
-  cursor: default;
-}
-.landing-copyright {
-  border-top: 1px solid #e7e8f2;
-  padding: 16px 32px;
-  font-size: 12px;
-  color: #8a8d9f;
-  text-align: center;
-}
 
 /* ── Mobile ── */
 @media (max-width: 768px) {
@@ -100,7 +82,6 @@
   .landing-hero-sub { font-size: 14px; }
   .landing-features { grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px 16px 40px; }
   .landing-about { padding: 36px 16px; }
-  .landing-footer { grid-template-columns: 1fr 1fr; gap: 20px; padding: 32px 16px; }
 }
 
 @media (max-width: 480px) {
@@ -112,7 +93,6 @@
   .landing-hero-sub { font-size: 13px; max-width: 100%; }
   .landing-features { grid-template-columns: 1fr; gap: 10px; padding: 12px 14px 32px; }
   .landing-about { padding: 28px 14px; }
-  .landing-footer { grid-template-columns: 1fr; gap: 16px; padding: 24px 14px; }
 }
 
 /* FAQ */
