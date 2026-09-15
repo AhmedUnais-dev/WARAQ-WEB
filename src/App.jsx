@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Landing from "./Landing";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
@@ -23,6 +23,13 @@ const fallbackProfile = (fb) => ({
   grade: "9",
   stream: "none",
 });
+
+// Reset the dashboard-only dark theme to LIGHT before any non-dashboard screen.
+const forceLightTheme = () => {
+  setDarkTheme(false);
+  document.documentElement.classList.remove("dark-mode");
+  document.body.classList.remove("dark-mode");
+};
 
 /**
  * Fetch a user profile, retrying on transient errors / the signup write race
@@ -60,6 +67,7 @@ export default function App() {
       if (!firebaseUser) {
         expectedUidRef.current = null;
         setUser(null);
+        forceLightTheme();
         setScreen("landing");
         return;
       }
@@ -67,6 +75,7 @@ export default function App() {
       expectedUidRef.current = uid;
       setUser(fallbackProfile(firebaseUser));
       // Always land on the main page after login — user clicks "Go to Dashboard"
+      forceLightTheme();
       setScreen("landing");
       fetchProfileWithRetry(uid, 3).then((profile) => {
         if (expectedUidRef.current !== uid) return;
@@ -93,18 +102,19 @@ export default function App() {
     return () => clearTimeout(t);
   }, [screen]);
 
-  // Dark mode is dashboard-only: landing/auth/onboarding must ALWAYS be light,
-  // regardless of the saved preference or how we got here.
-  useEffect(() => {
+  // Dashboard can leave the page with a dark theme active. Landing/auth/onboarding
+  // must ALWAYS be light, so re-force it synchronously (before paint) and tick so
+  // those screens re-render with the LIGHT tokens (T is mutated in place).
+  const [, forceRender] = useState(0);
+  useLayoutEffect(() => {
     if (screen === "landing" || screen === "auth" || screen === "onboarding") {
-      setDarkTheme(false);
-      document.documentElement.classList.remove("dark-mode");
-      document.body.classList.remove("dark-mode");
+      forceLightTheme();
+      forceRender((t) => t + 1);
     }
   }, [screen]);
 
-  const goToSignUp = () => { setAuthMode("signup"); setScreen("auth"); };
-  const goToSignIn = () => { setAuthMode("signin"); setScreen("auth"); };
+  const goToSignUp = () => { forceLightTheme(); setAuthMode("signup"); setScreen("auth"); };
+  const goToSignIn = () => { forceLightTheme(); setAuthMode("signin"); setScreen("auth"); };
   // User clicks "Go to Dashboard" on Landing page
   const goToDashboard = () => {
     if (!user) return;
@@ -140,11 +150,13 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    forceLightTheme();
     try { await logOut(); } catch { /* ignore */ }
     // listenAuth will fire and set screen to "landing"
   };
 
   const handleOnboarding = async (profile) => {
+    forceLightTheme();
     try {
       await updateUserProfile(profile.uid, {
         name: profile.name,
@@ -167,6 +179,6 @@ export default function App() {
   if (screen === "loading") return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
   if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} />;
   if (screen === "onboarding" && user) return <Onboarding user={user} onSubmit={handleOnboarding} />;
-  if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} onGoHome={() => setScreen("landing")} onUserUpdate={(p) => setUser((prev) => ({ ...prev, ...p }))} />;
+  if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} onGoHome={() => { forceLightTheme(); setScreen("landing"); }} onUserUpdate={(p) => setUser((prev) => ({ ...prev, ...p }))} />;
   return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} />;
 }
