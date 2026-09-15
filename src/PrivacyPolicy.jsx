@@ -69,7 +69,7 @@ export default function PrivacyPolicy({ onClose }) {
           <p>Your data is kept as long as your account exists. We don't automatically delete inactive accounts.</p>
 
           <h3>8. Deleting Your Account</h3>
-          <p>You can request deletion of your account and all associated data by emailing us at <strong>support@waraq.app</strong>. We'll process your request within 30 days.</p>
+          <p>You can request deletion of your account and all associated data by emailing us at <strong>supportwaraq.app@gmail.com</strong>. We'll process your request within 30 days.</p>
           <p>Once deleted, your data cannot be recovered.</p>
 
           <h3>9. For Students Under 18</h3>
@@ -83,7 +83,7 @@ export default function PrivacyPolicy({ onClose }) {
 
           <h3>12. Contact Us</h3>
           <p>Questions about this policy? Reach us at:</p>
-          <p><strong>support@waraq.app</strong></p>
+          <p><strong>supportwaraq.app@gmail.com</strong></p>
 
           <p className="pp-footer-note">WARAQ is made in Pakistan 🇵🇰 for Sindh Board students. We respect your privacy and are committed to protecting your data.</p>
         </div>

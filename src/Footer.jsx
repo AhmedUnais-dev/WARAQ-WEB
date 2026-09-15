@@ -35,9 +35,9 @@ export default function Footer({ onShowPrivacy }) {
           <div className="footer-col">
             <h4>Support</h4>
             <ul>
-              <li><a href="mailto:support@waraq.app">support@waraq.app</a></li>
+              <li><a href="mailto:supportwaraq.app@gmail.com">supportwaraq.app@gmail.com</a></li>
               <li><a href="#faq">Help centre</a></li>
-              <li><a href="mailto:support@waraq.app?subject=Report%20an%20issue">Report an issue</a></li>
+              <li><a href="mailto:supportwaraq.app@gmail.com?subject=Report%20an%20issue">Report an issue</a></li>
             </ul>
           </div>
 
