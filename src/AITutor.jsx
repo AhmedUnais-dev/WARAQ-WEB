@@ -200,10 +200,9 @@ export default function AITutor({ user, onHome }) {
       const currentMsgs = chats.find((c) => c.id === chatId)?.messages || [];
       const reply = await askAI([...currentMsgs, userMsg], user, selectedModel);
       updateChat(chatId, (c) => ({ messages: [...c.messages, { role: "assistant", text: reply }] }));
-    } catch {
-      updateChat(chatId, (c) => ({ messages: [...c.messages, { role: "assistant", text: "Something went wrong. Please try again." }] }));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (

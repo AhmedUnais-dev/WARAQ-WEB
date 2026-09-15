@@ -353,6 +353,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
 
       setQuestions(pickRandom(generated, Math.min(numQ, generated.length)));
       setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(30);
+      quizIdRef.current = null; // fresh result ID per quiz — Retry must not reuse the old one
       setStep("quiz");
     } catch {
       setStep("count");

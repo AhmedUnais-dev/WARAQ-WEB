@@ -43,7 +43,7 @@ function HeatDots({ score, tier }) {
   );
 }
 
-export default function Subjects({ user, onNavigate, onHome }) {
+export default function Subjects({ user, onHome }) {
   const userGrade = String(user?.grade || "9");
   const [activeGrade, setActiveGrade] = useState(
     GRADES.includes(`${userGrade}th`) ? `${userGrade}th` : GRADES[0]

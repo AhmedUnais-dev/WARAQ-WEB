@@ -37,6 +37,10 @@ export const T = {
 let darkEnabled = false;
 const listeners = new Set();
 
+// Live gradient — reassigned by applyTheme so dark-mode screens re-render
+// with the dark primary colors (Dashboard subscribes via useTheme()).
+export let G = `linear-gradient(135deg,${LIGHT.primary},${LIGHT.primaryDark})`;
+
 function applyTheme() {
   const src = darkEnabled ? DARK : LIGHT;
   T.bg = src.bg;
@@ -47,6 +51,7 @@ function applyTheme() {
   T.muted = src.muted;
   T.primary = src.primary;
   T.primaryDark = src.primaryDark;
+  G = `linear-gradient(135deg,${src.primary},${src.primaryDark})`;
   listeners.forEach((l) => l());
 }
 
@@ -55,10 +60,6 @@ export function setDarkTheme(v) {
   if (darkEnabled === next) return;
   darkEnabled = next;
   applyTheme();
-}
-
-export function isDarkTheme() {
-  return darkEnabled;
 }
 
 // Re-render the calling component whenever the theme flips.
@@ -70,8 +71,6 @@ export function useTheme() {
   }, []);
   return darkEnabled;
 }
-
-export const G = `linear-gradient(135deg,${T.primary},${T.primaryDark})`;
 
 export const STREAMS = ["Pre-Engineering", "Pre-Medical", "Computer Science", "Commerce"];
 
@@ -164,12 +163,6 @@ export function IconUser({ active }) {
       <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
       <circle cx="12" cy="7" r="4" />
     </svg>
-  );
-}
-
-export function IconChevronRight() {
-  return (
-    <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
   );
 }
 

@@ -81,8 +81,6 @@ export default function Onboarding({ user, onSubmit }) {
         grade,
         stream: needsStream ? stream : "none",
       });
-    } catch {
-      setErrors({ general: "Something went wrong. Please try again." });
     } finally {
       setLoading(false);
     }

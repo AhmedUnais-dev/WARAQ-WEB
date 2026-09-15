@@ -78,7 +78,7 @@
     color: var(--text-primary);
   }
 
-  .sb-collapse, .sb-home {
+  .sb-home {
     width: 28px;
     height: 28px;
     border-radius: var(--radius-sm);
@@ -90,7 +90,7 @@
     flex-shrink: 0;
   }
 
-  .sb-collapse:hover, .sb-home:hover {
+  .sb-home:hover {
     background: var(--border-soft);
     color: var(--text-primary);
   }
@@ -117,29 +117,6 @@
   }
 
   .sb-newchat svg { flex-shrink: 0; color: var(--text-secondary); }
-
-  .sb-search {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    color: var(--text-tertiary);
-    font-size: 13.5px;
-    cursor: pointer;
-    border-radius: var(--radius-md);
-    margin-bottom: 14px;
-  }
-
-  .sb-search:hover { background: var(--border-soft); }
-
-  .sb-section-label {
-    font-size: 11.5px;
-    font-weight: 600;
-    text-transform: none;
-    color: var(--text-tertiary);
-    padding: 6px 10px 6px;
-    letter-spacing: 0.01em;
-  }
 
   .sb-list {
     display: flex;
@@ -329,14 +306,6 @@
     flex-shrink: 0;
   }
 
-  .model-pill .mode-label {
-    color: var(--text-tertiary);
-    font-weight: 400;
-    padding-left: 6px;
-    margin-left: 2px;
-    border-left: 1px solid var(--border);
-  }
-
   .model-pill .chev { color: var(--text-tertiary); display: flex; transition: transform 0.15s ease; }
   .model-pill.open .chev { transform: rotate(180deg); }
 
@@ -483,7 +452,6 @@
     border-radius: 999px;
   }
   .chat-model-tag .glyph { display: flex; }
-  .chat-model-tag em { font-style: normal; color: var(--text-tertiary); font-size: 12px; }
 
   .message-list {
     flex: 1;

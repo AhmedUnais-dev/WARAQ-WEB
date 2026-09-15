@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { T, G, NAV, useTheme, setDarkTheme, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser, IconRadar } from "./theme";
 import "./Dashboard.css";
 import "./dark.css";
@@ -488,9 +488,10 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem("waraq_dark") === "1"; } catch { return false; }
   });
+  const mainRef = useRef(null);
   useTheme();
   const initials = (freshUser.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
-  const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", account:"Account", streak:"Daily Streak" };
+  const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", radar:"Weak Spot Radar", account:"Account", streak:"Daily Streak" };
 
   // Apply/persist the theme, and reset it on logout so Landing/Auth stay light.
   const applyDark = (v) => {
@@ -507,8 +508,11 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     document.documentElement.classList.remove("dark-mode");
     document.body.classList.remove("dark-mode");
   }, []);
-  // Apply instantly on click (no wait for a re-render/effect).
-  const toggleDark = () => setDark((v) => { applyDark(!v); return !v; });
+  // Apply instantly on click (state effect above keeps the DOM in sync).
+  const toggleDark = () => { applyDark(!dark); setDark(!dark); };
+
+  // Keep local copy in sync with the prop (profile edits/refetches from parent).
+  useEffect(() => { setFreshUser(user); }, [user]);
 
   // Refetch user profile when returning to home/account (quiz may have updated stats)
   useEffect(() => {
@@ -524,8 +528,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
 
   // Reset scroll position when switching between pages
   useEffect(() => {
-    const container = document.querySelector("div[style*='overflowY']") || document.documentElement;
-    container.scrollTop = 0;
+    if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [active]);
 
   // Fetch quiz dates and compute streak data
@@ -584,7 +587,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           Account
         </div>
       </div>
-      <div className="dash-main" style={{ flex: 1, padding: active === "ai" ? 0 : 22, overflowY: "auto", maxHeight: "100vh" }}>
+      <div ref={mainRef} className="dash-main" style={{ flex: 1, padding: active === "ai" ? 0 : 22, overflowY: "auto", maxHeight: "100vh" }}>
         {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && active !== "mcq" && (
         <div className="dash-topbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -600,7 +603,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
         </div>
         )}
         {active==="home" && <Home user={freshUser} onNavigate={setActive} />}
-        <VerificationBanner />
+        {active!=="ai" && <VerificationBanner />}
         {active==="subjects" && <Subjects user={freshUser} onNavigate={setActive} onHome={goHome} />}
         {active==="ai" && <AITutor user={freshUser} onHome={goHome} />}
         {active==="papers" && <PastPapers user={freshUser} onNavigate={setActive} onHome={goHome} />}

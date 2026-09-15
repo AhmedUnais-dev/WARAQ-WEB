@@ -136,10 +136,10 @@ function SubjectRow({ subject, withButton, onPractice }) {
             <div className="wsr-chapter-row" key={ch.name}>
               <div className="wsr-chapter-top">
                 <span className="wsr-chapter-name">{ch.name}</span>
-                <span className="wsr-chapter-pct" style={{ color: ch.value >= 65 ? "#22b573" : "#ef4453" }}>{ch.value}%</span>
+                <span className="wsr-chapter-pct" style={{ color: ch.value >= NEEDS_WORK_THRESHOLD ? "#22b573" : "#ef4453" }}>{ch.value}%</span>
               </div>
               <div className="wsr-chapter-bar-track">
-                <div className="wsr-chapter-bar-fill" style={{ width: `${ch.value}%`, background: ch.value >= 65 ? "#22b573" : "#ef4453" }} />
+                <div className="wsr-chapter-bar-fill" style={{ width: `${ch.value}%`, background: ch.value >= NEEDS_WORK_THRESHOLD ? "#22b573" : "#ef4453" }} />
               </div>
             </div>
           ))}
@@ -196,13 +196,13 @@ export default function WeakSpotRadar({ user, onNavigate }) {
   });
 
   const needsWork = isEmpty
-    ? radarData.filter((r) => r.value < NEEDS_WORK_THRESHOLD)
+    ? []
     : performance.filter((s) => s.value < NEEDS_WORK_THRESHOLD);
   const strongAreas = isEmpty
     ? []
     : performance.filter((s) => s.value >= NEEDS_WORK_THRESHOLD);
 
-  const handlePractice = (subject) => {
+  const handlePractice = () => {
     onNavigate?.("mcq");
   };
 

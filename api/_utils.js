@@ -279,10 +279,3 @@ export async function groqText(messages, { temperature, max_tokens }) {
   const text = data?.choices?.[0]?.message?.content;
   return typeof text === "string" && text.trim() ? text : null;
 }
-
-/** Gemini -> Groq fallback returning text or null. */
-export async function pickText(prompt, groqMessages, opts) {
-  const g = await geminiText(prompt, opts.gemini);
-  if (g) return g;
-  return groqText(groqMessages, opts.groq);
-}

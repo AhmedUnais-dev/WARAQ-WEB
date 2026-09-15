@@ -344,7 +344,6 @@ export async function ensurePublicProfile(uid, profile = {}) {
 export async function updateUserProfile(uid, data) {
   const userRef = doc(db, "users", uid);
   const snap = await getDoc(userRef);
-  const existing = snap.exists() ? snap.data() : {};
 
   if (snap.exists()) {
     // Existing doc — use updateDoc (only sends changed fields)
@@ -405,13 +404,13 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   const safeChapter = chapter ? String(chapter).slice(0, 100) : "";
   const safeGrade = String(grade);
 
-  console.log("[WARAQ] saveQuizResult (direct)", { uid, subject: safeSubject, score, total, grade: safeGrade, earnedPoints, chapter: safeChapter, quizId });
-
   if (!rateLimit("saveQuiz", 2000)) throw new Error("Too many saves. Please wait.");
 
-  // M4 FIX: Write quizHistory FIRST (idempotent via quizId), then increment stats.
-  // This prevents double-counting: if step 1 succeeds but step 2 times out,
-  // the retry sees quizHistory already exists and skips the increment.
+  // Write the immutable quiz history record FIRST (subcollection under the user doc),
+  // then increment stats. quizId is unique per quiz attempt; if the doc already exists
+  // it was saved by an earlier (timed-out) attempt, so skip the increments to stay
+  // idempotent. Note: rules allow create but deny update, so an existing doc can also
+  // surface as a rejected write — verify by reading it back.
 
   // 1. Save immutable quiz history record (subcollection under user doc)
   const docId = quizId || `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -423,22 +422,19 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   if (safeChapter) histData.chapter = safeChapter;
   let alreadySaved = false;
   try {
-    await setDoc(histRef, histData); // succeeds only if doc doesn't exist
-    console.log("[WARAQ] /users/{uid}/quizHistory saved (new)");
-  } catch (e) {
-    if (e?.code === "already-exists" || String(e?.message || "").includes("already exists")) {
-      // Idempotent: this quiz was already saved (retry after timeout) — skip increments
-      alreadySaved = true;
-      console.log("[WARAQ] quizHistory already exists (idempotent skip)");
+    const histSnap = await getDoc(histRef);
+    if (histSnap.exists()) {
+      alreadySaved = true; // earlier attempt already committed
     } else {
-      throw e; // real error — propagate
+      await setDoc(histRef, histData);
     }
+  } catch (e) {
+    const histSnap = await getDoc(histRef).catch(() => null);
+    if (histSnap?.exists()) alreadySaved = true;
+    else throw e; // real failure — propagate
   }
 
-  if (alreadySaved) {
-    console.log("[WARAQ] saveQuizResult OK (idempotent — no double count)");
-    return; // skip all stat increments
-  }
+  if (alreadySaved) return; // skip all stat increments
 
   // 2. Update user stats (only if quizHistory was newly created)
   const userRef = doc(db, "users", uid);
@@ -465,7 +461,6 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       correctAnswers: increment(score),
     });
   }
-  console.log("[WARAQ] /users updated");
 
   // 3. Update public leaderboard mirror (best-effort)
   try {
@@ -490,12 +485,9 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
         correctAnswers: increment(score),
       });
     }
-    console.log("[WARAQ] /public updated");
   } catch (e) {
     console.warn("[WARAQ] Public doc update failed (non-critical):", e?.message);
   }
-
-  console.log("[WARAQ] saveQuizResult OK");
 }
 
 /**
@@ -567,7 +559,6 @@ export async function getQuizStats(uid) {
     totalQs,
     correctQs,
     accuracyPercent: totalQs > 0 ? Math.round((correctQs / totalQs) * 100) : 0,
-    lastQuiz: rows[0] || null,
     recent: rows.slice(0, 5),
   };
 }

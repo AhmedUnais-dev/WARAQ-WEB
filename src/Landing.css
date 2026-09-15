@@ -112,7 +112,6 @@
   .landing-hero-sub { font-size: 13px; max-width: 100%; }
   .landing-features { grid-template-columns: 1fr; gap: 10px; padding: 12px 14px 32px; }
   .landing-about { padding: 28px 14px; }
-  .landing-about h3 { font-size: 18px !important; }
   .landing-footer { grid-template-columns: 1fr; gap: 16px; padding: 24px 14px; }
 }
 

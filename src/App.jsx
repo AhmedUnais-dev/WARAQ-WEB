@@ -53,7 +53,6 @@ export default function App() {
   const [authMode, setAuthMode] = useState("signup");
   const [user, setUser] = useState(null);
   const expectedUidRef = useRef(null);
-  const skipOnboardingRef = useRef(false); // set when Google user already completed profile via Auth overlay
 
   // Handle redirect sign-in result (mobile Google auth)
   useEffect(() => {
@@ -136,8 +135,6 @@ export default function App() {
     // W4: Google "Complete your profile" overlay — persist the chosen details
     // instead of discarding them (the fabricated first-login doc is overwritten).
     if (profile && profile.uid && profile.board) {
-      // Mark that Google user completed profile via Auth overlay — skip onboarding
-      skipOnboardingRef.current = true;
       try {
         await updateUserProfile(profile.uid, {
           school: profile.school || "",
@@ -165,19 +162,17 @@ export default function App() {
         grade: profile.grade,
         stream: profile.stream,
       });
-      // Persist onboarded flag so auth listener doesn't reset it
-      localStorage.setItem(`waraq_onboarded_${profile.uid}`, "true");
-      setUser((prev) => ({ ...prev, ...profile }));
-      setScreen("dashboard");
-    } catch {
-      localStorage.setItem(`waraq_onboarded_${profile.uid}`, "true");
-      setUser((prev) => ({ ...prev, ...profile }));
-      setScreen("dashboard");
-    }
+    } catch { /* onboarding still proceeds with local data */ }
+    // Persist onboarded flag so auth listener doesn't reset it
+    localStorage.setItem(`waraq_onboarded_${profile.uid}`, "true");
+    setUser((prev) => ({ ...prev, ...profile }));
+    setScreen("dashboard");
   };
 
+  const switchAuthMode = () => setAuthMode((m) => (m === "signup" ? "signin" : "signup"));
+
   if (screen === "loading") return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
-  if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} />;
+  if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} onSwitchMode={switchAuthMode} />;
   if (screen === "onboarding" && user) return <Onboarding user={user} onSubmit={handleOnboarding} />;
   if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} onGoHome={() => { forceLightTheme(); setScreen("landing"); }} onUserUpdate={(p) => setUser((prev) => ({ ...prev, ...p }))} />;
   return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} />;

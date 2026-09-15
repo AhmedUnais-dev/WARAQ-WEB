@@ -83,7 +83,6 @@ body.dark-mode .sub-back-btn { background: #171a21; border-color: #262b33; box-s
 body.dark-mode .sub-grade-tabs { background: #1c2029; }
 body.dark-mode .sub-grade-tab { color: #9aa3b1; }
 body.dark-mode .sub-legend { color: #9aa3b1; }
-body.dark-mode .sub-legend b { color: #e9ebf0; }
 body.dark-mode .sub-card { background: #171a21; border-color: #262b33; box-shadow: none; }
 body.dark-mode .sub-card:hover { box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.5); }
 body.dark-mode .sub-name { color: #e9ebf0; }
@@ -214,4 +213,3 @@ body.dark-mode .wsr-chapter-pct { color: #e9ebf0; }
 body.dark-mode .wsr-empty-card { background: rgba(91,78,244,0.08); border-color: rgba(91,78,244,0.25); }
 body.dark-mode .wsr-empty-card h3 { color: #b7baff; }
 body.dark-mode .wsr-empty-card p { color: #8a8d9f; }
-body.dark-mode .wsr-chapter-bar-track { background: #262b33; }

@@ -46,6 +46,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
             quizzesCompleted: user.quizzesCompleted || 0,
             correctAnswers: user.correctAnswers || 0,
             isMe: true,
+            isInjected: true,
           });
         }
         data.sort((a, b) => (b.points || 0) - (a.points || 0));
@@ -70,9 +71,11 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
     return () => { active = false; };
   }, [filterBoard, user?.uid]);
 
-  // Find current user's rank
+  // Find current user's rank. isInjected means they're outside the fetched
+// top-100 (a placeholder was added), so we can't show a real exact rank.
   const myRank = players.findIndex((p) => p.uid === user?.uid);
   const myPlayer = myRank >= 0 ? players[myRank] : null;
+  const myOutOfRange = !!myPlayer?.isInjected;
   const myPts = myPlayer?.points || 0;
 
 
@@ -97,8 +100,8 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
           </div>
         </div>
         <div className="lb-hero-right">
-          <div className="lb-hero-rank">#{myRank >= 0 ? myRank + 1 : "—"}</div>
-          <div className="lb-hero-rank-label">Rank</div>
+          <div className="lb-hero-rank">{myOutOfRange ? "#100+" : myRank >= 0 ? `#${myRank + 1}` : "—"}</div>
+          <div className="lb-hero-rank-label">{myOutOfRange ? "Outside Top 100" : "Rank"}</div>
         </div>
       </div>
 
@@ -131,12 +134,13 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
             {players.map((row, i) => {
               const rank = i + 1;
               const isMe = row.uid === user?.uid || row.isMe;
+              const outOfRange = !!row.isInjected;
               const medal = rank <= 3 ? PODIUM_MEDALS[rank - 1] : null;
               const avatarOpt = getAvatarOption(row.avatar);
               return (
                 <div className={`lb-row${isMe ? " me" : ""}`} key={row.uid || i}>
                   <div className="lb-row-rank">
-                    {medal ? <span style={{fontSize: 18}}>{medal}</span> : `#${rank}`}
+                    {medal ? <span style={{fontSize: 18}}>{medal}</span> : outOfRange ? "#100+" : `#${rank}`}
                   </div>
                   {/* Avatar */}
                   <div className="lb-row-avatar" style={{ background: avatarOpt ? `linear-gradient(145deg, ${avatarOpt.from}, ${avatarOpt.to})` : '#E8E9F0' }}>

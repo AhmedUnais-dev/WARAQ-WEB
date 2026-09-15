@@ -51,7 +51,7 @@ function Pill({ label, active, onClick }) {
   );
 }
 
-export default function Auth({ mode, onBack, onSubmit }) {
+export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
   const [showPrivacy, setShowPrivacy] = useState(false);
   const isSignUp = mode === "signup";
 
@@ -269,8 +269,16 @@ export default function Auth({ mode, onBack, onSubmit }) {
         {isSignUp && (
           <div style={{ textAlign: "center", marginTop: 14, fontSize: 12, color: T.sub }}>
             Already have an account?{" "}
-            <span onClick={() => { setAuthError(""); setErrors({}); }} style={{ color: T.primary, fontWeight: 600, cursor: "pointer" }}>
+            <span onClick={() => { setAuthError(""); setErrors({}); onSwitchMode?.(); }} style={{ color: T.primary, fontWeight: 600, cursor: "pointer" }}>
               Sign in
+            </span>
+          </div>
+        )}
+        {!isSignUp && (
+          <div style={{ textAlign: "center", marginTop: 14, fontSize: 12, color: T.sub }}>
+            Don't have an account?{" "}
+            <span onClick={() => { setAuthError(""); setErrors({}); onSwitchMode?.(); }} style={{ color: T.primary, fontWeight: 600, cursor: "pointer" }}>
+              Create one
             </span>
           </div>
         )}
