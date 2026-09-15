@@ -79,7 +79,6 @@
 }
 .landing-footer span {
   cursor: default;
-  pointer-events: none;
 }
 .landing-copyright {
   border-top: 1px solid #e7e8f2;
