@@ -1,15 +1,16 @@
 // src/Landing.jsx
 import { useState } from "react";
-import { T, G, btnPrimary, btnSecondary } from "./theme";
+import { T, btnPrimary, btnSecondary } from "./theme";
 import PrivacyPolicy from "./PrivacyPolicy";
 import "./Landing.css";
 
 function Logo() {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <div style={{ width: 30, height: 30, borderRadius: 8, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 700, fontSize: 14 }}>W</div>
-      <div style={{ fontWeight: 700, fontSize: 16, color: T.text }}>WARAQ</div>
-    </div>
+    <img
+      src="/logo.svg"
+      alt="WARAQ"
+      style={{ height: 30, width: "auto", display: "block" }}
+    />
   );
 }
 

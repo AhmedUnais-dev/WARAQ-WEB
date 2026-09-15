@@ -1,6 +1,6 @@
 // src/Onboarding.jsx — Profile completion for Google sign-in users
 import { useState } from "react";
-import { T, G, STREAMS, btnPrimary } from "./theme";
+import { T, STREAMS, btnPrimary } from "./theme";
 
 function Field({ label, value, onChange, type = "text", error, maxLength }) {
   return (
@@ -91,7 +91,7 @@ export default function Onboarding({ user, onSubmit }) {
       <div style={{ width: "100%", maxWidth: 400, background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 32 }}>
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <div style={{ width: 48, height: 48, borderRadius: 14, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 700, fontSize: 20, margin: "0 auto 12px" }}>W</div>
+          <img src="/logo.svg" alt="WARAQ" style={{ height: 40, width: "auto", display: "block", margin: "0 auto 12px" }} />
           <div style={{ fontSize: 18, fontWeight: 700, color: T.text }}>Complete your profile</div>
           <div style={{ fontSize: 13, color: T.sub, marginTop: 4 }}>We need a few details to personalize your experience</div>
         </div>

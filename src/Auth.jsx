@@ -1,6 +1,6 @@
 // src/Auth.jsx — Sign up / Sign in with Firebase Auth
 import { useState } from "react";
-import { T, G, STREAMS, btnPrimary } from "./theme";
+import { T, STREAMS, btnPrimary } from "./theme";
 import { signUp, signIn, signInWithGoogle } from "./firebase";
 import PrivacyPolicy from "./PrivacyPolicy";
 
@@ -132,9 +132,9 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
       <div style={{ width: "100%", maxWidth: 360, background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28 }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 700, fontSize: 16, margin: "0 auto 10px" }}>W</div>
+          <img src="/logo.svg" alt="WARAQ" style={{ height: 34, width: "auto", display: "block", margin: "0 auto 10px" }} />
           <div style={{ fontSize: 16, fontWeight: 700, color: T.text }}>{isSignUp ? "Create your account" : "Welcome back"}</div>
-          <div style={{ fontSize: 12, color: T.sub, marginTop: 2 }}>WARAQ · Sindh Board Prep</div>
+          <div style={{ fontSize: 12, color: T.sub, marginTop: 2 }}>Sindh Board Prep</div>
         </div>
 
         {authError && (
