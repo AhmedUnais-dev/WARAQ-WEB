@@ -1,4 +1,5 @@
 // src/Landing.jsx
+import { useState } from "react";
 import { T, G, btnPrimary, btnSecondary } from "./theme";
 import "./Landing.css";
 
@@ -11,6 +12,36 @@ function Logo() {
   );
 }
 
+
+const FAQ_DATA = [
+  { q: "Is WARAQ really free?", a: "Yes — 100% free. No credit card, no hidden fees. Everything from AI tutoring to past papers is free for all students." },
+  { q: "Which boards are supported?", a: "WARAQ supports BSEK (Board of Secondary Education Karachi) and BIEK (Board of Intermediate Education Karachi) — the two main Sindh Board systems." },
+  { q: "What grades can use it?", a: "Classes 9 through 12, covering all four streams: Pre-Engineering, Pre-Medical, Computer Science, and Commerce." },
+  { q: "How does the AI Tutor work?", a: "It uses two AI models — Apex (deep reasoning) and Flare (fast responses). Ask any academic question and get a clear explanation in seconds." },
+  { q: "Are past papers included?", a: "Yes. Official BSEK and BIEK past papers are organized by year and subject, so you can practice with real exam questions." },
+  { q: "Does it work on mobile?", a: "Absolutely. WARAQ is fully responsive and works great on phones, tablets, and desktops." },
+  { q: "How is my data stored?", a: "Your quiz history and progress are stored securely in Firebase. Chat history stays in your browser local storage. We never sell your data." },
+  { q: "Can I switch between subjects?", a: "Yes! You can practice any subject for your grade and stream. The Weak Spot Radar even shows which subjects need more attention." },
+];
+
+function FaqSection() {
+  const [openIndex, setOpenIndex] = useState(null);
+  return (
+    <div id="faq" className="landing-faq">
+      <div className="landing-faq-title">Frequently Asked Questions</div>
+      {FAQ_DATA.map((item, i) => (
+        <div className="faq-item" key={i}>
+          <div className="faq-question" onClick={() => setOpenIndex(openIndex === i ? null : i)}>
+            {item.q}
+            <svg className={"faq-chevron" + (openIndex === i ? " open" : "")} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg>
+          </div>
+          {openIndex === i && <div className="faq-answer">{item.a}</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
   return (
     <div style={{ background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif", minHeight: "100vh" }}>
@@ -19,9 +50,9 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
         <Logo />
         <div className="landing-nav-links">
           <div className="landing-nav-text">
-            <span>Features</span>
-            <span>About</span>
-            <span>FAQ</span>
+            <a href="#features">Features</a>
+            <a href="#about">About</a>
+            <a href="#faq">FAQ</a>
           </div>
           <div className="landing-nav-btns">
             {user ? (
@@ -82,7 +113,7 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
 
       {/* HOW IT WORKS */}
       <div style={{ maxWidth: 1000, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 32 }}>
+        <div id="features" style={{ textAlign: "center", marginBottom: 32 }}>
           <div style={{ display: "inline-block", background: "#E6F5F1", color: T.accent, fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 20, marginBottom: 12 }}>HOW IT WORKS</div>
           <div style={{ fontSize: 26, fontWeight: 800, color: T.text }}>Everything you need, nothing you don't</div>
         </div>
@@ -103,7 +134,7 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
       </div>
 
       {/* ABOUT US */}
-      <div className="landing-about">
+      <div id="about" className="landing-about">
         <div style={{ maxWidth: 700, margin: "0 auto", textAlign: "center" }}>
           <div style={{ display: "inline-block", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 20, marginBottom: 16 }}>ABOUT US</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: "#fff", marginBottom: 14 }}>Built by a student, for students</div>
@@ -114,6 +145,9 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
           </div>
         </div>
       </div>
+
+      {/* ===== FAQ ===== */}
+      <FaqSection />
 
       {/* FOOTER */}
       <div className="landing-footer">

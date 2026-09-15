@@ -4,6 +4,7 @@ import Auth from "./Auth";
 import Dashboard from "./Dashboard";
 import Onboarding from "./Onboarding";
 import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile, handleAuthRedirect } from "./firebase";
+import { setDarkTheme } from "./theme";
 
 // Google sign-in users with empty school have incomplete profiles
 function needsOnboarding(profile) {
@@ -90,6 +91,16 @@ export default function App() {
       setScreen((s) => (s === "loading" ? "landing" : s));
     }, 8000);
     return () => clearTimeout(t);
+  }, [screen]);
+
+  // Dark mode is dashboard-only: landing/auth/onboarding must ALWAYS be light,
+  // regardless of the saved preference or how we got here.
+  useEffect(() => {
+    if (screen === "landing" || screen === "auth" || screen === "onboarding") {
+      setDarkTheme(false);
+      document.documentElement.classList.remove("dark-mode");
+      document.body.classList.remove("dark-mode");
+    }
   }, [screen]);
 
   const goToSignUp = () => { setAuthMode("signup"); setScreen("auth"); };
