@@ -1,6 +1,7 @@
 // src/Landing.jsx
 import { useState } from "react";
 import { T, G, btnPrimary, btnSecondary } from "./theme";
+import PrivacyPolicy from "./PrivacyPolicy";
 import "./Landing.css";
 
 function Logo() {
@@ -43,6 +44,7 @@ function FaqSection() {
 }
 
 export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
+  const [showPrivacy, setShowPrivacy] = useState(false);
   return (
     <div style={{ background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif", minHeight: "100vh" }}>
       {/* NAV */}
@@ -173,13 +175,14 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
           <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>LEGAL</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: T.sub }}>
             <span>Terms of Use</span>
-            <span>Privacy Policy</span>
+            <span style={{ cursor: "pointer" }} onClick={() => setShowPrivacy(true)}>Privacy Policy</span>
           </div>
         </div>
       </div>
       <div className="landing-copyright">
         © 2026 WARAQ APEX · Made in Pakistan 🇵🇰
       </div>
+      {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
     </div>
   );
 }

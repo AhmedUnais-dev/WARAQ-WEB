@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { T, G, STREAMS, btnPrimary } from "./theme";
 import { signUp, signIn, signInWithGoogle } from "./firebase";
+import PrivacyPolicy from "./PrivacyPolicy";
 
 function Field({ label, value, onChange, type = "text", error, maxLength }) {
   return (
@@ -51,6 +52,7 @@ function Pill({ label, active, onClick }) {
 }
 
 export default function Auth({ mode, onBack, onSubmit }) {
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const isSignUp = mode === "signup";
 
   const [name, setName] = useState("");
@@ -206,6 +208,10 @@ export default function Auth({ mode, onBack, onSubmit }) {
           {loading ? "Please wait..." : isSignUp ? "Create account" : "Sign in"}
         </button>
 
+        <div style={{ fontSize: 11, color: T.muted, textAlign: "center", marginTop: 10, lineHeight: 1.5 }}>
+          By continuing, you agree to our <span style={{ color: T.primary, cursor: "pointer", fontWeight: 600 }} onClick={() => setShowPrivacy(true)}>Privacy Policy</span>
+        </div>
+
         {/* Divider */}
         <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0" }}>
           <div style={{ flex: 1, height: 1, background: T.border }} />
@@ -323,6 +329,7 @@ export default function Auth({ mode, onBack, onSubmit }) {
           </div>
         </div>
       )}
+      {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import DailyStreak from "./DailyStreak";
 import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile, updateUserProfile } from "./firebase";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import AvatarPicker, { getAvatarOption } from "./AvatarPicker";
+import PrivacyPolicy from "./PrivacyPolicy";
 
 const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconRadar, streak: IconMCQ };
 
@@ -218,7 +219,7 @@ function VerificationBanner() {
 
 
 
-function Account({ user, onLogout, onUserUpdate }) {
+function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editingSchool, setEditingSchool] = useState(false);
   const [editingGrade, setEditingGrade] = useState(false);
@@ -387,7 +388,14 @@ function Account({ user, onLogout, onUserUpdate }) {
           <div style={{ fontSize: 12, color: T.sub, fontWeight: 500 }}>Complete a {7 - (streak || 0)}-day streak to earn your first badge!</div>
         </div>
       )}
-      <button onClick={onLogout} style={{ marginTop: 18, width: "100%", padding: "10px 0", borderRadius: 8, border: `1px solid ${T.danger}`, background: T.card, color: T.danger, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Log out</button>
+      <div style={{ marginTop: 18, borderTop: `1px solid ${T.border}`, paddingTop: 14 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>LEGAL</div>
+        <div onClick={onShowPrivacy} style={{ padding: "10px 0", fontSize: 13, color: T.primary, fontWeight: 500, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <span>Privacy Policy</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6" /></svg>
+        </div>
+      </div>
+      <button onClick={onLogout} style={{ marginTop: 12, width: "100%", padding: "10px 0", borderRadius: 8, border: `1px solid ${T.danger}`, background: T.card, color: T.danger, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Log out</button>
     </div>
   );
 }
@@ -476,6 +484,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   const [active, setActive] = useState("home");
   const [streakData, setStreakData] = useState(null);
   const [freshUser, setFreshUser] = useState(user);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem("waraq_dark") === "1"; } catch { return false; }
   });
@@ -609,7 +618,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
             onStartQuiz={() => setActive("mcq")}
           />
         )}
-        {active==="account" && <Account user={freshUser} onLogout={onLogout} onUserUpdate={onUserUpdate} />}
+        {active==="account" && <Account user={freshUser} onLogout={onLogout} onUserUpdate={onUserUpdate} onShowPrivacy={() => setShowPrivacy(true)} />}
       </div>
 
       {/* Mobile bottom nav — only visible on small screens */}
@@ -624,6 +633,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           );
         })}
       </nav>
+      {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
     </div>
   );
 }
