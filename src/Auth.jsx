@@ -130,7 +130,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div style={{ width: 360, background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28 }}>
+      <div style={{ width: "100%", maxWidth: 360, background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28 }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <div style={{ width: 40, height: 40, borderRadius: 10, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 700, fontSize: 16, margin: "0 auto 10px" }}>W</div>
           <div style={{ fontSize: 16, fontWeight: 700, color: T.text }}>{isSignUp ? "Create your account" : "Welcome back"}</div>
@@ -291,7 +291,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
       {/* Google profile completion overlay */}
       {googleUser && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 24 }}>
-          <div style={{ width: 380, background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28 }}>
+          <div style={{ width: "100%", maxWidth: 380, background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28 }}>
             <div style={{ textAlign: "center", marginBottom: 20 }}>
               <div style={{ fontSize: 16, fontWeight: 700, color: T.text }}>Complete your profile</div>
               <div style={{ fontSize: 12, color: T.sub, marginTop: 4 }}>We need a few details for the leaderboard</div>

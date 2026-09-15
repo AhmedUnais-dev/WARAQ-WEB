@@ -88,7 +88,7 @@ export default function Onboarding({ user, onSubmit }) {
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div style={{ width: 400, background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 32 }}>
+      <div style={{ width: "100%", maxWidth: 400, background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 32 }}>
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <div style={{ width: 48, height: 48, borderRadius: 14, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 700, fontSize: 20, margin: "0 auto 12px" }}>W</div>
