@@ -112,6 +112,7 @@ export default function AITutor({ user, onHome }) {
   const [loading, setLoading] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedModel, setSelectedModel] = useState(loadModel);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const pillRef = useRef(null);
   const menuRef = useRef(null);
   const chatEnd = useRef(null);
@@ -210,6 +211,13 @@ export default function AITutor({ user, onHome }) {
       {/* ===== MAIN (chat) ===== */}
       <div className={"main" + (hasMessages ? " chat-mode" : "")}>
         <div className="stage">
+          {/* Mobile sidebar toggle */}
+          <div className="sb-mobile-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M3 12h18M3 6h18M3 18h18" />
+            </svg>
+          </div>
+
           {!hasMessages ? (
             <>
               <div className="greeting">
@@ -372,8 +380,11 @@ export default function AITutor({ user, onHome }) {
         </div>
       </div>
 
+      {/* Mobile sidebar overlay backdrop */}
+      {sidebarOpen && <div className="sb-mobile-backdrop" onClick={() => setSidebarOpen(false)} />}
+
       {/* ===== SIDEBAR (right) ===== */}
-      <div className="sidebar">
+      <div className={`sidebar${sidebarOpen ? " open" : ""}`}>
         <div className="sb-top">
           <div className="sb-brand">
             <BrandMark />
@@ -381,6 +392,9 @@ export default function AITutor({ user, onHome }) {
           </div>
           <div className="sb-home" onClick={onHome} title="Home">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-10.5z" /></svg>
+          </div>
+          <div className="sb-close-mobile" onClick={() => setSidebarOpen(false)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12" /></svg>
           </div>
         </div>
 
