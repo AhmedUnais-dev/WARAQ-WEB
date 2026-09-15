@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { T, G, NAV, useTheme, setDarkTheme, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser } from "./theme";
+import { T, G, NAV, useTheme, setDarkTheme, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser, IconRadar } from "./theme";
 import "./Dashboard.css";
 import "./dark.css";
 import Subjects from "./Subjects";
@@ -13,7 +13,7 @@ import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, 
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import AvatarPicker, { getAvatarOption } from "./AvatarPicker";
 
-const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconMCQ, streak: IconMCQ };
+const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconRadar, streak: IconMCQ };
 
 function IconTheme({ active }) {
   return (
@@ -614,16 +614,8 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
 
       {/* Mobile bottom nav — only visible on small screens */}
       <nav className="dash-bottom-nav">
-        {[{ id: "home", icon: IconHome, label: "Home" }, { id: "mcq", icon: IconMCQ, label: "Quiz" }, { id: "ai", icon: IconAI, label: "AI" }, { id: "leaderboard", icon: IconTrophy, label: "Rank" }, { id: "account", icon: IconUser, label: "You" }, { id: "theme", icon: IconTheme, label: dark ? "Light" : "Dark" }].map((n) => {
+        {[{ id: "home", icon: IconHome, label: "Home" }, { id: "mcq", icon: IconMCQ, label: "Quiz" }, { id: "ai", icon: IconAI, label: "AI" }, { id: "radar", icon: IconRadar, label: "Radar" }, { id: "leaderboard", icon: IconTrophy, label: "Rank" }, { id: "account", icon: IconUser, label: "You" }].map((n) => {
           const isActive = active === n.id;
-          if (n.id === "theme") {
-            return (
-              <div key={n.id} className={`dash-bottom-item${dark ? " active" : ""}`} onClick={toggleDark}>
-                <n.icon active={dark} />
-                <span>{n.label}</span>
-              </div>
-            );
-          }
           return (
             <div key={n.id} className={`dash-bottom-item${isActive ? " active" : ""}`} onClick={() => setActive(n.id)}>
               <n.icon active={isActive} />

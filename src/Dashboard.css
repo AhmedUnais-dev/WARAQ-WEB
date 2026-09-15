@@ -164,11 +164,15 @@
     right: 0;
     background: #fff;
     border-top: 1px solid #e7e8f2;
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
     justify-content: space-around;
+    align-items: center;
     z-index: 100;
     box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
   }
+  .dash-bottom-item { min-width: 0; flex: 1; padding: 4px 0; }
+  .dash-bottom-item svg { width: 18px; height: 18px; }
+  .dash-bottom-item span { font-size: 9px; letter-spacing: -0.01em; }
   .dash-home { padding: 0 4px; }
   .dh-hero { padding: 18px 14px; border-radius: 14px; flex-direction: column; text-align: center; gap: 14px; }
   .dh-hero-copy { flex: none; width: 100%; }

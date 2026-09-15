@@ -11,6 +11,18 @@ import { getQuizHistory } from "./firebase";
 import { getSubjectsForUser } from "./curriculum";
 import "./weak-spot-radar.css";
 
+function useIsMobile(breakpoint = 600) {
+  const [mobile, setMobile] = useState(() => typeof window !== "undefined" && window.innerWidth <= breakpoint);
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
+    const handler = (e) => setMobile(e.matches);
+    mq.addEventListener("change", handler);
+    setMobile(mq.matches);
+    return () => mq.removeEventListener("change", handler);
+  }, [breakpoint]);
+  return mobile;
+}
+
 const SUBJECT_COLORS = {
   "Physics": "#6c63ff",
   "Chemistry": "#22b573",
@@ -145,6 +157,7 @@ function SubjectRow({ subject, withButton, onPractice }) {
 export default function WeakSpotRadar({ user, onNavigate }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const mobile = useIsMobile(600);
 
   useEffect(() => {
     let active = true;
@@ -218,14 +231,14 @@ export default function WeakSpotRadar({ user, onNavigate }) {
         <div className="wsr-card">
           <h2 className="wsr-card-title">Performance Radar</h2>
           {radarData.length >= 3 ? (
-            <div className="wsr-radar-wrap" style={{ width: "100%", height: 440 }}>
+            <div className="wsr-radar-wrap" style={{ width: "100%", height: mobile ? 300 : 440 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart
                   cx="50%"
                   cy="50%"
                   outerRadius="62%"
                   data={radarData}
-                  margin={{ top: 24, right: 40, bottom: 24, left: 40 }}
+                  margin={mobile ? { top: 10, right: 10, bottom: 10, left: 10 } : { top: 24, right: 40, bottom: 24, left: 40 }}
                 >
                   <PolarGrid stroke="#eceef5" />
                   <PolarAngleAxis

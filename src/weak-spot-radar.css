@@ -241,15 +241,32 @@
 
 @media (max-width: 720px) {
   .wsr-main { padding: 0; }
+  .wsr-content { max-width: 100%; }
 }
 
-@media (max-width: 520px) {
-  .wsr-content { padding: 0 4px; }
+@media (max-width: 600px) {
+  .wsr-main { padding: 0; }
+  .wsr-content { padding: 0 4px; max-width: 100%; }
+  .wsr-header { margin-bottom: 14px; }
   .wsr-title { font-size: 17px; }
-  .wsr-subtitle { font-size: 12px; }
-  .wsr-card { padding: 16px 14px 18px; border-radius: 14px; }
-  .wsr-section-card { padding: 16px 14px 8px; border-radius: 14px; }
+  .wsr-subtitle { font-size: 12px; max-width: 100%; }
+  .wsr-card { padding: 14px 12px 16px; border-radius: 14px; margin-bottom: 12px; }
+  .wsr-card-title { font-size: 13px; margin-bottom: 10px; }
+  .wsr-radar-wrap { height: 280px !important; }
+  .wsr-radar-wrap svg { max-width: 100%; }
+  .wsr-section-card { padding: 14px 12px 8px; border-radius: 14px; margin-bottom: 12px; }
+  .wsr-section-heading { font-size: 13px; margin-bottom: 10px; }
+  .wsr-row { margin-bottom: 12px; }
   .wsr-row-name { font-size: 12px; }
   .wsr-row-pct { font-size: 11px; }
+  .wsr-bar-track { height: 5px; }
   .wsr-practice-btn { font-size: 11px; padding: 6px 10px; }
+  .wsr-chapters { padding-left: 8px; margin-top: 8px; }
+  .wsr-chapter-name { font-size: 11px; }
+  .wsr-chapter-pct { font-size: 10px; }
+  .wsr-chapter-bar-track { height: 3px; }
+  .wsr-chapter-row { margin-bottom: 8px; }
+  .wsr-empty-card { padding: 18px 14px; }
+  .wsr-empty-card h3 { font-size: 12px; }
+  .wsr-empty-card p { font-size: 11px; }
 }

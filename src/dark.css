@@ -201,3 +201,11 @@ body.dark-mode .wsr-practice-btn { background: #171a21; border-color: #4a2a31; }
 body.dark-mode .wsr-practice-btn:hover { background: #2a1a1d; }
 body.dark-mode .wsr-expand-icon { color: #6e7480; }
 body.dark-mode .wsr-loading-title { color: #e9ebf0 !important; }
+body.dark-mode .wsr-row-pct { color: #e9ebf0; }
+body.dark-mode .wsr-section-card.needs .wsr-row-pct { color: #ff725e; }
+body.dark-mode .wsr-section-card.strong .wsr-row-pct { color: #8be9c4; }
+body.dark-mode .wsr-chapter-pct { color: #e9ebf0; }
+body.dark-mode .wsr-empty-card { background: rgba(91,78,244,0.08); border-color: rgba(91,78,244,0.25); }
+body.dark-mode .wsr-empty-card h3 { color: #b7baff; }
+body.dark-mode .wsr-empty-card p { color: #8a8d9f; }
+body.dark-mode .wsr-chapter-bar-track { background: #262b33; }
