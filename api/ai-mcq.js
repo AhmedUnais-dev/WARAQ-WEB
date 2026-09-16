@@ -58,15 +58,18 @@ export default async function handler(req, res) {
   // Route by chosen model. If the chosen provider fails AND the other has quota,
   // fall back to the other so the student isn't left with an error wall.
   let text = null;
+  let used = model;
   if (model === "flare") {
     text = await groqText([{ role: "user", content: prompt }], { temperature: 0.8, max_tokens: 512 });
     if (!text) {
+      used = "apex";
       const other = await modelQuota(auth.uid, "apex", QUOTAS.apex.max);
       if (other.ok) text = await geminiText(prompt, { temperature: 0.8, maxOutputTokens: 512 });
     }
   } else {
     text = await geminiText(prompt, { temperature: 0.8, maxOutputTokens: 512 });
     if (!text) {
+      used = "flare";
       const other = await modelQuota(auth.uid, "flare", QUOTAS.flare.max);
       if (other.ok) text = await groqText([{ role: "user", content: prompt }], { temperature: 0.8, max_tokens: 512 });
     }
@@ -75,7 +78,7 @@ export default async function handler(req, res) {
   if (!text) return res.status(200).json({ ok: false, error: "Both AI providers failed" });
 
   const pooled = await savePoolQuestion(parseMcq(text, poolTags));
-  return res.status(200).json({ ok: true, text, pooled });
+  return res.status(200).json({ ok: true, text, pooled, model, used, fallback: used !== model });
 }
 
 function parseMcq(text, tags) {

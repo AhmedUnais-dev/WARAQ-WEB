@@ -18,13 +18,17 @@ const VALID_MODELS = ["apex", "flare"];
 
 const VALID_GRADES = ["9", "10", "11", "12"];
 const VALID_STREAMS = ["Pre-Engineering", "Pre-Medical", "Computer Science", "Commerce"];
-function buildSystemPrompt(user) {
+function buildSystemPrompt(user, model) {
   const rawGrade = String(user?.grade || "").trim().slice(0, 4);
   const grade = VALID_GRADES.includes(rawGrade) ? rawGrade : "9";
   const rawStream = String(user?.stream || "").trim().slice(0, 30);
   const matchedStream = VALID_STREAMS.find((s) => s.toLowerCase() === rawStream.toLowerCase());
   const stream = matchedStream ? ", " + matchedStream : "";
-  return `You are WARAQ AI Tutor, a friendly expert tutor for Pakistani Sindh Board students (BSEK/BIEK). The student is in Class ${grade}${stream}. Keep answers concise, use examples relevant to Pakistani students. If explaining science, use everyday examples. For math, show step-by-step solutions. Reply in plain text only — no images, no markdown tables, no special formatting.`;
+  const identity =
+    model === "flare"
+      ? "You are WARAQ's Flare model, powered by Groq. If a student asks which AI model you are, say you are WARAQ Flare, built on Groq."
+      : "You are WARAQ's Apex model, powered by Google Gemini. If a student asks which AI model you are, say you are WARAQ Apex, built on Google Gemini.";
+  return `You are WARAQ AI Tutor, a friendly expert tutor for Pakistani Sindh Board students (BSEK/BIEK). The student is in Class ${grade}${stream}. Keep answers concise, use examples relevant to Pakistani students. If explaining science, use everyday examples. For math, show step-by-step solutions. Reply in plain text only — no images, no markdown tables, no special formatting. ${identity}`;
 }
 
 export default async function handler(req, res) {
@@ -73,11 +77,11 @@ export default async function handler(req, res) {
     parts: [{ text: m.text }],
   }));
   const geminiInput = [
-    { role: "user", parts: [{ text: buildSystemPrompt(body.user) }] },
+    { role: "user", parts: [{ text: buildSystemPrompt(body.user, model) }] },
     ...contents,
   ];
   const groqMessages = [
-    { role: "system", content: buildSystemPrompt(body.user) },
+    { role: "system", content: buildSystemPrompt(body.user, model) },
     ...sanitized.map((m) => ({ role: m.role, content: m.text })),
   ];
 
@@ -85,16 +89,21 @@ export default async function handler(req, res) {
 
   // Route by chosen model. If the chosen provider fails AND the other has quota,
   // fall back to the other so the student isn't left with an error wall.
+  // `used` is the provider that actually answered, so the client can be honest
+  // about fallbacks instead of mislabeling the reply.
   let reply = null;
+  let used = model;
   if (model === "flare") {
     reply = await groqText(groqMessages, { temperature: 0.7, max_tokens: 1024 });
     if (!reply) {
+      used = "apex";
       const other = await modelQuota(auth.uid, "apex", QUOTAS.apex.max);
       if (other.ok) reply = await geminiText(promptText, { temperature: 0.7, maxOutputTokens: 1024 });
     }
   } else {
     reply = await geminiText(promptText, { temperature: 0.7, maxOutputTokens: 1024 });
     if (!reply) {
+      used = "flare";
       const other = await modelQuota(auth.uid, "flare", QUOTAS.flare.max);
       if (other.ok) reply = await groqText(groqMessages, { temperature: 0.7, max_tokens: 1024 });
     }
@@ -107,5 +116,6 @@ export default async function handler(req, res) {
     });
   }
 
-  return res.status(200).json({ ok: true, text: reply, model });
+  const fallback = used !== model;
+  return res.status(200).json({ ok: true, text: reply, model, used, fallback });
 }
