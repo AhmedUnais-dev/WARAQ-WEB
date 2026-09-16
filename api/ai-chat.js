@@ -87,26 +87,16 @@ export default async function handler(req, res) {
 
   const promptText = geminiInput.map((c) => c.parts?.map((p) => p.text).join("\n")).join("\n");
 
-  // Route by chosen model. If the chosen provider fails AND the other has quota,
-  // fall back to the other so the student isn't left with an error wall.
-  // `used` is the provider that actually answered, so the client can be honest
-  // about fallbacks instead of mislabeling the reply.
+  // Route by chosen model. If the chosen provider fails, fall back to the other
+  // unconditionally so students never get a dead wall when one provider is down.
   let reply = null;
   let used = model;
   if (model === "flare") {
     reply = await groqText(groqMessages, { temperature: 0.7, max_tokens: 1024 });
-    if (!reply) {
-      used = "apex";
-      const other = await modelQuota(auth.uid, "apex", QUOTAS.apex.max);
-      if (other.ok) reply = await geminiText(promptText, { temperature: 0.7, maxOutputTokens: 1024 });
-    }
+    if (!reply) { used = "apex"; reply = await geminiText(promptText, { temperature: 0.7, maxOutputTokens: 1024 }); }
   } else {
     reply = await geminiText(promptText, { temperature: 0.7, maxOutputTokens: 1024 });
-    if (!reply) {
-      used = "flare";
-      const other = await modelQuota(auth.uid, "flare", QUOTAS.flare.max);
-      if (other.ok) reply = await groqText(groqMessages, { temperature: 0.7, max_tokens: 1024 });
-    }
+    if (!reply) { used = "flare"; reply = await groqText(groqMessages, { temperature: 0.7, max_tokens: 1024 }); }
   }
 
   if (!reply) {

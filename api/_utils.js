@@ -241,41 +241,51 @@ export async function readBody(req, maxBytes = 16 * 1024) {
 
 const abort = (ms) => AbortSignal.timeout(ms);
 
-/** Gemini call -> text | null */
+/** Gemini call -> text | null. Never throws; failures return null so callers can fall back. */
 export async function geminiText(prompt, { temperature, maxOutputTokens }) {
   const key = process.env.GEMINI_KEY;
   if (!key) return null;
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-2.5-flash"}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature, maxOutputTokens },
-      }),
-      signal: abort(8000),
-    }
-  );
-  if (!res.ok) return null;
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  return typeof text === "string" && text.trim() ? text : null;
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-2.5-flash"}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature, maxOutputTokens },
+        }),
+        signal: abort(8000),
+      }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    return typeof text === "string" && text.trim() ? text : null;
+  } catch (err) {
+    console.error("[WARAQ] geminiText error:", err?.name === "AbortError" ? "timeout (8s)" : err?.message || err);
+    return null;
+  }
 }
 
-/** Groq call (OpenAI-compat) -> text | null */
+/** Groq call (OpenAI-compat) -> text | null. Never throws; failures return null so callers can fall back. */
 export async function groqText(messages, { temperature, max_tokens }) {
   const key = process.env.GROQ_KEY;
   if (!key) return null;
   const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages, temperature, max_tokens }),
-    signal: abort(8000),
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  const text = data?.choices?.[0]?.message?.content;
-  return typeof text === "string" && text.trim() ? text : null;
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, messages, temperature, max_tokens }),
+      signal: abort(8000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content;
+    return typeof text === "string" && text.trim() ? text : null;
+  } catch (err) {
+    console.error("[WARAQ] groqText error:", err?.name === "AbortError" ? "timeout (8s)" : err?.message || err);
+    return null;
+  }
 }
