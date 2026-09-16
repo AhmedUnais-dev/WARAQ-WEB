@@ -37,7 +37,6 @@ const FEATURE_TILES = [
 
 const TOOL_ROWS = [
   { id: "streak", emoji: "🔥", label: "Daily Streak", sub: "Keep the habit going", color: "#f97316" },
-  { id: "account", emoji: "👤", label: "Account", sub: "Profile & settings", color: "#5b5ef4" },
 ];
 
 const DRAWER_ITEMS = [
@@ -184,6 +183,7 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
     setStack(stack.slice(0, -1));
     setScreen(prev.screen);
   };
+  const goHome = () => { setStack([]); setScreen("home"); };
   const closeDrawer = () => setDrawerOpen(false);
 
   const back = screen !== "home";
@@ -203,8 +203,8 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
             <span className="ms-hamburger"><span /><span /><span /></span>
           </div>
         )}
-        <div className="ms-logo">ورق</div>
-        <div className="ms-brand">WARAQ</div>
+        <div className="ms-logo" onClick={goHome}>ورق</div>
+        <div className="ms-brand" onClick={goHome}>WARAQ</div>
       </header>
 
       {/* Content */}
