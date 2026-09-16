@@ -192,3 +192,20 @@ body.dark-mode .wsr-chapter-pct { color: #e9ebf0; }
 body.dark-mode .wsr-empty-card { background: rgba(91,78,244,0.08); border-color: rgba(91,78,244,0.25); }
 body.dark-mode .wsr-empty-card h3 { color: #b7baff; }
 body.dark-mode .wsr-empty-card p { color: #8a8d9f; }
+
+/* ---------- Mobile shell (≤768px) ---------- */
+body.dark-mode .ms-root { background: #0e1116; }
+body.dark-mode .ms-stat { background: #171a21; border-color: #262b33; }
+body.dark-mode .ms-stat .l { color: #9aa3b1; }
+body.dark-mode .ms-stat .v.q { color: #7c80ff; }
+body.dark-mode .ms-stat .v.a { color: #2ecfb4; }
+body.dark-mode .ms-stat .v.c { color: #34c983; }
+body.dark-mode .ms-section-label { color: #6e7480; }
+body.dark-mode .ms-tile { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .ms-tile-label { color: #e9ebf0; }
+body.dark-mode .ms-tile-sub { color: #9aa3b1; }
+body.dark-mode .ms-toolrow { background: #171a21; border-color: #262b33; }
+body.dark-mode .ms-toolrow-label { color: #e9ebf0; }
+body.dark-mode .ms-toolrow-sub { color: #9aa3b1; }
+body.dark-mode .ms-toolrow-chev { color: #6e7480; }
+body.dark-mode .ms-verify { background: #2a2417; border-color: #4a3a1b; color: #d9c48a; }

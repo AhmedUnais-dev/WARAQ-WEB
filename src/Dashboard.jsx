@@ -219,7 +219,7 @@ function VerificationBanner() {
 
 
 
-function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
+export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editingSchool, setEditingSchool] = useState(false);
   const [editingGrade, setEditingGrade] = useState(false);
@@ -400,12 +400,12 @@ function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
   );
 }
 
-function toShortDay(dateStr) {
+export function toShortDay(dateStr) {
   const d = new Date(dateStr + "T12:00:00");
   return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
 }
 
-function computeStreakData(quizDates, totalQuizzesThisMonth = 0) {
+export function computeStreakData(quizDates, totalQuizzesThisMonth = 0) {
   if (!quizDates || quizDates.length === 0) {
     return { streak: 0, today: toShortDay(dayStr()), week: [], bestStreak: 0, quizzesThisMonth: 0, nextBadgeDays: 7 };
   }

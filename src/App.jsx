@@ -2,6 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Landing from "./Landing";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
+import MobileAppShell, { useIsMobile } from "./MobileAppShell";
 import Onboarding from "./Onboarding";
 import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile, handleAuthRedirect } from "./firebase";
 import { setDarkTheme } from "./theme";
@@ -53,6 +54,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState("signup");
   const [user, setUser] = useState(null);
   const expectedUidRef = useRef(null);
+  const mobile = useIsMobile();
 
   // Handle redirect sign-in result (mobile Google auth)
   useEffect(() => {
@@ -174,6 +176,9 @@ export default function App() {
   if (screen === "loading") return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
   if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} onSwitchMode={switchAuthMode} />;
   if (screen === "onboarding" && user) return <Onboarding user={user} onSubmit={handleOnboarding} />;
-  if (screen === "dashboard" && user) return <Dashboard user={user} onLogout={handleLogout} onGoHome={() => { forceLightTheme(); setScreen("landing"); }} onUserUpdate={(p) => setUser((prev) => ({ ...prev, ...p }))} />;
+  if (screen === "dashboard" && user) {
+    const shellProps = { user, onLogout: handleLogout, onGoHome: () => { forceLightTheme(); setScreen("landing"); }, onUserUpdate: (p) => setUser((prev) => ({ ...prev, ...p })) };
+    return mobile ? <MobileAppShell {...shellProps} /> : <Dashboard {...shellProps} />;
+  }
   return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} />;
 }
