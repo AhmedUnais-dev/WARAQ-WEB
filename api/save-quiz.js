@@ -161,9 +161,13 @@ export default async function handler(req, res) {
       });
     });
 
-    return res.status(200).json({ ok: true, points: earnedPoints });
+    return res.status(200).json({ ok: true, points: earnedPoints, alreadySaved: existingHist?.exists === true });
   } catch (err) {
-    console.error("[WARAQ] /api/save-quiz ERROR:", err?.code || err?.message, err);
-    return sendError(res, 500, "Failed to save quiz result");
+    console.error("[WARAQ] /api/save-quiz ERROR:", err?.code || err?.name || err?.message, err);
+    return res.status(500).json({
+      ok: false,
+      error: "Failed to save quiz result",
+      code: err?.code || err?.name || null,
+    });
   }
 }

@@ -14,9 +14,9 @@ No test framework is configured. Verify changes with `npm run lint` then `npm ru
 
 ## Environment / secrets
 - **`FIREBASE DATA BASE KEY.json` (anywhere on disk, e.g. Downloads) is the user's private Firebase credential — a SECRET. NEVER read, inspect, print, upload, commit, or modify it, even if the user mentions it. Do not touch it, period.**
-- All config is read from `.env` via `import.meta.env.VITE_*` (Firebase keys, `VITE_RECAPTCHA_SITE_KEY`). `.env` is gitignored and contains secrets — never read, print, or commit it.
+- All config is read from `.env` via `import.meta.env.VITE_*` (Firebase keys). `.env` is gitignored and contains secrets — never read, print, or commit it.
 - Vite only exposes env vars prefixed `VITE_`. Any client-side secret must use that prefix.
-- If `VITE_RECAPTCHA_SITE_KEY` is missing or App Check init throws, App Check is disabled (warns in console) — initialization is wrapped in try/catch.
+- **App Check is NOT used** — reCAPTCHA Enterprise was removed (the misconfigured key caused 400 loops and Auth App Check token-retrieval errors). `src/firebase.js` references no `app-check`/`VITE_RECAPTCHA_SITE_KEY` code. Security relies on Firestore rules (server-only stat/history writes, own-doc reads, bounded lists) + per-endpoint Firebase ID-token verification and rate limiting. Do NOT re-add App Check without a key valid for the deployed domain.
 - **AI keys are SERVER-SIDE ONLY now.** `GEMINI_KEY`/`GROQ_KEY` (no `VITE_` prefix) live in Vercel env, read only by `api/` functions — they never ship to the browser bundle. Do NOT reintroduce `VITE_GEMINI_KEY`/`VITE_GROQ_KEY` in `src/`, or the keys leak into the bundle again.
 
 ## Serverless AI proxy (Vercel Functions)

@@ -49,8 +49,8 @@ export default function PrivacyPolicy({ onClose }) {
           <h3>5. How We Protect Your Data</h3>
           <ul>
             <li>Firebase Security Rules ensure you can only read/write your own data</li>
-            <li>App Check (reCAPTCHA) prevents automated abuse</li>
-            <li>Anti-cheat systems enforce fair play (bounded stat changes, immutable quiz history)</li>
+            <li>Server-side data validation blocks stat tampering (server-only score & history writes)</li>
+            <li>Anti-cheat systems enforce fair play (immutable quiz history, server-authoritative stats)</li>
             <li>AI endpoints are rate-limited to prevent abuse</li>
             <li>We never sell your data to anyone</li>
             <li>No ads, no trackers, no third-party analytics</li>

@@ -1,4 +1,4 @@
-// src/firebase.js — Firebase config, auth, Firestore, and App Check
+// src/firebase.js — Firebase config, auth, and Firestore
 import { initializeApp } from "firebase/app";
 import {
   getAuth,
@@ -25,9 +25,9 @@ import {
   getDocs,
   serverTimestamp,
 } from "firebase/firestore";
-// App Check guarded: if VITE_RECAPTCHA_SITE_KEY is missing or init throws,
-// App Check is disabled (warns below) and Firestore rules remain the backstop.
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+// App Check intentionally NOT used — reCAPTCHA Enterprise was removed. Firestore
+// is protected by the rules (server-only stat/history writes, own-doc reads,
+// bounded lists) and per-endpoint token auth + rate limiting on the APIs.
 
 // Firebase config from .env
 const firebaseConfig = {
@@ -46,28 +46,7 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
-// ── App Check ─────────────────────────────────────────────────────────────────
-// ReCAPTCHA Enterprise attestation so scripts/emulators can't call Firestore.
-// Missing key or a bad key throws on init → disabled (try/catch). If a WRONG
-// key is configured, Firestore calls start failing with clear 400 errors — see
-// the Firebase App Check console and add the deployed domain to the reCAPTCHA
-// authorized-domains list.
-export const appCheck = (() => {
-  try {
-    const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-    if (!siteKey) {
-      console.warn("[WARAQ] VITE_RECAPTCHA_SITE_KEY missing — App Check disabled (Firestore rules still enforced)");
-      return null;
-    }
-    return initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(siteKey),
-      isTokenAutoRefreshEnabled: true,
-    });
-  } catch (e) {
-    console.warn("[WARAQ] App Check init failed — disabled:", e?.message);
-    return null;
-  }
-})();
+// App Check removed — see note above.
 
 // ── Rate limiting (client-side throttle to prevent rapid-fire abuse) ──────────
 const _lastCall = {};
