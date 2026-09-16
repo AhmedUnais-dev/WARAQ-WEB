@@ -87,6 +87,10 @@ export default async function handler(req, res) {
   try {
     const db = getFirestore(admin);
 
+    // Reference helpers
+    const userRef = db.doc(`users/${uid}`);
+    const pubRef = db.doc(`public/${uid}`);
+
     // quizId (when sent) makes retries idempotent server-side: a repeated POST
     // with the same attempt id is detected BEFORE any stats are incremented.
     const rawQuizId = String(body.quizId || "").trim().slice(0, 80);
