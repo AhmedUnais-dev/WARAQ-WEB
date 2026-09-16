@@ -6,10 +6,10 @@
 
 /* ---------- Hero ---------- */
 .dh-hero {
-  background: linear-gradient(155deg, #eef0fb 0%, #eceefe 60%, #f7f4fe 100%);
+  background: linear-gradient(135deg, #5B5EF4 0%, #4548D6 60%, #3A3DBE 100%);
   border-radius: 20px;
   padding: 30px 34px;
-  color: #14151f;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -27,25 +27,25 @@
   width: 260px;
   height: 260px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(91, 78, 244, 0.14), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
 }
 .dh-hero-copy { position: relative; z-index: 1; flex: 1 1 300px; }
-.dh-hero-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #5b4ef4; margin-bottom: 8px; text-transform: uppercase; }
-.dh-hero-copy h2 { font-family: "Space Grotesk", sans-serif; font-size: 22px; font-weight: 600; margin: 0 0 16px; line-height: 1.35; max-width: 360px; color: #262b36; }
+.dh-hero-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #c4c9ff; margin-bottom: 8px; text-transform: uppercase; }
+.dh-hero-copy h2 { font-family: "Space Grotesk", sans-serif; font-size: 22px; font-weight: 600; margin: 0 0 16px; line-height: 1.35; max-width: 360px; color: #fff; }
 .dh-hero-cta {
-  background: #5b4ef4; color: #fff; border: none; padding: 10px 20px;
+  background: #fff; color: #5b4ef4; border: none; padding: 10px 20px;
   border-radius: 10px; font-size: 13.5px; font-weight: 700; font-family: inherit;
   cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
   transition: opacity 0.15s ease;
 }
 .dh-hero-cta:hover { opacity: 0.9; }
-.dh-hero-stats { display: flex; gap: 0; position: relative; z-index: 1; border-left: 1px solid rgba(21, 24, 31, 0.12); padding-left: 26px; }
+.dh-hero-stats { display: flex; gap: 0; position: relative; z-index: 1; border-left: 1px solid rgba(255, 255, 255, 0.18); padding-left: 26px; }
 .dh-hstat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 16px; }
-.dh-hstat .v { font-family: "Space Grotesk", sans-serif; font-size: 21px; font-weight: 700; color: #4a4f5e; }
-.dh-hstat .v.pts { color: #5b4ef4; }
-.dh-hstat .v.acc { color: #0e9a6e; }
-.dh-hstat .v.wrong { color: #d9412f; }
-.dh-hstat .l { font-size: 10px; color: #6b7280; text-align: center; }
+.dh-hstat .v { font-family: "Space Grotesk", sans-serif; font-size: 21px; font-weight: 700; color: #fff; }
+.dh-hstat .v.pts { color: #e0e2ff; }
+.dh-hstat .v.acc { color: #7ef0c0; }
+.dh-hstat .v.wrong { color: #ffb0a6; }
+.dh-hstat .l { font-size: 10px; color: rgba(255, 255, 255, 0.78); text-align: center; }
 
 /* ---------- Quick actions ---------- */
 .dh-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
