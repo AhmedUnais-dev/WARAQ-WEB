@@ -142,6 +142,11 @@
   .sb-item:hover { background: var(--border-soft); }
   .sb-item.active { background: var(--flare-dim); color: var(--flare); font-weight: 500; }
   .sb-item svg { flex-shrink: 0; color: var(--text-tertiary); }
+
+/* Hide sidebar scrollbar */
+.sb-list::-webkit-scrollbar { width: 0; height: 0; }
+.sb-list { scrollbar-width: none; -ms-overflow-style: none; }
+
   .sb-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sb-delete { border: none; background: transparent; color: var(--text-tertiary); cursor: pointer; padding: 2px; border-radius: 4px; display: none; }
   .sb-item:hover .sb-delete { display: flex; }
@@ -462,6 +467,11 @@
     gap: 12px;
     padding: 4px 2px;
   }
+
+/* Hide scrollbar — keep scrolling functional */
+.message-list::-webkit-scrollbar { width: 0; height: 0; }
+.message-list { scrollbar-width: none; -ms-overflow-style: none; }
+
 
   .message {
     max-width: 82%;

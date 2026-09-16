@@ -563,7 +563,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     <div className="dash-layout" style={{ minHeight: "100vh", background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif" }}>
       <div className="dash-sidebar" style={{ width: 200, background: dark ? T.sidebar : "#FFFFFF", borderRight: dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid #e7e8f2", padding: "20px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 10px 22px" }}>
-          <div style={{ width: 28, height: 28, borderRadius: 8, background: G, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: 12 }}>W</div>
+          <img src="/favicon.svg" alt="WARAQ" width="28" height="28" />
           <div style={{ color: dark ? "#fff" : "#1c1d27", fontWeight: 700, fontSize: 15 }}>WARAQ</div>
         </div>
         {NAV.map(n => {
