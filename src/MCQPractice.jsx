@@ -3,6 +3,7 @@ import { G, STREAMS as THEME_STREAMS, IconClock, IconCheck, IconX, IconArrowLeft
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import { saveQuizResult, updateStreak, getAuthIdToken, getSharedPool, backfillSharedPool } from "./firebase";
 import { MCQ_POOL } from "./mcqPool";
+import MascotLoader from "./MascotLoader";
 import "./MCQPractice.css";
 
 const STREAMS = THEME_STREAMS.map((id) => {
@@ -239,6 +240,10 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
   const [saveStatus, setSaveStatus] = useState(null);
   const [selectedModel, setSelectedModel] = useState(loadMcqModel);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const [genProgress, setGenProgress] = useState(0);
+  const [genText, setGenText] = useState("");
+  const [genDone, setGenDone] = useState(0);
+  const [genTotal, setGenTotal] = useState(0);
   const timerRef = useRef(null);
   const pendingTimeRef = useRef(null);
   const cancelRef = useRef(false);
@@ -302,11 +307,28 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
     return () => clearInterval(timerRef.current);
   }, [step, current]);
 
+  // Smooth progress creep during generation — the bar moves with wall-clock
+  // time but never passes the questions actually generated (genDone/genTotal).
+  useEffect(() => {
+    if (step !== "generating") return;
+    const id = setInterval(() => {
+      setGenProgress((p) => {
+        const cap = genTotal > 0 ? (Math.min(genDone, genTotal) / genTotal) * 100 : 0;
+        return p < cap ? Math.min(cap, p + 1.5) : p;
+      });
+    }, 300);
+    return () => clearInterval(id);
+  }, [step, genDone, genTotal]);
+
   const startQuiz = async (count) => {
     const numQ = count ?? selectedCount;
     setStep("generating");
     cancelRef.current = false;
     setSaveStatus(null);
+    setGenProgress(0);
+    setGenDone(0);
+    setGenTotal(numQ);
+    setGenText(`Contacting ${MCQ_MODELS[selectedModel]?.name || "AI"}…`);
     const chapters = getChaptersForSubject(selectedSubject, selectedClass);
     const noChapters = !chapters || chapters.length === 0;
     const generated = [];
@@ -320,11 +342,13 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
       for (let i = 0; i < numQ; i++) {
         if (cancelRef.current) return;
         const ch = noChapters ? { name: "General" } : chapters[i % chapters.length];
+        setGenText(`Writing question ${i + 1} of ${numQ} — ${ch.name}…`);
         const q = await generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently, selectedModel);
         if (q) {
           q.subject = selectedSubject;
           q.chapter = ch.name;
           generated.push(q);
+          setGenDone(generated.length);
           rememberSeen(user?.uid, q.question);
           avoidRecently.push(q.question);
           try { saveToPool(q); } catch { /* storage full */ }
@@ -333,6 +357,7 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
       if (cancelRef.current) return;
 
       if (generated.length < numQ) {
+        setGenText("Topping up from the question bank…");
         const poolQs = await getFromPool(selectedSubject, selectedClass, selectedDifficulty, seenNorm);
         const available = poolQs.filter((q) => !generated.some((g) => g.question === q.question));
         const fill = pickRandom(available, numQ - generated.length);
@@ -350,6 +375,13 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
           subject: selectedSubject, chapter: "General", source: "empty",
         });
       }
+
+      if (cancelRef.current) return;
+      // Brief celebration so the mascot can land + confetti before the quiz.
+      setGenDone(numQ);
+      setGenProgress(100);
+      setGenText("Questions ready!");
+      await new Promise((resolve) => setTimeout(resolve, 800));
 
       setQuestions(pickRandom(generated, Math.min(numQ, generated.length)));
       setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(30);
@@ -615,13 +647,14 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
   if (step === "generating") {
     return (
       <div className="mcq-card">
-        <div className="mcq-content" style={{ textAlign: "center", padding: "60px 34px" }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>Generating questions...</div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6 }}>{selectedSubject} · {selectedDifficulty} · {selectedCount} questions</div>
-          <div style={{ width: 200, height: 4, background: "var(--line)", borderRadius: 2, margin: "16px auto", overflow: "hidden" }}>
-            <div style={{ width: "60%", height: "100%", background: G, borderRadius: 2 }} />
-          </div>
-          <div onClick={cancelGeneration} style={{ marginTop: 18, fontSize: 12.5, color: "var(--text-muted)", cursor: "pointer", textDecoration: "underline" }}>Cancel</div>
+        <div className="mcq-content" style={{ padding: 0 }}>
+          <MascotLoader
+            progressPercent={genProgress}
+            statusText={genText}
+            totalQuestions={genTotal}
+            doneQuestions={genDone}
+            onCancel={cancelGeneration}
+          />
         </div>
       </div>
     );
