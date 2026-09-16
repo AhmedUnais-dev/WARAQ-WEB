@@ -115,8 +115,8 @@
   transition: background 0.15s ease;
   user-select: none;
 }
-.dash-side-row:hover { background: rgba(21,24,31,0.05); }
-.dash-side-row.sep { border-top: 1px solid rgba(21,24,31,0.08); margin-top: 8px; padding-top: 14px; }
+.dash-side-row:hover { background: rgba(255, 255, 255, 0.06); }
+.dash-side-row.sep { border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 8px; padding-top: 14px; }
 .dash-theme-badge {
   margin-left: auto;
   font-size: 10.5px;
@@ -124,11 +124,11 @@
   letter-spacing: 0.02em;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(21,24,31,0.06);
-  color: #5a5f6e;
+  background: rgba(255, 255, 255, 0.08);
+  color: #8a8d9f;
   line-height: 1;
 }
-.dash-theme-badge.on { background: rgba(91,94,244,0.12); color: #5b4ef4; }
+.dash-theme-badge.on { background: rgba(139, 145, 255, 0.18); color: #b7baff; }
 .dash-home-btn {
   background: linear-gradient(135deg, #5B5EF4, #4548D6);
   color: #fff; border: none; border-radius: 10px;

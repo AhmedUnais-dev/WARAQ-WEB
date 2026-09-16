@@ -561,28 +561,28 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
 
   return (
     <div className="dash-layout" style={{ minHeight: "100vh", background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div className="dash-sidebar" style={{ width: 200, background: dark ? T.sidebar : "#FFFFFF", borderRight: dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid #e7e8f2", padding: "20px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
+      <div className="dash-sidebar" style={{ width: 200, background: T.sidebar, borderRight: "1px solid rgba(255,255,255,0.06)", padding: "20px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 10px 22px" }}>
           <img src="/favicon.svg" alt="WARAQ" width="28" height="28" />
-          <div style={{ color: dark ? "#fff" : "#1c1d27", fontWeight: 700, fontSize: 15 }}>WARAQ</div>
+          <div style={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>WARAQ</div>
         </div>
         {NAV.map(n => {
           const IconComp = ICONS[n.id];
           const isActive = active === n.id;
           return (
-            <div key={n.id} onClick={() => setActive(n.id)} style={{ padding: "9px 12px", borderRadius: 8, background: isActive ? (dark ? "rgba(91,94,244,0.18)" : "linear-gradient(135deg,#5B5EF4,#4548D6)") : "transparent", color: isActive ? "#fff" : (dark ? "#9AA3B5" : "#8A8D9F"), fontSize: 13, fontWeight: isActive ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+            <div key={n.id} onClick={() => setActive(n.id)} style={{ padding: "9px 12px", borderRadius: 8, background: isActive ? "rgba(91,94,244,0.18)" : "transparent", color: isActive ? "#fff" : "#9AA3B5", fontSize: 13, fontWeight: isActive ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
               {IconComp && <IconComp active={isActive} />}
               {n.label}
             </div>
           );
         })}
         <div style={{ flex: 1 }} />
-        <div className="dash-side-row sep" onClick={toggleDark} style={{ color: dark ? "#9AA3B5" : "#8A8D9F" }}>
+        <div className="dash-side-row sep" onClick={toggleDark} style={{ color: "#9AA3B5" }}>
           <IconTheme active={dark} />
           Dark mode
           <span className={`dash-theme-badge${dark ? " on" : ""}`}>{dark ? "ON" : "OFF"}</span>
         </div>
-        <div onClick={() => setActive("account")} style={{ padding: "9px 12px", borderRadius: 8, background: active==="account" ? (dark ? "rgba(91,94,244,0.18)" : "linear-gradient(135deg,#5B5EF4,#4548D6)") : "transparent", color: active==="account" ? "#fff" : (dark ? "#9AA3B5" : "#8A8D9F"), fontSize: 13, fontWeight: active==="account" ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+        <div onClick={() => setActive("account")} style={{ padding: "9px 12px", borderRadius: 8, background: active==="account" ? "rgba(91,94,244,0.18)" : "transparent", color: active==="account" ? "#fff" : "#9AA3B5", fontSize: 13, fontWeight: active==="account" ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
           <IconUser active={active==="account"} />
           Account
         </div>

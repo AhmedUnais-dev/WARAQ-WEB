@@ -9,6 +9,7 @@ import {
 } from "recharts";
 import { getQuizHistory } from "./firebase";
 import { getSubjectsForUser } from "./curriculum";
+import { useTheme } from "./theme";
 import "./weak-spot-radar.css";
 
 function useIsMobile(breakpoint = 600) {
@@ -97,7 +98,7 @@ function analyzePerformance(history) {
   return subjectResults;
 }
 
-function CustomTick({ payload, x, y, textAnchor, subjects }) {
+function CustomTick({ payload, x, y, textAnchor, subjects, fallbackFill }) {
   const subject = subjects.find((s) => s.name === payload.value);
   return (
     <text
@@ -107,7 +108,7 @@ function CustomTick({ payload, x, y, textAnchor, subjects }) {
       dominantBaseline="middle"
       fontSize={12}
       fontWeight={700}
-      fill={subject?.color || "#8b8b9a"}
+      fill={subject?.color || fallbackFill || "#565a6d"}
     >
       {payload.value}
     </text>
@@ -158,6 +159,7 @@ export default function WeakSpotRadar({ user, onNavigate }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const mobile = useIsMobile(600);
+  const dark = useTheme();
 
   useEffect(() => {
     let active = true;
@@ -240,11 +242,17 @@ export default function WeakSpotRadar({ user, onNavigate }) {
                   data={radarData}
                   margin={mobile ? { top: 10, right: 10, bottom: 10, left: 10 } : { top: 24, right: 40, bottom: 24, left: 40 }}
                 >
-                  <PolarGrid stroke="#eceef5" />
+                  <PolarGrid stroke={dark ? "#262b33" : "#d7dae9"} />
                   <PolarAngleAxis
                     dataKey="name"
                     tickLine={false}
-                    tick={(props) => <CustomTick {...props} subjects={radarData} />}
+                    tick={(props) => (
+                      <CustomTick
+                        {...props}
+                        subjects={radarData}
+                        fallbackFill={dark ? "#8a8d9f" : "#565a6d"}
+                      />
+                    )}
                   />
                   <Radar
                     dataKey="value"
