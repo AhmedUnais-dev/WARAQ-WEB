@@ -42,11 +42,14 @@ service cloud.firestore {
                         || (request.resource.data.points is int
                             && request.resource.data.points >= resource.data.points
                             && request.resource.data.points - resource.data.points <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20))
-                    // Streak fields (if present)
+                    // Streak fields (if present). currentStreak may climb by
+                    // at most +1/day OR reset downward on a missed day — the
+                    // client writes 1 after a gap (updateStreak).
                     && (!("currentStreak" in request.resource.data)
                         || (request.resource.data.currentStreak is int
                             && request.resource.data.currentStreak >= 0
-                            && request.resource.data.currentStreak <= 365))
+                            && request.resource.data.currentStreak <= 365
+                            && request.resource.data.currentStreak <= resource.data.currentStreak + 1))
                     && (!("longestStreak" in request.resource.data)
                         || (request.resource.data.longestStreak is int
                             && request.resource.data.longestStreak >= 0

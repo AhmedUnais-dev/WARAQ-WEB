@@ -5,7 +5,7 @@
 // /users stats + an immutable /quizHistory record + the /public leaderboard
 // mirror using the admin SDK (bypasses Firestore rules; trusted server writes).
 //
-// Body: { subject, score, total, grade, points }
+// Body: { subject, score, total, grade, points, quizId }
 
 import { readAuth, readBody, sendError, rateLimitUser } from "./_utils.js";
 import { initializeApp, getApps, cert } from "firebase-admin/app";
@@ -86,12 +86,25 @@ export default async function handler(req, res) {
   const uid = auth.uid;
   try {
     const db = getFirestore(admin);
-    const docId = `${uid}_${Date.now()}`;
+
+    // quizId (when sent) makes retries idempotent server-side: a repeated POST
+    // with the same attempt id is detected BEFORE any stats are incremented.
+    const rawQuizId = String(body.quizId || "").trim().slice(0, 80);
+    const docId = /^[A-Za-z0-9_-]+$/.test(rawQuizId)
+      ? rawQuizId
+      : `${uid}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const now = new Date();
 
-    const userRef = db.doc(`users/${uid}`);
-    const pubRef = db.doc(`public/${uid}`);
-    const histRef = db.doc(`quizHistory/${docId}`);
+    // History is stored in the user's subcollection — the same place the app
+    // reads it (top-level /quizHistory is closed by rules and invisible to the
+    // client, so a top-level write would never show in the user's history).
+    const histRef = db.doc(`users/${uid}/quizHistory/${docId}`);
+
+    const existingHist = await histRef.get().catch(() => null);
+    if (existingHist?.exists) {
+      // Same attempt already committed by an earlier (timed-out) request — no-op.
+      return res.status(200).json({ ok: true, alreadySaved: true });
+    }
 
     await db.runTransaction(async (tx) => {
       const userSnap = await tx.get(userRef);

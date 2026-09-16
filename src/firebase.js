@@ -26,9 +26,9 @@ import {
   getDocs,
   serverTimestamp,
 } from "firebase/firestore";
-// App Check disabled — reCAPTCHA Enterprise site key was misconfigured,
-// blocking all Firestore writes. Re-enable once domain + key are correct.
-// import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+// App Check guarded: if VITE_RECAPTCHA_SITE_KEY is missing or init throws,
+// App Check is disabled (warns below) and Firestore rules remain the backstop.
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 // Firebase config from .env
 const firebaseConfig = {
@@ -47,13 +47,28 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
-// ── App Check DISABLED ──────────────────────────────────────────────────────
-// reCAPTCHA Enterprise was misconfigured (wrong site key / domain), causing
-// 400 errors that blocked ALL Firestore writes. Disabled for now.
-// To re-enable: uncomment the import above, get a valid reCAPTCHA Enterprise
-// site key from Firebase Console > Project Settings > App Check, and add the
-// deployed domain to the reCAPTCHA authorized domains list.
-console.log("[WARAQ] App Check disabled — using Firestore rules + rate limiting for security");
+// ── App Check ─────────────────────────────────────────────────────────────────
+// ReCAPTCHA Enterprise attestation so scripts/emulators can't call Firestore.
+// Missing key or a bad key throws on init → disabled (try/catch). If a WRONG
+// key is configured, Firestore calls start failing with clear 400 errors — see
+// the Firebase App Check console and add the deployed domain to the reCAPTCHA
+// authorized-domains list.
+export const appCheck = (() => {
+  try {
+    const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+    if (!siteKey) {
+      console.warn("[WARAQ] VITE_RECAPTCHA_SITE_KEY missing — App Check disabled (Firestore rules still enforced)");
+      return null;
+    }
+    return initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (e) {
+    console.warn("[WARAQ] App Check init failed — disabled:", e?.message);
+    return null;
+  }
+})();
 
 // ── Rate limiting (client-side throttle to prevent rapid-fire abuse) ──────────
 const _lastCall = {};
@@ -382,11 +397,40 @@ export async function updateUserProfile(uid, data) {
 
 /**
  * Save an MCQ quiz result directly to Firestore.
- * Writes: /users/{uid} (stats), /quizHistory/{uid_ts} (immutable record),
+ * Writes: /users/{uid} (stats), /users/{uid}/quizHistory (immutable record),
  * /public/{uid} (leaderboard mirror).
  */
 const VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English","Urdu","Islamiyat","Pakistan Studies","Computer Science","Economics","Statistics","Accounting","Commerce","Banking","Business Mathematics","Commercial Geography","Business Statistics"];
 const VALID_GRADES = ["9","10","11","12"];
+
+/**
+ * Server-authoritative quiz save. Returns "ok" when /api/save-quiz committed
+ * the result, "fallback" when the server couldn't (no service account, network
+ * error, etc.), or throws for request-level rejections (401/400/413) that must
+ * never be re-attempted from the browser.
+ */
+async function saveQuizViaServer(payload) {
+  const token = await getAuthIdToken();
+  if (!token) return "fallback";
+
+  let res;
+  try {
+    res = await fetch("/api/save-quiz", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return "fallback";
+  }
+
+  if (res.ok) return "ok";
+  if (res.status === 401 || res.status === 400 || res.status === 403 || res.status === 413) {
+    throw new Error("Quiz save rejected (HTTP " + res.status + ")");
+  }
+  // 503 (service account not configured), 429, or any other 5xx → fallback.
+  return "fallback";
+}
 
 export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "", quizId = "") {
   const earnedPoints = points > 0 ? points : score * 10;
@@ -405,6 +449,22 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   const safeGrade = String(grade);
 
   if (!rateLimit("saveQuiz", 2000)) throw new Error("Too many saves. Please wait.");
+
+  // Server-authoritative save: the admin SDK (api/save-quiz.js) writes stats +
+  // history atomically, so the browser never touches stat fields when it's
+  // configured. Falls back to the client-side write below only when the server
+  // can't (e.g. FIREBASE_SERVICE_ACCOUNT not set in Vercel).
+  const state = await saveQuizViaServer({
+    uid,
+    subject: safeSubject,
+    score,
+    total,
+    grade: safeGrade,
+    points: earnedPoints,
+    chapter: safeChapter,
+    quizId: quizId || "",
+  });
+  if (state === "ok") return;
 
   // Write the immutable quiz history record FIRST (subcollection under the user doc),
   // then increment stats. quizId is unique per quiz attempt; if the doc already exists
