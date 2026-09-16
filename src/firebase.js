@@ -17,7 +17,6 @@ import {
   setDoc,
   getDoc,
   updateDoc,
-  increment,
   collection,
   query,
   where,
@@ -404,14 +403,14 @@ const VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English",
 const VALID_GRADES = ["9","10","11","12"];
 
 /**
- * Server-authoritative quiz save. Returns "ok" when /api/save-quiz committed
- * the result, "fallback" when the server couldn't (no service account, network
- * error, etc.), or throws for request-level rejections (401/400/413) that must
- * never be re-attempted from the browser.
+ * Server-authoritative quiz save. Throws on ANY failure — with
+ * FIREBASE_SERVICE_ACCOUNT set, /api/save-quiz is the ONLY path that may write
+ * stats (the Firestore rules deny client stat writes, so there is no client
+ * fallback to re-attempt here; MCQPractice shows a save banner + Retry).
  */
 async function saveQuizViaServer(payload) {
   const token = await getAuthIdToken();
-  if (!token) return "fallback";
+  if (!token) throw new Error("Not signed in.");
 
   let res;
   try {
@@ -421,21 +420,17 @@ async function saveQuizViaServer(payload) {
       body: JSON.stringify(payload),
     });
   } catch {
-    return "fallback";
+    throw new Error("Could not reach the save service. Check your internet and retry.");
   }
 
-  if (res.ok) return "ok";
-  if (res.status === 401 || res.status === 400 || res.status === 403 || res.status === 413) {
-    throw new Error("Quiz save rejected (HTTP " + res.status + ")");
-  }
-  // 503 (service account not configured), 429, or any other 5xx → fallback.
-  return "fallback";
+  if (res.ok) return;
+  throw new Error("Quiz save failed (HTTP " + res.status + ") — tap Retry.");
 }
 
 export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "", quizId = "") {
   const earnedPoints = points > 0 ? points : score * 10;
 
-  // M6: Validate input fields before any Firestore writes
+  // M6: Validate input fields before hitting the API
   if (!uid || typeof uid !== "string") throw new Error("Invalid uid");
   if (!VALID_SUBJECTS.includes(subject)) throw new Error("Invalid subject: " + subject);
   if (!VALID_GRADES.includes(String(grade))) throw new Error("Invalid grade: " + grade);
@@ -450,11 +445,11 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
 
   if (!rateLimit("saveQuiz", 2000)) throw new Error("Too many saves. Please wait.");
 
-  // Server-authoritative save: the admin SDK (api/save-quiz.js) writes stats +
-  // history atomically, so the browser never touches stat fields when it's
-  // configured. Falls back to the client-side write below only when the server
-  // can't (e.g. FIREBASE_SERVICE_ACCOUNT not set in Vercel).
-  const state = await saveQuizViaServer({
+  // Server-authoritative save: /api/save-quiz (admin SDK) validates and
+  // atomically writes /users stats + the immutable history record + the
+  // /public mirror. The browser NEVER writes stat fields — the Firestore rules
+  // deny them — so a lying client cannot farm leaderboard points.
+  await saveQuizViaServer({
     uid,
     subject: safeSubject,
     score,
@@ -464,90 +459,6 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     chapter: safeChapter,
     quizId: quizId || "",
   });
-  if (state === "ok") return;
-
-  // Write the immutable quiz history record FIRST (subcollection under the user doc),
-  // then increment stats. quizId is unique per quiz attempt; if the doc already exists
-  // it was saved by an earlier (timed-out) attempt, so skip the increments to stay
-  // idempotent. Note: rules allow create but deny update, so an existing doc can also
-  // surface as a rejected write — verify by reading it back.
-
-  // 1. Save immutable quiz history record (subcollection under user doc)
-  const docId = quizId || `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const histRef = doc(db, "users", uid, "quizHistory", docId);
-  const histData = {
-    subject: safeSubject, score, total, grade: safeGrade, points: earnedPoints,
-    createdAt: serverTimestamp(),
-  };
-  if (safeChapter) histData.chapter = safeChapter;
-  let alreadySaved = false;
-  try {
-    const histSnap = await getDoc(histRef);
-    if (histSnap.exists()) {
-      alreadySaved = true; // earlier attempt already committed
-    } else {
-      await setDoc(histRef, histData);
-    }
-  } catch (e) {
-    const histSnap = await getDoc(histRef).catch(() => null);
-    if (histSnap?.exists()) alreadySaved = true;
-    else throw e; // real failure — propagate
-  }
-
-  if (alreadySaved) return; // skip all stat increments
-
-  // 2. Update user stats (only if quizHistory was newly created)
-  const userRef = doc(db, "users", uid);
-  const userSnap = await getDoc(userRef);
-  if (userSnap.exists()) {
-    await updateDoc(userRef, {
-      points: increment(earnedPoints),
-      quizzesCompleted: increment(1),
-      correctAnswers: increment(score),
-    });
-  } else {
-    // Create user doc with zeros first (to satisfy create rule), then update stats
-    await setDoc(userRef, {
-      name: auth.currentUser?.displayName || "Student",
-      email: auth.currentUser?.email || "",
-      school: "", board: "BSEK", grade: "9", stream: "none",
-      points: 0, quizzesCompleted: 0, correctAnswers: 0,
-      createdAt: serverTimestamp(),
-      currentStreak: 0, longestStreak: 0, lastActiveDate: "", weeklyActivity: [],
-    });
-    await updateDoc(userRef, {
-      points: increment(earnedPoints),
-      quizzesCompleted: increment(1),
-      correctAnswers: increment(score),
-    });
-  }
-
-  // 3. Update public leaderboard mirror (best-effort)
-  try {
-    const pubRef = doc(db, "public", uid);
-    const pubSnap = await getDoc(pubRef);
-    if (pubSnap.exists()) {
-      await updateDoc(pubRef, {
-        points: increment(earnedPoints),
-        quizzesCompleted: increment(1),
-        correctAnswers: increment(score),
-      });
-    } else {
-      const user = userSnap.exists() ? userSnap.data() : {};
-      await setDoc(pubRef, {
-        name: user.name || auth.currentUser?.displayName || "Student",
-        school: user.school || "", board: user.board || "BSEK", grade: user.grade || "9",
-        points: 0, quizzesCompleted: 0, correctAnswers: 0,
-      });
-      await updateDoc(pubRef, {
-        points: increment(earnedPoints),
-        quizzesCompleted: increment(1),
-        correctAnswers: increment(score),
-      });
-    }
-  } catch (e) {
-    console.warn("[WARAQ] Public doc update failed (non-critical):", e?.message);
-  }
 }
 
 /**

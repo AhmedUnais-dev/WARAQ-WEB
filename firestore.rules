@@ -13,9 +13,10 @@ service cloud.firestore {
                     && request.resource.data.quizzesCompleted == 0
                     && request.resource.data.correctAnswers == 0;
 
-      // Update: owner can update profile + stats.
+      // Update: owner can update profile + streak fields.
       // Profile fields: any string is fine (length bounded by client).
-      // Stats: each field must be int, must only increase, bounded ranges.
+      // Stats are server-only (api/save-quiz.js via admin SDK); client stat writes
+      // are rejected to close the leaderboard point-farming vector.
       allow update: if request.auth != null
                     && request.auth.uid == userId
                     // Profile fields (if present)
@@ -29,19 +30,10 @@ service cloud.firestore {
                     && (!("createdAt" in request.resource.data) || request.resource.data.createdAt == resource.data.createdAt)
                     && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
                     && (!("schoolEdited" in request.resource.data) || request.resource.data.schoolEdited is bool)
-                    // Stats: must only increase, with reasonable bounds.
-                    && (!("quizzesCompleted" in request.resource.data)
-                        || (request.resource.data.quizzesCompleted is int
-                            && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
-                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
-                    && (!("correctAnswers" in request.resource.data)
-                        || (request.resource.data.correctAnswers is int
-                            && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 20))
-                    && (!("points" in request.resource.data)
-                        || (request.resource.data.points is int
-                            && request.resource.data.points >= resource.data.points
-                            && request.resource.data.points - resource.data.points <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20))
+                    // Stats: DENIED — server-only writes via admin SDK.
+                    && !("points" in request.resource.data)
+                    && !("quizzesCompleted" in request.resource.data)
+                    && !("correctAnswers" in request.resource.data)
                     // Streak fields (if present). currentStreak may climb by
                     // at most +1/day OR reset downward on a missed day — the
                     // client writes 1 after a gap (updateStreak).
@@ -77,21 +69,13 @@ service cloud.firestore {
                     && request.resource.data.quizzesCompleted == 0
                     && request.resource.data.correctAnswers == 0;
 
-      // Update: same bounded-delta as /users.
+      // Update: profile fields only; stats are server-only (admin SDK).
       allow update: if request.auth != null
                     && request.auth.uid == publicId
-                    && (!("quizzesCompleted" in request.resource.data)
-                        || (request.resource.data.quizzesCompleted is int
-                            && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
-                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
-                    && (!("correctAnswers" in request.resource.data)
-                        || (request.resource.data.correctAnswers is int
-                            && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 20))
-                    && (!("points" in request.resource.data)
-                        || (request.resource.data.points is int
-                            && request.resource.data.points >= resource.data.points
-                            && request.resource.data.points - resource.data.points <= (request.resource.data.correctAnswers - resource.data.correctAnswers) * 20))
+                    // Stats: DENIED — server-only writes via admin SDK.
+                    && !("points" in request.resource.data)
+                    && !("quizzesCompleted" in request.resource.data)
+                    && !("correctAnswers" in request.resource.data)
                     // Profile fields (if present)
                     && (!("name" in request.resource.data) || request.resource.data.name is string)
                     && (!("school" in request.resource.data) || request.resource.data.school is string)
@@ -123,27 +107,16 @@ service cloud.firestore {
     }
 
     // ── Quiz History (subcollection under each user) ──────────────────────────
-    // Only the owner can read/write their own quiz history.
+    // Only the owner can READ their own quiz history. Writes are server-only:
+    // api/save-quiz.js uses the admin SDK, so a client cannot fabricate history
+    // records to fake accuracy or backdate results.
     match /users/{userId}/quizHistory/{docId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow list: if request.auth != null
                   && request.auth.uid == userId
                   && request.query.limit <= 200;
 
-      allow create: if request.auth != null
-                    && request.auth.uid == userId
-                    && request.resource.data.score is int
-                    && request.resource.data.score >= 0
-                    && request.resource.data.total is int
-                    && request.resource.data.total > 0
-                    && request.resource.data.total <= 20
-                    && request.resource.data.score <= request.resource.data.total
-                    && request.resource.data.points is int
-                    && request.resource.data.points >= 0
-                    && request.resource.data.points <= request.resource.data.score * 20
-                    && request.resource.data.createdAt == request.time;
-
-      allow update, delete: if false;
+      allow create, update, delete: if false;
     }
 
     // ── Default deny all other collections ────────────────────────────────────
