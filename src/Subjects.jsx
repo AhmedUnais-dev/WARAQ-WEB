@@ -76,7 +76,7 @@ export default function Subjects({ user, onHome }) {
     return (
       <div className="sub-content">
         <div className="sub-header">
-          <button className="sub-back-btn" onClick={() => setSelectedId(null)} aria-label="Go back">←</button>
+          <button className="sub-back-btn sub-drill-back" onClick={() => setSelectedId(null)} aria-label="Go back">←</button>
           <h1 className="sub-title">{selected.emoji} {selected.name} — {activeGrade}</h1>
         </div>
 
