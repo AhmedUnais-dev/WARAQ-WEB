@@ -115,7 +115,6 @@ export default function AITutor({ user, onHome }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedModel, setSelectedModel] = useState(loadModel);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [fallbackNote, setFallbackNote] = useState(null);
   const pillRef = useRef(null);
   const menuRef = useRef(null);
   const chatEnd = useRef(null);
@@ -199,12 +198,10 @@ export default function AITutor({ user, onHome }) {
       title: c.messages.length === 0 ? chatTitle([userMsg]) : c.title,
     }));
     setLoading(true);
-    setFallbackNote(null);
     try {
       const currentMsgs = chats.find((c) => c.id === chatId)?.messages || [];
       const reply = await askAI([...currentMsgs, userMsg], user, selectedModel);
       updateChat(chatId, (c) => ({ messages: [...c.messages, { role: "assistant", text: reply.text }] }));
-      if (reply.fallback && (reply.used === "apex" || reply.used === "flare")) setFallbackNote(reply.used);
     } finally {
       setLoading(false);
     }
@@ -316,13 +313,6 @@ export default function AITutor({ user, onHome }) {
                   <span>{activeModel.name}</span>
                 </div>
               </div>
-              {fallbackNote && (
-                <div className="fb-note">
-                  {fallbackNote === "apex"
-                    ? "Flare is busy — this reply came from Apex."
-                    : "Apex is busy — this reply came from Flare."}
-                </div>
-              )}
               <div className="message-list">
                 {messages.map((m, i) => (
                   <div className={`message ${m.role}`} key={i}>{m.text}</div>
