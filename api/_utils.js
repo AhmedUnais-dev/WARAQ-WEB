@@ -19,7 +19,7 @@ export function getFirebaseAdmin() {
         return initializeApp({ credential: cert(sa) });
       }
     } catch (err) {
-      console.error("[WARAQ] Failed to parse FIREBASE_SERVICE_ACCOUNT:", err?.message);
+      console.error("[WARAQ] Failed to parse the Firebase service account JSON:", err?.message);
     }
   }
 
@@ -48,7 +48,7 @@ export async function readAuth(req) {
 // ── Shared MCQ pool (server-side writes) ────────────────────────────────────
 // The pool is a Firestore collection /mcqPool/{docId}. Clients can only READ
 // it (see firestore.rules); writes go through this admin path so no client can
-// spam garbage into the pool. Requires FIREBASE_SERVICE_ACCOUNT.
+// spam garbage into the pool. Requires the admin service account credential.
 const POOL_APP_NAME = "waraq-pool-writes";
 
 export function getPoolAdmin() {
@@ -154,9 +154,9 @@ export function rateLimitUser(uid, { max = 30, windowMs = 60000 } = {}) {
 // global across Vercel instances. Fixed rolling window per model:
 //   Apex (Gemini) -> 3h window
 //   Flare (Groq)   -> 2h window
-// Requires FIREBASE_SERVICE_ACCOUNT; if missing or on error it FAILS OPEN
-// (allows the call) so the app never breaks, just degrades to the in-memory
-// burst guard above.
+// Requires the admin service account credential; if missing or on error it
+// FAILS OPEN (allows the call) so the app never breaks, just degrades to the
+// in-memory burst guard above.
 const MODEL_WINDOWS = {
   apex: 3 * 60 * 60 * 1000, // 3h
   flare: 2 * 60 * 60 * 1000, // 2h

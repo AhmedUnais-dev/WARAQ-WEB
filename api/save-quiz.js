@@ -28,7 +28,7 @@ export function getAdmin() {
 
   // Admin Firestore writes REQUIRE a service account.
   if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
-    console.error("[WARAQ] FIREBASE_SERVICE_ACCOUNT env var is missing!");
+    console.error("[WARAQ] Firebase service account credential is not configured!");
     return null;
   }
   try {

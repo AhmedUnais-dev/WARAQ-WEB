@@ -382,8 +382,8 @@ const VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English",
 const VALID_GRADES = ["9","10","11","12"];
 
 /**
- * Server-authoritative quiz save. Throws on ANY failure — with
- * FIREBASE_SERVICE_ACCOUNT set, /api/save-quiz is the ONLY path that may write
+ * Server-authoritative quiz save. Throws on ANY failure — with the admin
+ * service account configured, /api/save-quiz is the ONLY path that may write
  * stats (the Firestore rules deny client stat writes, so there is no client
  * fallback to re-attempt here; MCQPractice shows a save banner + Retry).
  */
