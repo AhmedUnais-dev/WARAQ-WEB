@@ -129,8 +129,8 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: 360, background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28 }}>
+    <div style={{ minHeight: "100vh", background: T.bg, display: "flex", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <div style={{ width: "100%", maxWidth: 360, margin: "auto", background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28, touchAction: "manipulation" }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <img src="/logo.svg" alt="WARAQ" style={{ height: 34, width: "auto", display: "block", margin: "0 auto 10px" }} />
           <div style={{ fontSize: 16, fontWeight: 700, color: T.text }}>{isSignUp ? "Create your account" : "Welcome back"}</div>
@@ -195,14 +195,19 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
         <button
           onClick={handleSubmit}
           disabled={loading}
+          type="button"
           style={{
             ...btnPrimary,
             width: "100%",
+            minHeight: 46,
             padding: "12px 0",
             fontSize: 14,
             marginTop: 4,
             opacity: loading ? 0.6 : 1,
             cursor: loading ? "not-allowed" : "pointer",
+            touchAction: "manipulation",
+            userSelect: "none",
+            WebkitTapHighlightColor: "transparent",
           }}
         >
           {loading ? "Please wait..." : isSignUp ? "Create account" : "Sign in"}
@@ -241,9 +246,11 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
               setLoading(false);
             }
           }}
+          type="button"
           style={{
             width: "100%",
-            padding: "11px 0",
+            minHeight: 46,
+            padding: "12px 0",
             borderRadius: 8,
             border: `1px solid ${T.border}`,
             background: "#FFFFFF",
@@ -255,6 +262,10 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
+            marginTop: 6,
+            touchAction: "manipulation",
+            userSelect: "none",
+            WebkitTapHighlightColor: "transparent",
           }}
         >
           <svg width="16" height="16" viewBox="0 0 24 24">
@@ -267,23 +278,23 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
         </button>
 
         {isSignUp && (
-          <div style={{ textAlign: "center", marginTop: 14, fontSize: 12, color: T.sub }}>
+          <div style={{ textAlign: "center", marginTop: 20, fontSize: 12, color: T.sub, padding: "9px 0", userSelect: "none", touchAction: "manipulation" }}>
             Already have an account?{" "}
-            <span onClick={() => { setAuthError(""); setErrors({}); onSwitchMode?.(); }} style={{ color: T.primary, fontWeight: 600, cursor: "pointer" }}>
+            <span onClick={() => { setAuthError(""); setErrors({}); onSwitchMode?.(); }} style={{ color: T.primary, fontWeight: 600, cursor: "pointer", padding: "6px 2px" }}>
               Sign in
             </span>
           </div>
         )}
         {!isSignUp && (
-          <div style={{ textAlign: "center", marginTop: 14, fontSize: 12, color: T.sub }}>
+          <div style={{ textAlign: "center", marginTop: 20, fontSize: 12, color: T.sub, padding: "9px 0", userSelect: "none", touchAction: "manipulation" }}>
             Don't have an account?{" "}
-            <span onClick={() => { setAuthError(""); setErrors({}); onSwitchMode?.(); }} style={{ color: T.primary, fontWeight: 600, cursor: "pointer" }}>
+            <span onClick={() => { setAuthError(""); setErrors({}); onSwitchMode?.(); }} style={{ color: T.primary, fontWeight: 600, cursor: "pointer", padding: "6px 2px" }}>
               Create one
             </span>
           </div>
         )}
 
-        <div onClick={onBack} style={{ textAlign: "center", fontSize: 12, color: T.sub, marginTop: 14, cursor: "pointer" }}>
+        <div onClick={onBack} style={{ textAlign: "center", fontSize: 12, color: T.sub, marginTop: 16, cursor: "pointer", padding: "9px 0", userSelect: "none", touchAction: "manipulation" }}>
           ← Back to home
         </div>
       </div>

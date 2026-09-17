@@ -87,8 +87,8 @@ export default function Onboarding({ user, onSubmit }) {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: 400, background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 32 }}>
+    <div style={{ minHeight: "100vh", background: T.bg, display: "flex", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <div style={{ width: "100%", maxWidth: 400, margin: "auto", background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 32 }}>
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <img src="/logo.svg" alt="WARAQ" style={{ height: 40, width: "auto", display: "block", margin: "0 auto 12px" }} />
