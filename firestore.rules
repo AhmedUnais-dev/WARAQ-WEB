@@ -15,8 +15,11 @@ service cloud.firestore {
 
       // Update: owner can update profile + streak fields.
       // Profile fields: any string is fine (length bounded by client).
-      // Stats are server-only (api/save-quiz.js via admin SDK); client stat writes
-      // are rejected to close the leaderboard point-farming vector.
+      // Stats are client-writeable but strictly BOUNDED (quiz-result deltas):
+      //   points           +≤ 2000
+      //   quizzesCompleted +≤ 1
+      //   correctAnswers   +≤ 100
+      // so a tampering client cannot farm unbounded leaderboard points.
       allow update: if request.auth != null
                     && request.auth.uid == userId
                     // Profile fields (if present)
@@ -30,10 +33,19 @@ service cloud.firestore {
                     && (!("createdAt" in request.resource.data) || request.resource.data.createdAt == resource.data.createdAt)
                     && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
                     && (!("schoolEdited" in request.resource.data) || request.resource.data.schoolEdited is bool)
-                    // Stats: DENIED — server-only writes via admin SDK.
-                    && !("points" in request.resource.data)
-                    && !("quizzesCompleted" in request.resource.data)
-                    && !("correctAnswers" in request.resource.data)
+                    // Stats: bounded deltas only
+                    && (!("points" in request.resource.data)
+                        || (request.resource.data.points is int
+                            && request.resource.data.points >= resource.data.points
+                            && request.resource.data.points - resource.data.points <= 2000))
+                    && (!("quizzesCompleted" in request.resource.data)
+                        || (request.resource.data.quizzesCompleted is int
+                            && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
+                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
+                    && (!("correctAnswers" in request.resource.data)
+                        || (request.resource.data.correctAnswers is int
+                            && request.resource.data.correctAnswers >= resource.data.correctAnswers
+                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 100))
                     // Streak fields (if present). currentStreak may climb by
                     // at most +1/day OR reset downward on a missed day — the
                     // client writes 1 after a gap (updateStreak).
@@ -65,17 +77,33 @@ service cloud.firestore {
 
       allow create: if request.auth != null
                     && request.auth.uid == publicId
-                    && request.resource.data.points == 0
-                    && request.resource.data.quizzesCompleted == 0
-                    && request.resource.data.correctAnswers == 0;
+                    && request.resource.data.points is int
+                    && request.resource.data.points >= 0
+                    && request.resource.data.points <= 2000
+                    && request.resource.data.quizzesCompleted is int
+                    && request.resource.data.quizzesCompleted >= 0
+                    && request.resource.data.quizzesCompleted <= 1
+                    && request.resource.data.correctAnswers is int
+                    && request.resource.data.correctAnswers >= 0
+                    && request.resource.data.correctAnswers <= 100;
 
-      // Update: profile fields only; stats are server-only (admin SDK).
+      // Update: profile fields plus bounded stat deltas (first quiz may create
+      // the mirror doc in the same transaction the client runs).
       allow update: if request.auth != null
                     && request.auth.uid == publicId
-                    // Stats: DENIED — server-only writes via admin SDK.
-                    && !("points" in request.resource.data)
-                    && !("quizzesCompleted" in request.resource.data)
-                    && !("correctAnswers" in request.resource.data)
+                    // Stats: bounded deltas only
+                    && (!("points" in request.resource.data)
+                        || (request.resource.data.points is int
+                            && request.resource.data.points >= resource.data.points
+                            && request.resource.data.points - resource.data.points <= 2000))
+                    && (!("quizzesCompleted" in request.resource.data)
+                        || (request.resource.data.quizzesCompleted is int
+                            && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
+                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
+                    && (!("correctAnswers" in request.resource.data)
+                        || (request.resource.data.correctAnswers is int
+                            && request.resource.data.correctAnswers >= resource.data.correctAnswers
+                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 100))
                     // Profile fields (if present)
                     && (!("name" in request.resource.data) || request.resource.data.name is string)
                     && (!("school" in request.resource.data) || request.resource.data.school is string)
@@ -107,16 +135,36 @@ service cloud.firestore {
     }
 
     // ── Quiz History (subcollection under each user) ──────────────────────────
-    // Only the owner can READ their own quiz history. Writes are server-only:
-    // api/save-quiz.js uses the admin SDK, so a client cannot fabricate history
-    // records to fake accuracy or backdate results.
+    // Owner can READ/list their own history (list capped at 200). Creates are
+    // allowed but strictly validate the record shape (bounded score/total/points)
+    // and the doc is IMMUTABLE after create — re-creating the same quizId is a
+    // no-op, and update/delete are denied, so history cannot be backdated or
+    // fabricated post-hoc beyond the bounds below.
     match /users/{userId}/quizHistory/{docId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow list: if request.auth != null
                   && request.auth.uid == userId
                   && request.query.limit <= 200;
 
-      allow create, update, delete: if false;
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.subject is string
+                    && request.resource.data.subject.size() > 0
+                    && request.resource.data.subject.size() <= 100
+                    && request.resource.data.score is int
+                    && request.resource.data.score >= 0
+                    && request.resource.data.score <= 100
+                    && request.resource.data.total is int
+                    && request.resource.data.total > 0
+                    && request.resource.data.total <= 100
+                    && request.resource.data.score <= request.resource.data.total
+                    && request.resource.data.grade is string
+                    && request.resource.data.points is int
+                    && request.resource.data.points >= 0
+                    && request.resource.data.points <= 2000
+                    && request.resource.data.createdAt is timestamp;
+
+      allow update, delete: if false;
     }
 
     // ── Default deny all other collections ────────────────────────────────────

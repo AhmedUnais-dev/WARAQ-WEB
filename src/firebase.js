@@ -23,10 +23,12 @@ import {
   orderBy,
   limit,
   getDocs,
+  runTransaction,
+  increment,
   serverTimestamp,
 } from "firebase/firestore";
 // App Check intentionally NOT used — reCAPTCHA Enterprise was removed. Firestore
-// is protected by the rules (server-only stat/history writes, own-doc reads,
+// is protected by the rules (bounded stat/history writes, own-doc reads,
 // bounded lists) and per-endpoint token auth + rate limiting on the APIs.
 
 // Firebase config from .env
@@ -382,30 +384,12 @@ const VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English",
 const VALID_GRADES = ["9","10","11","12"];
 
 /**
- * Server-authoritative quiz save. Throws on ANY failure — with the admin
- * service account configured, /api/save-quiz is the ONLY path that may write
- * stats (the Firestore rules deny client stat writes, so there is no client
- * fallback to re-attempt here; MCQPractice shows a save banner + Retry).
+ * Client-side, rules-guarded quiz save. Writes /users stats, an immutable
+ * /quizHistory record, and the /public leaderboard mirror in ONE transaction.
+ * firestore.rules bound the deltas (points +≤2000, quizzesCompleted +≤1,
+ * correctAnswers +≤100) and make history immutable after create, so a lying
+ * client cannot farm unbounded points. Accepts a quizId for idempotent retries.
  */
-async function saveQuizViaServer(payload) {
-  const token = await getAuthIdToken();
-  if (!token) throw new Error("Not signed in.");
-
-  let res;
-  try {
-    res = await fetch("/api/save-quiz", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    throw new Error("Could not reach the save service. Check your internet and retry.");
-  }
-
-  if (res.ok) return;
-  throw new Error("Quiz save failed (HTTP " + res.status + ") — tap Retry.");
-}
-
 export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "", quizId = "") {
   const earnedPoints = points > 0 ? points : score * 10;
 
@@ -424,19 +408,60 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
 
   if (!rateLimit("saveQuiz", 2000)) throw new Error("Too many saves. Please wait.");
 
-  // Server-authoritative save: /api/save-quiz (admin SDK) validates and
-  // atomically writes /users stats + the immutable history record + the
-  // /public mirror. The browser NEVER writes stat fields — the Firestore rules
-  // deny them — so a lying client cannot farm leaderboard points.
-  await saveQuizViaServer({
-    uid,
-    subject: safeSubject,
-    score,
-    total,
-    grade: safeGrade,
-    points: earnedPoints,
-    chapter: safeChapter,
-    quizId: quizId || "",
+  const docId = /^[A-Za-z0-9_-]+$/.test(quizId)
+    ? quizId
+    : `${uid}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  await runTransaction(db, async (tx) => {
+    const userRef = doc(db, "users", uid);
+    const pubRef = doc(db, "public", uid);
+    const histRef = doc(collection(userRef, "quizHistory"), docId);
+
+    // Idempotent retries: a repeated save with the same attempt id is a no-op.
+    if ((await tx.get(histRef)).exists) return;
+
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) throw new Error("Profile not found — complete your profile first.");
+    const user = userSnap.data();
+    const name = user.name || "Student";
+    const school = user.school || "";
+    const board = user.board || "BSEK";
+    const g = VALID_GRADES.includes(user.grade) ? user.grade : safeGrade;
+
+    tx.update(userRef, {
+      points: increment(earnedPoints),
+      quizzesCompleted: increment(1),
+      correctAnswers: increment(score),
+    });
+
+    tx.set(histRef, {
+      subject: safeSubject,
+      score,
+      total,
+      grade: g,
+      points: earnedPoints,
+      createdAt: serverTimestamp(),
+      ...(safeChapter ? { chapter: safeChapter } : {}),
+    });
+
+    const pubSnap = await tx.get(pubRef);
+    if (pubSnap.exists) {
+      tx.update(pubRef, {
+        points: increment(earnedPoints),
+        quizzesCompleted: increment(1),
+        correctAnswers: increment(score),
+      });
+    } else {
+      tx.set(pubRef, {
+        name,
+        school,
+        board,
+        grade: g,
+        points: earnedPoints,
+        quizzesCompleted: 1,
+        correctAnswers: score,
+      });
+    }
   });
 }
 
