@@ -33,6 +33,7 @@ function Field({ label, value, onChange, type = "text", error, maxLength }) {
 function Pill({ label, active, onClick }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       style={{
         flex: 1,
@@ -64,6 +65,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
   const [stream, setStream] = useState("");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState("");
   const [googleUser, setGoogleUser] = useState(null); // Google sign-in pending profile completion
 
@@ -143,75 +145,86 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
           </div>
         )}
 
-        {isSignUp && <Field label="Full name" value={name} onChange={setName} error={errors.name} maxLength={100} />}
-        <Field label="name@example.com" value={email} onChange={setEmail} type="email" error={errors.email} />
-        <Field label="Password" value={pass} onChange={setPass} type="password" error={errors.pass} />
-
-        {isSignUp && (
-          <>
-            <Field label="School name" value={school} onChange={setSchool} error={errors.school} maxLength={200} />
-
-            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-              <Pill label="BSEK" active={board === "BSEK"} onClick={() => setBoard("BSEK")} />
-              <Pill label="BIEK" active={board === "BIEK"} onClick={() => setBoard("BIEK")} />
-            </div>
-
-            <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-              {["9", "10", "11", "12"].map((g) => (
-                <Pill key={g} label={`${g}th`} active={grade === g} onClick={() => setGrade(g)} />
-              ))}
-            </div>
-
-            {needsStream && (
-              <div style={{ marginBottom: 12 }}>
-                <div style={{ fontSize: 12, color: T.sub, marginBottom: 6 }}>Stream</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {STREAMS.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setStream(s)}
-                      style={{
-                        textAlign: "left",
-                        padding: "10px 12px",
-                        borderRadius: 8,
-                        border: `1px solid ${stream === s ? T.primary : T.border}`,
-                        background: stream === s ? "#EEF0FF" : "#FFFFFF",
-                        color: stream === s ? T.primary : T.text,
-                        fontSize: 13,
-                        fontWeight: 500,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-                {errors.stream && <div style={{ fontSize: 12, color: T.danger, marginTop: 4 }}>{errors.stream}</div>}
-              </div>
-            )}
-          </>
-        )}
-
-        <button
-          onClick={handleSubmit}
-          disabled={loading}
-          type="button"
-          style={{
-            ...btnPrimary,
-            width: "100%",
-            minHeight: 46,
-            padding: "12px 0",
-            fontSize: 14,
-            marginTop: 4,
-            opacity: loading ? 0.6 : 1,
-            cursor: loading ? "not-allowed" : "pointer",
-            touchAction: "manipulation",
-            userSelect: "none",
-            WebkitTapHighlightColor: "transparent",
+        {/* Email/password only — Google stays outside so mobile taps cannot submit this form. */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!loading && !googleLoading) handleSubmit();
           }}
+          noValidate
         >
-          {loading ? "Please wait..." : isSignUp ? "Create account" : "Sign in"}
-        </button>
+          {isSignUp && <Field label="Full name" value={name} onChange={setName} error={errors.name} maxLength={100} />}
+          <Field label="name@example.com" value={email} onChange={setEmail} type="email" error={errors.email} />
+          <Field label="Password" value={pass} onChange={setPass} type="password" error={errors.pass} />
+
+          {isSignUp && (
+            <>
+              <Field label="School name" value={school} onChange={setSchool} error={errors.school} maxLength={200} />
+
+              <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                <Pill label="BSEK" active={board === "BSEK"} onClick={() => setBoard("BSEK")} />
+                <Pill label="BIEK" active={board === "BIEK"} onClick={() => setBoard("BIEK")} />
+              </div>
+
+              <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+                {["9", "10", "11", "12"].map((g) => (
+                  <Pill key={g} label={`${g}th`} active={grade === g} onClick={() => setGrade(g)} />
+                ))}
+              </div>
+
+              {needsStream && (
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, color: T.sub, marginBottom: 6 }}>Stream</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {STREAMS.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setStream(s)}
+                        style={{
+                          textAlign: "left",
+                          padding: "10px 12px",
+                          borderRadius: 8,
+                          border: `1px solid ${stream === s ? T.primary : T.border}`,
+                          background: stream === s ? "#EEF0FF" : "#FFFFFF",
+                          color: stream === s ? T.primary : T.text,
+                          fontSize: 13,
+                          fontWeight: 500,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                  {errors.stream && <div style={{ fontSize: 12, color: T.danger, marginTop: 4 }}>{errors.stream}</div>}
+                </div>
+              )}
+            </>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading || googleLoading}
+            style={{
+              ...btnPrimary,
+              width: "100%",
+              minHeight: 46,
+              padding: "12px 0",
+              fontSize: 14,
+              marginTop: 4,
+              position: "relative",
+              zIndex: 0,
+              opacity: loading || googleLoading ? 0.6 : 1,
+              cursor: loading || googleLoading ? "not-allowed" : "pointer",
+              touchAction: "manipulation",
+              userSelect: "none",
+              WebkitTapHighlightColor: "transparent",
+            }}
+          >
+            {loading ? "Please wait..." : isSignUp ? "Create account" : "Sign in"}
+          </button>
+        </form>
 
         <div style={{ fontSize: 11, color: T.muted, textAlign: "center", marginTop: 10, lineHeight: 1.5 }}>
           By continuing, you agree to our <span style={{ color: T.primary, cursor: "pointer", fontWeight: 600 }} onClick={() => setShowPrivacy(true)}>Privacy Policy</span>
@@ -224,10 +237,15 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
           <div style={{ flex: 1, height: 1, background: T.border }} />
         </div>
 
-        {/* Google Sign-In button */}
+        {/* Google Sign-In — outside the form; own loading so Create account does not "submit". */}
         <button
-          onClick={async () => {
-            setLoading(true);
+          type="button"
+          disabled={loading || googleLoading}
+          onClick={async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (loading || googleLoading) return;
+            setGoogleLoading(true);
             setAuthError("");
             try {
               const user = await signInWithGoogle();
@@ -243,10 +261,9 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
               }
               else setAuthError("Google sign-in failed. Please try again. (" + code + ")");
             } finally {
-              setLoading(false);
+              setGoogleLoading(false);
             }
           }}
-          type="button"
           style={{
             width: "100%",
             minHeight: 46,
@@ -257,12 +274,16 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
             color: T.text,
             fontSize: 13,
             fontWeight: 600,
-            cursor: "pointer",
+            cursor: googleLoading ? "not-allowed" : "pointer",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
             marginTop: 6,
+            position: "relative",
+            zIndex: 2,
+            isolation: "isolate",
+            opacity: googleLoading ? 0.7 : 1,
             touchAction: "manipulation",
             userSelect: "none",
             WebkitTapHighlightColor: "transparent",
@@ -274,7 +295,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
           </svg>
-          Continue with Google
+          {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
         </button>
 
         {isSignUp && (
@@ -322,7 +343,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
                 <div style={{ fontSize: 12, color: T.sub, marginBottom: 6 }}>Stream</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   {STREAMS.map((s) => (
-                    <button key={s} onClick={() => setStream(s)}
+                    <button key={s} type="button" onClick={() => setStream(s)}
                       style={{ textAlign: "left", padding: "10px 12px", borderRadius: 8, border: `1px solid ${stream === s ? T.primary : T.border}`, background: stream === s ? "#EEF0FF" : "#FFFFFF", color: stream === s ? T.primary : T.text, fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
                       {s}
                     </button>
@@ -331,7 +352,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
               </div>
             )}
             {errors.school && <div style={{ fontSize: 12, color: T.danger, marginBottom: 8 }}>{errors.school}</div>}
-            <button onClick={() => {
+            <button type="button" onClick={() => {
               if (!school.trim()) { setErrors({ school: "Enter your school name" }); return; }
               onSubmit({
                 uid: googleUser.uid,
