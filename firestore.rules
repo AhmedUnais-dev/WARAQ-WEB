@@ -46,8 +46,14 @@ service cloud.firestore {
         return "lastQuizHistory" in request.resource.data
           && request.resource.data.lastQuizHistory is string
           && let hid = request.resource.data.lastQuizHistory;
+             // The record must be created by THIS transaction — it must not
+             // have existed before. Otherwise a client could replay an old
+             // (fat) history id and bank its points again without burning a
+             // new immutable entry.
+             let histFresh = !exists(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(hid));
              let hist = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(hid));
-             hist != null
+             histFresh
+             && hist != null
              && hist.data.points is int
              && hist.data.score is int
              && hist.data.points >= 0
@@ -189,7 +195,10 @@ service cloud.firestore {
 
       // Stats must equal the /users deltas committed in the same batch. When
       // /users can't be resolved the delta is null, which the == comparisons
-      // below reject (nothing can equal null).
+      // below reject (nothing can equal null). The numeric caps below apply to
+      // the DELTA, not the new totals — a per-quiz ceiling (points <= 2000 =
+      // 100 questions x 20, correctAnswers <= 100, +1 quiz at a time) so
+      // later quizzes can't be blocked by totals that have already grown.
       function validPublicStats(create) {
         let basePoints = create ? 0 : resource.data.points;
         let baseQuizzes = create ? 0 : resource.data.quizzesCompleted;
@@ -198,11 +207,11 @@ service cloud.firestore {
           && request.resource.data.quizzesCompleted is int
           && request.resource.data.correctAnswers is int
           && request.resource.data.points >= 0
-          && request.resource.data.points <= 2000
+          && request.resource.data.points - basePoints <= 2000
           && request.resource.data.quizzesCompleted >= 0
-          && request.resource.data.quizzesCompleted <= 1
+          && request.resource.data.quizzesCompleted - baseQuizzes <= 1
           && request.resource.data.correctAnswers >= 0
-          && request.resource.data.correctAnswers <= 100
+          && request.resource.data.correctAnswers - baseCorrect <= 100
           && request.resource.data.points - basePoints == usersStatDelta("points")
           && request.resource.data.quizzesCompleted - baseQuizzes == usersStatDelta("quizzesCompleted")
           && request.resource.data.correctAnswers - baseCorrect == usersStatDelta("correctAnswers");
