@@ -1,5 +1,5 @@
 // src/Auth.jsx — Sign up / Sign in with Firebase Auth
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { T, STREAMS, btnPrimary } from "./theme";
 import { signUp, signIn, signInWithGoogle } from "./firebase";
 import PrivacyPolicy from "./PrivacyPolicy";
@@ -68,6 +68,14 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState("");
   const [googleUser, setGoogleUser] = useState(null); // Google sign-in pending profile completion
+
+  // Watchdog: on the mobile redirect flow the page reloads after Google, but if
+  // the user goes back (or the browser restores the tab) googleLoading can stay
+  // true forever and lock both buttons. Force-clear it so the form is usable again.
+  const googleTimer = useRef(null);
+  useEffect(() => {
+    return () => clearTimeout(googleTimer.current);
+  }, []);
 
   const needsStream = isSignUp && (grade === "11" || grade === "12");
 
@@ -149,7 +157,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!loading && !googleLoading) handleSubmit();
+            if (!loading) handleSubmit();
           }}
           noValidate
         >
@@ -205,7 +213,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
 
           <button
             type="submit"
-            disabled={loading || googleLoading}
+            disabled={loading}
             style={{
               ...btnPrimary,
               width: "100%",
@@ -215,8 +223,8 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
               marginTop: 4,
               position: "relative",
               zIndex: 0,
-              opacity: loading || googleLoading ? 0.6 : 1,
-              cursor: loading || googleLoading ? "not-allowed" : "pointer",
+              opacity: loading ? 0.6 : 1,
+              cursor: loading ? "not-allowed" : "pointer",
               touchAction: "manipulation",
               userSelect: "none",
               WebkitTapHighlightColor: "transparent",
@@ -240,13 +248,15 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
         {/* Google Sign-In — outside the form; own loading so Create account does not "submit". */}
         <button
           type="button"
-          disabled={loading || googleLoading}
+          disabled={googleLoading}
           onClick={async (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (loading || googleLoading) return;
+            if (googleLoading) return;
             setGoogleLoading(true);
             setAuthError("");
+            clearTimeout(googleTimer.current);
+            googleTimer.current = setTimeout(() => setGoogleLoading(false), 15000);
             try {
               const user = await signInWithGoogle();
               if (user) setGoogleUser(user);
@@ -261,6 +271,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
               }
               else setAuthError("Google sign-in failed. Please try again. (" + code + ")");
             } finally {
+              clearTimeout(googleTimer.current);
               setGoogleLoading(false);
             }
           }}
