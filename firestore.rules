@@ -2,26 +2,80 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
     // ── Users Collection ──────────────────────────────────────────────────────
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if signedInAs(userId);
+
+      // Allowable /users doc shape at creation: every field the client seeds.
+      function usersAllowedCreateKeys() {
+        return request.resource.data.keys().hasOnly([
+          "name", "email", "school", "board", "grade", "stream", "avatar",
+          "points", "quizzesCompleted", "correctAnswers",
+          "currentStreak", "longestStreak", "lastActiveDate", "weeklyActivity",
+          "createdAt"
+        ]);
+      }
+
+      // Allowable keys a client may ever CHANGE on a /users doc (compared
+      // against the existing doc). Anything outside this whitelist — e.g. a
+      // forged "admin"/"role" flag — is rejected.
+      function usersAllowedChangeKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "name", "school", "board", "grade", "stream", "avatar", "schoolEdited",
+          "points", "quizzesCompleted", "correctAnswers",
+          "currentStreak", "longestStreak", "lastActiveDate", "weeklyActivity",
+          "lastQuizHistory", "email", "createdAt"
+        ]);
+      }
+
+      // Stats may only move in lockstep with a matching, freshly-created,
+      // immutable quiz-history record written in the SAME transaction. The
+      // update must name that record via lastQuizHistory; deltas must equal the
+      // record's points/score and +1 quiz. A client therefore cannot farm
+      // points without burning an equal, immutable, history entry, and the
+      // record itself is further capped (points <= score*20, immutability).
+      function validUserStatsUpdate() {
+        let hasStats = "points" in request.resource.data
+                    || "quizzesCompleted" in request.resource.data
+                    || "correctAnswers" in request.resource.data;
+        if (!hasStats) return true;
+        return "lastQuizHistory" in request.resource.data
+          && request.resource.data.lastQuizHistory is string
+          && let hid = request.resource.data.lastQuizHistory;
+             let hist = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(hid));
+             hist != null
+             && hist.data.points is int
+             && hist.data.score is int
+             && hist.data.points >= 0
+             && hist.data.points <= hist.data.score * 20
+             && (!("points" in request.resource.data)
+                 || (request.resource.data.points is int
+                     && request.resource.data.points >= resource.data.points
+                     && request.resource.data.points - resource.data.points == hist.data.points))
+             && (!("correctAnswers" in request.resource.data)
+                 || (request.resource.data.correctAnswers is int
+                     && request.resource.data.correctAnswers >= resource.data.correctAnswers
+                     && request.resource.data.correctAnswers - resource.data.correctAnswers == hist.data.score))
+             && (!("quizzesCompleted" in request.resource.data)
+                 || (request.resource.data.quizzesCompleted is int
+                     && request.resource.data.quizzesCompleted == resource.data.quizzesCompleted + 1));
+      }
 
       // Create: user creates their own doc with zeros — stats must start at 0
-      allow create: if request.auth != null
-                    && request.auth.uid == userId
+      // and no out-of-whitelist fields may be smuggled in.
+      allow create: if signedInAs(userId)
+                    && usersAllowedCreateKeys()
                     && request.resource.data.points == 0
                     && request.resource.data.quizzesCompleted == 0
                     && request.resource.data.correctAnswers == 0;
 
-      // Update: owner can update profile + streak fields.
-      // Profile fields: any string is fine (length bounded by client).
-      // Stats are client-writeable but strictly BOUNDED (quiz-result deltas):
-      //   points           +≤ 2000
-      //   quizzesCompleted +≤ 1
-      //   correctAnswers   +≤ 100
-      // so a tampering client cannot farm unbounded leaderboard points.
-      allow update: if request.auth != null
-                    && request.auth.uid == userId
+      // Update: owner can update profile, streak, and (locked) quiz stats.
+      allow update: if signedInAs(userId)
+                    && usersAllowedChangeKeys()
                     // Profile fields (if present)
                     && (!("name" in request.resource.data) || request.resource.data.name is string)
                     && (!("school" in request.resource.data) || request.resource.data.school is string)
@@ -33,19 +87,9 @@ service cloud.firestore {
                     && (!("createdAt" in request.resource.data) || request.resource.data.createdAt == resource.data.createdAt)
                     && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
                     && (!("schoolEdited" in request.resource.data) || request.resource.data.schoolEdited is bool)
-                    // Stats: bounded deltas only
-                    && (!("points" in request.resource.data)
-                        || (request.resource.data.points is int
-                            && request.resource.data.points >= resource.data.points
-                            && request.resource.data.points - resource.data.points <= 2000))
-                    && (!("quizzesCompleted" in request.resource.data)
-                        || (request.resource.data.quizzesCompleted is int
-                            && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
-                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
-                    && (!("correctAnswers" in request.resource.data)
-                        || (request.resource.data.correctAnswers is int
-                            && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 100))
+                    && (!("lastQuizHistory" in request.resource.data) || request.resource.data.lastQuizHistory is string)
+                    // Stats: only change together with a matching history record
+                    && validUserStatsUpdate()
                     // Streak fields (if present). currentStreak may climb by
                     // at most +1/day OR reset downward on a missed day — the
                     // client writes 1 after a gap (updateStreak).
@@ -65,52 +109,126 @@ service cloud.firestore {
                             && request.resource.data.weeklyActivity.size() <= 7));
 
       allow delete: if false;
+
+      // ── Quiz History (subcollection under each user) ────────────────────────
+      // Owner can READ/list their own history (list capped at 200). Creates are
+      // allowed but strictly validate the shape; the doc is IMMUTABLE after
+      // create. createdAt is bound to the server time (request.time) so history
+      // cannot be backdated, and points are capped per-quiz (<= score*20).
+      match /quizHistory/{docId} {
+        allow read: if signedInAs(userId);
+        allow list: if signedInAs(userId)
+                    && request.query.limit <= 200;
+
+        function historyAllowedKeys() {
+          return request.resource.data.keys().hasOnly([
+            "subject", "score", "total", "grade", "points", "createdAt", "chapter"
+          ]);
+        }
+
+        allow create: if signedInAs(userId)
+                      && historyAllowedKeys()
+                      && request.resource.data.subject is string
+                      && request.resource.data.subject.size() > 0
+                      && request.resource.data.subject.size() <= 100
+                      && request.resource.data.score is int
+                      && request.resource.data.score >= 0
+                      && request.resource.data.score <= 100
+                      && request.resource.data.total is int
+                      && request.resource.data.total > 0
+                      && request.resource.data.total <= 100
+                      && request.resource.data.score <= request.resource.data.total
+                      && request.resource.data.grade is string
+                      && request.resource.data.points is int
+                      && request.resource.data.points >= 0
+                      && request.resource.data.points <= request.resource.data.score * 20
+                      && request.resource.data.createdAt is timestamp
+                      // No backdating: createdAt must be the server commit time.
+                      && request.resource.data.createdAt == request.time
+                      && (!("chapter" in request.resource.data)
+                          || (request.resource.data.chapter is string
+                              && request.resource.data.chapter.size() <= 100));
+
+        allow update, delete: if false;
+      }
     }
 
     // ── Public Leaderboard Profiles ────────────────────────────────────────────
+    // Mirrors ONLY public-facing fields. school is deliberately NOT included —
+    // minors' school/college stays inside the owner's private /users doc.
     match /public/{publicId} {
       // Single-doc get is owner-only; list (leaderboard) stays open to authed users.
-      allow read: if request.auth != null
-                  && request.auth.uid == publicId;
+      allow read: if signedInAs(publicId);
       allow list: if request.auth != null
                   && request.query.limit <= 100;
 
-      allow create: if request.auth != null
-                    && request.auth.uid == publicId
-                    && request.resource.data.points is int
-                    && request.resource.data.points >= 0
-                    && request.resource.data.points <= 2000
-                    && request.resource.data.quizzesCompleted is int
-                    && request.resource.data.quizzesCompleted >= 0
-                    && request.resource.data.quizzesCompleted <= 1
-                    && request.resource.data.correctAnswers is int
-                    && request.resource.data.correctAnswers >= 0
-                    && request.resource.data.correctAnswers <= 100;
+      function publicAllowedCreateKeys() {
+        return request.resource.data.keys().hasOnly([
+          "name", "board", "grade", "avatar", "points", "quizzesCompleted", "correctAnswers"
+        ]);
+      }
 
-      // Update: profile fields plus bounded stat deltas (first quiz may create
-      // the mirror doc in the same transaction the client runs).
-      allow update: if request.auth != null
-                    && request.auth.uid == publicId
-                    // Stats: bounded deltas only
-                    && (!("points" in request.resource.data)
-                        || (request.resource.data.points is int
-                            && request.resource.data.points >= resource.data.points
-                            && request.resource.data.points - resource.data.points <= 2000))
-                    && (!("quizzesCompleted" in request.resource.data)
-                        || (request.resource.data.quizzesCompleted is int
-                            && request.resource.data.quizzesCompleted >= resource.data.quizzesCompleted
-                            && request.resource.data.quizzesCompleted - resource.data.quizzesCompleted <= 1))
-                    && (!("correctAnswers" in request.resource.data)
-                        || (request.resource.data.correctAnswers is int
-                            && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                            && request.resource.data.correctAnswers - resource.data.correctAnswers <= 100))
-                    // Profile fields (if present)
+      function publicAllowedChangeKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "name", "board", "grade", "avatar", "points", "quizzesCompleted", "correctAnswers"
+        ]);
+      }
+
+      // The /users stat deltas committed in the SAME transaction (the client
+      // runs one transaction per quiz save). A standalone /public write can
+      // only mirror an existing /users state — it can never invent points on
+      // its own.
+      function usersStatDelta(field) {
+        let uBefore = get(/databases/$(database)/documents/users/$(request.auth.uid));
+        let uAfter = getAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+        if (uBefore != null && uAfter != null) {
+          return uAfter.data[field] - uBefore.data[field];
+        }
+        return null;
+      }
+
+      // Stats must equal the /users deltas committed in the same batch. When
+      // /users can't be resolved the delta is null, which the == comparisons
+      // below reject (nothing can equal null).
+      function validPublicStats(create) {
+        let basePoints = create ? 0 : resource.data.points;
+        let baseQuizzes = create ? 0 : resource.data.quizzesCompleted;
+        let baseCorrect = create ? 0 : resource.data.correctAnswers;
+        return request.resource.data.points is int
+          && request.resource.data.quizzesCompleted is int
+          && request.resource.data.correctAnswers is int
+          && request.resource.data.points >= 0
+          && request.resource.data.points <= 2000
+          && request.resource.data.quizzesCompleted >= 0
+          && request.resource.data.quizzesCompleted <= 1
+          && request.resource.data.correctAnswers >= 0
+          && request.resource.data.correctAnswers <= 100
+          && request.resource.data.points - basePoints == usersStatDelta("points")
+          && request.resource.data.quizzesCompleted - baseQuizzes == usersStatDelta("quizzesCompleted")
+          && request.resource.data.correctAnswers - baseCorrect == usersStatDelta("correctAnswers");
+      }
+
+      // Create: owner-only, whitelist shape, and stats must equal the /users
+      // stat deltas committed in the same batch (first quiz, or all-zero when
+      // the profile is seeded standalone). Note: school is NOT in the public
+      // doc — minors' school stays inside the owner's private /users doc.
+      allow create: if signedInAs(publicId)
+                    && publicAllowedCreateKeys()
+                    && validPublicStats(true);
+
+      // Update: profile fields plus stat deltas that mirror /users. Standalone
+      // profile-only updates (name/board/grade/avatar) are fine as long as no
+      // stat field is touched and no school field is written.
+      allow update: if signedInAs(publicId)
+                    && publicAllowedChangeKeys()
                     && (!("name" in request.resource.data) || request.resource.data.name is string)
-                    && (!("school" in request.resource.data) || request.resource.data.school is string)
                     && (!("board" in request.resource.data) || request.resource.data.board is string)
                     && (!("grade" in request.resource.data) || request.resource.data.grade is string)
                     && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
-                    && (!("schoolEdited" in request.resource.data) || request.resource.data.schoolEdited is bool);
+                    && ((!("points" in request.resource.data)
+                         && !("quizzesCompleted" in request.resource.data)
+                         && !("correctAnswers" in request.resource.data))
+                        || validPublicStats(false));
 
       allow delete: if false;
     }
@@ -132,39 +250,6 @@ service cloud.firestore {
     // the admin SDK (api/_utils.js modelQuota) — no client access.
     match /rateLimits/{docId} {
       allow read, list, create, update, delete: if false;
-    }
-
-    // ── Quiz History (subcollection under each user) ──────────────────────────
-    // Owner can READ/list their own history (list capped at 200). Creates are
-    // allowed but strictly validate the record shape (bounded score/total/points)
-    // and the doc is IMMUTABLE after create — re-creating the same quizId is a
-    // no-op, and update/delete are denied, so history cannot be backdated or
-    // fabricated post-hoc beyond the bounds below.
-    match /users/{userId}/quizHistory/{docId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow list: if request.auth != null
-                  && request.auth.uid == userId
-                  && request.query.limit <= 200;
-
-      allow create: if request.auth != null
-                    && request.auth.uid == userId
-                    && request.resource.data.subject is string
-                    && request.resource.data.subject.size() > 0
-                    && request.resource.data.subject.size() <= 100
-                    && request.resource.data.score is int
-                    && request.resource.data.score >= 0
-                    && request.resource.data.score <= 100
-                    && request.resource.data.total is int
-                    && request.resource.data.total > 0
-                    && request.resource.data.total <= 100
-                    && request.resource.data.score <= request.resource.data.total
-                    && request.resource.data.grade is string
-                    && request.resource.data.points is int
-                    && request.resource.data.points >= 0
-                    && request.resource.data.points <= 2000
-                    && request.resource.data.createdAt is timestamp;
-
-      allow update, delete: if false;
     }
 
     // ── Default deny all other collections ────────────────────────────────────

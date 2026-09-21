@@ -39,7 +39,6 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
           data.push({
             uid: user.uid,
             name: user.name || "Student",
-            school: user.school || "",
             board: user.board || "BSEK",
             grade: user.grade || "9",
             points: user.points || 0,
@@ -59,7 +58,6 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
           setPlayers([{
             uid: user.uid,
             name: user.name || "Student",
-            school: user.school || "",
             board: user.board || "BSEK",
             grade: user.grade || "9",
             points: user.points || 0,
@@ -157,7 +155,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
                       {isMe && <span className="lb-you-badge">You</span>}
                     </div>
                     <div className="lb-row-meta">
-                      🎓 {row.school || "Your School"} · {row.board} · Class {row.grade}
+                      {row.board} · Class {row.grade}
                     </div>
                   </div>
                   <div className="lb-row-pts">

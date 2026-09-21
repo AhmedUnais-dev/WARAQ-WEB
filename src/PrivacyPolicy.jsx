@@ -23,12 +23,12 @@ export default function PrivacyPolicy({ onClose }) {
             <li><strong>Profile info:</strong> name, email, school, board, class, stream, and avatar choice</li>
             <li><strong>Quiz data:</strong> subjects, scores, chapters, dates, and difficulty levels</li>
             <li><strong>Progress:</strong> points, streaks, badges, quizzes completed, correct answers</li>
-            <li><strong>Leaderboard profile:</strong> name, school, board, class, points, and quiz counts (see "What's Public" below)</li>
+            <li><strong>Leaderboard profile:</strong> name, board, class, points, and quiz counts (see "What's Public" below)</li>
           </ul>
 
           <h3>2. What's Public</h3>
-          <p>Only your <strong>leaderboard profile</strong> is visible to other students: your name, school, board, class, points, quizzes completed, and correct answers.</p>
-          <p>Your email, creation date, and private quiz history are <strong>never</strong> visible to anyone else.</p>
+          <p>Only your <strong>leaderboard profile</strong> is visible to other students: your name, board, class, points, quizzes completed, and correct answers.</p>
+          <p>Your school/college, email, creation date, and private quiz history are <strong>never</strong> visible to anyone else.</p>
 
           <h3>3. AI Features & Your Data</h3>
           <p>When you use the AI Tutor or generate MCQ quizzes:</p>

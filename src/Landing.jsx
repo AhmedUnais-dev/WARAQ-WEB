@@ -126,7 +126,7 @@ export default function Landing({ user, onGetStarted, onSignIn, onDashboard }) {
             ["📚", "Subjects", "Chapters ranked by how often they show up in real exams."],
             ["🤖", "AI Tutor", "Ask anything, get a clear explanation in seconds."],
             ["📄", "Past Papers", "Official BSEK & BIEK papers, organized by year."],
-            ["🏆", "Leaderboard", "See your rank against your grade, board, and school."],
+            ["🏆", "Leaderboard", "See your rank against your grade and board."],
           ].map(([icon, title, desc]) => (
             <div key={title} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, padding: 20 }}>
               <div style={{ width: 38, height: 38, borderRadius: 9, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, marginBottom: 12 }}>{icon}</div>

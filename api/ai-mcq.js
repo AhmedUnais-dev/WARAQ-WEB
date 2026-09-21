@@ -3,7 +3,7 @@
 // server-side. Requires a Firebase ID token.
 // Body: { prompt, subject, grade, difficulty, chapter, model: "apex"|"flare" }
 
-import { readAuth, readBody, sendError, rateLimitUser, geminiText, groqText, modelQuota, savePoolQuestion } from "./_utils.js";
+import { readAuth, readBody, sendError, rateLimitUser, requireVerifiedEmail, geminiText, groqText, modelQuota, savePoolQuestion } from "./_utils.js";
 
 export const config = { runtime: "nodejs", region: "auto" };
 
@@ -18,6 +18,7 @@ export default async function handler(req, res) {
 
   const auth = await readAuth(req);
   if (!auth) return sendError(res, 401, "Unauthorized");
+  if (!requireVerifiedEmail(auth, res)) return;
 
   const rl = rateLimitUser(auth.uid, { max: 60, windowMs: 60000 });
   if (!rl.ok) {

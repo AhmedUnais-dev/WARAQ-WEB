@@ -2,6 +2,12 @@
 // One-time import of a user's existing localStorage MCQ cache into the shared
 // /mcqPool collection so they don't start from an empty pool. Server-side only.
 // Body: { items: [{ subject, grades:[..], difficulty, chapter, question, options, correct, explanation }] }
+//
+// SECURITY: this endpoint writes arbitrary questions into the shared pool, so
+// it is gated to an explicit operator allowlist (POOL_ADMIN_UIDS in Vercel, a
+// comma-separated list of Firebase UIDs). If the allowlist is empty/unset the
+// endpoint is effectively disabled (403) — the pool is populated by the AI
+// generator (api/ai-mcq.js) instead.
 
 import { readAuth, readBody, sendError, rateLimitUser, savePoolQuestion } from "./_utils.js";
 
@@ -9,11 +15,21 @@ export const config = { runtime: "nodejs", region: "auto" };
 
 const MAX_ITEMS = 300;
 
+// Operators allowed to backfill. Unset => disabled.
+const ADMIN_UIDS = (process.env.POOL_ADMIN_UIDS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return sendError(res, 405, "Method not allowed");
 
   const auth = await readAuth(req);
   if (!auth) return sendError(res, 401, "Unauthorized");
+
+  if (!ADMIN_UIDS.includes(auth.uid)) {
+    return sendError(res, 403, "Backfill is disabled for this account.");
+  }
 
   // A user may backfill once per day (front-end gates it to a single shot).
   const rl = rateLimitUser(`backfill:${auth.uid}`, { max: 5, windowMs: 24 * 60 * 60 * 1000 });

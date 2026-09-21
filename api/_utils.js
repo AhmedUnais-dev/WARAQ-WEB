@@ -29,7 +29,7 @@ export function getFirebaseAdmin() {
 
 /**
  * Verify a Firebase ID token from the Authorization header.
- * Returns { uid } or null if missing/invalid.
+ * Returns { uid, emailVerified } or null if missing/invalid.
  */
 export async function readAuth(req) {
   try {
@@ -39,7 +39,7 @@ export async function readAuth(req) {
     const { getAuth } = await import("firebase-admin/auth");
     const app = getFirebaseAdmin();
     const decoded = await getAuth(app).verifyIdToken(token);
-    return { uid: decoded.uid };
+    return { uid: decoded.uid, emailVerified: decoded.email_verified === true };
   } catch {
     return null;
   }
@@ -179,13 +179,19 @@ export function getFirebaseAdminStrict() {
  * Returns { ok, used, max, resetsInMs }.
  *   ok=true  -> allowed and 1 consumed
  *   ok=false -> not allowed (caller should NOT call the AI)
+ *
+ * Failure handling: without the admin service account the quota degrades to a
+ * per-instance in-memory counter (app still works). When the credential IS
+ * configured but Firestore bookkeeping errors, we FAIL CLOSED (deny) so a
+ * quota-glitch cannot be used to bypass the caps and burn AI tokens.
  */
 export async function modelQuota(uid, model, max) {
   const key = `${model}:${uid}`;
   const windowMs = MODEL_WINDOWS[model] || 3 * 60 * 60 * 1000;
   const now = Date.now();
+  const admin = getFirebaseAdminStrict();
+  const durable = !!admin;
   try {
-    const admin = getFirebaseAdminStrict();
     if (!admin) {
       // No service account -> fall back to in-memory (loosened burst guard).
       const count = incr(`q:${key}`, now, windowMs);
@@ -214,15 +220,33 @@ export async function modelQuota(uid, model, max) {
     });
     return { ok: result.ok, used: result.used, max: result.max, resetsInMs: result.resetsInMs };
   } catch (err) {
-    // Fail open on any Firestore error — never block a student because of quota bookkeeping.
-    console.error("[WARAQ] modelQuota error (fail-open):", err?.code || err?.message || err);
-    return { ok: true, used: 0, max, resetsInMs: 0 };
+    console.error("[WARAQ] modelQuota error:", err?.code || err?.message || err);
+    if (!durable) {
+      // No admin credential anywhere -> never block the app, degrade to memory.
+      const count = incr(`q:${key}`, now, windowMs);
+      return { ok: count <= max, used: count, max, resetsInMs: 0 };
+    }
+    // Credential configured but quota check failed -> fail CLOSED so abusers
+    // cannot blow through the model caps.
+    return { ok: false, used: max, max, resetsInMs: 0 };
   }
 }
 
 /** Send a small JSON error. */
 export function sendError(res, status, message) {
   return res.status(status).json({ ok: false, error: message });
+}
+
+/**
+ * AI endpoints require a verified email so throwaway, unverified signups
+ * cannot burn Gemini/Groq quota. Returns false (and 403) when blocked.
+ */
+export function requireVerifiedEmail(auth, res) {
+  if (auth.emailVerified !== true) {
+    sendError(res, 403, "Verify your email to use AI features.");
+    return false;
+  }
+  return true;
 }
 
 /** Read + size-limit the JSON body. Throws if oversized. */

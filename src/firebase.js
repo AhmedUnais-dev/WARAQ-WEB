@@ -263,9 +263,10 @@ export async function getUserProfile(uid) {
 
 // ── Public leaderboard profile ────────────────────────────────────────────────
 // Leaderboard data lives in a separate `public/{uid}` collection that mirrors
-// the public-facing fields of /users. Emails and createdAt stay inside the
-// owner's own /users doc — they are never shipped for leaderboard reads.
-const PUBLIC_FIELDS = ["name", "school", "board", "grade", "avatar", "points", "quizzesCompleted", "correctAnswers"];
+// the public-facing fields of /users. Emails, createdAt, AND school/college stay
+// inside the owner's own /users doc — they are never shipped for leaderboard
+// reads (minors' school is private by design).
+const PUBLIC_FIELDS = ["name", "board", "grade", "avatar", "points", "quizzesCompleted", "correctAnswers"];
 
 function pickPublic(data) {
   const out = {};
@@ -275,10 +276,9 @@ function pickPublic(data) {
   return out;
 }
 
-function buildPublicDoc({ name, school, board, grade, avatar } = {}) {
+function buildPublicDoc({ name, board, grade, avatar } = {}) {
   return {
     name: String(name || "Student").slice(0, 100),
-    school: String(school || "").slice(0, 200),
     board: board === "BIEK" ? "BIEK" : "BSEK",
     grade: ["9", "10", "11", "12"].includes(grade) ? grade : "9",
     avatar: avatar || "",
@@ -314,7 +314,7 @@ async function mutatePublicDoc(uid, apply, fallback = {}) {
     try {
       const prof = await getUserProfile(uid);
       if (prof) {
-        fallback = { name: prof.name, school: prof.school, board: prof.board, grade: prof.grade };
+        fallback = { name: prof.name, board: prof.board, grade: prof.grade };
       }
     } catch { /* keep defaults */ }
   }
@@ -386,9 +386,11 @@ const VALID_GRADES = ["9","10","11","12"];
 /**
  * Client-side, rules-guarded quiz save. Writes /users stats, an immutable
  * /quizHistory record, and the /public leaderboard mirror in ONE transaction.
- * firestore.rules bound the deltas (points +≤2000, quizzesCompleted +≤1,
- * correctAnswers +≤100) and make history immutable after create, so a lying
- * client cannot farm unbounded points. Accepts a quizId for idempotent retries.
+ * firestore.rules only let stats move when the same transaction creates an
+ * immutable, matching quizHistory record (points == record.points,
+ * correctAnswers == record.score, quizzesCompleted +1), and the /public mirror
+ * must equal the /users deltas. A lying client therefore cannot farm unbounded
+ * points. Accepts a quizId for idempotent retries.
  */
 export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "", quizId = "") {
   const earnedPoints = points > 0 ? points : score * 10;
@@ -424,7 +426,6 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     if (!userSnap.exists) throw new Error("Profile not found — complete your profile first.");
     const user = userSnap.data();
     const name = user.name || "Student";
-    const school = user.school || "";
     const board = user.board || "BSEK";
     const g = VALID_GRADES.includes(user.grade) ? user.grade : safeGrade;
 
@@ -432,6 +433,9 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       points: increment(earnedPoints),
       quizzesCompleted: increment(1),
       correctAnswers: increment(score),
+      // Pointer the rules use to cross-check this delta against the immutable
+      // history record created below in the same transaction.
+      lastQuizHistory: docId,
     });
 
     tx.set(histRef, {
@@ -454,7 +458,6 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     } else {
       tx.set(pubRef, {
         name,
-        school,
         board,
         grade: g,
         points: earnedPoints,

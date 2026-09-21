@@ -3,7 +3,7 @@
 // Holds Gemini/Groq keys server-side. Requires a Firebase ID token.
 // Body: { messages: [{role:"user"|"assistant", text}], user: {grade, stream}, model: "apex"|"flare" }
 
-import { readAuth, readBody, sendError, rateLimitUser, geminiText, groqText, modelQuota } from "./_utils.js";
+import { readAuth, readBody, sendError, rateLimitUser, requireVerifiedEmail, geminiText, groqText, modelQuota } from "./_utils.js";
 
 export const config = { runtime: "nodejs", region: "auto" };
 
@@ -36,6 +36,7 @@ export default async function handler(req, res) {
 
   const auth = await readAuth(req);
   if (!auth) return sendError(res, 401, "Unauthorized");
+  if (!requireVerifiedEmail(auth, res)) return;
 
   // In-memory burst guard (fast, cheap).
   const burst = rateLimitUser(auth.uid, { max: 30, windowMs: 60000 });

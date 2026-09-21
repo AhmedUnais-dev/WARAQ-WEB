@@ -86,7 +86,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
     if (!email.trim()) e.email = "Enter your email";
     else if (email.trim().length > 254) e.email = "Email must be under 254 characters";
     if (!pass.trim()) e.pass = "Enter a password";
-    if (pass.length < 6) e.pass = "Password must be at least 6 characters";
+    if (pass.length < 8) e.pass = "Password must be at least 8 characters";
     if (isSignUp && !school.trim()) e.school = "Enter your school name";
     else if (isSignUp && school.trim().length > 200) e.school = "School name must be under 200 characters";
     if (needsStream && !stream) e.stream = "Choose a stream";
@@ -125,7 +125,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
         // Sign-up: show specific errors (user needs to know what went wrong)
         if (code.includes("email-already-in-use")) setAuthError("This email is already registered. Try signing in.");
         else if (code.includes("invalid-email")) setAuthError("Invalid email address.");
-        else if (code.includes("weak-password")) setAuthError("Password must be at least 6 characters.");
+        else if (code.includes("weak-password")) setAuthError("Password must be at least 8 characters.");
         else if (code.includes("too-many-requests")) setAuthError("Too many attempts. Try again later.");
         else setAuthError("Something went wrong. Please try again.");
       } else {
