@@ -42,33 +42,40 @@ service cloud.firestore {
         let hasStats = "points" in request.resource.data
                     || "quizzesCompleted" in request.resource.data
                     || "correctAnswers" in request.resource.data;
-        if (!hasStats) return true;
-        return "lastQuizHistory" in request.resource.data
-          && request.resource.data.lastQuizHistory is string
-          && let hid = request.resource.data.lastQuizHistory;
-             // The record must be created by THIS transaction — it must not
-             // have existed before. Otherwise a client could replay an old
-             // (fat) history id and bank its points again without burning a
-             // new immutable entry.
-             let histFresh = !exists(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(hid));
-             let hist = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(hid));
-             histFresh
-             && hist != null
-             && hist.data.points is int
-             && hist.data.score is int
-             && hist.data.points >= 0
-             && hist.data.points <= hist.data.score * 20
-             && (!("points" in request.resource.data)
-                 || (request.resource.data.points is int
-                     && request.resource.data.points >= resource.data.points
-                     && request.resource.data.points - resource.data.points == hist.data.points))
-             && (!("correctAnswers" in request.resource.data)
-                 || (request.resource.data.correctAnswers is int
-                     && request.resource.data.correctAnswers >= resource.data.correctAnswers
-                     && request.resource.data.correctAnswers - resource.data.correctAnswers == hist.data.score))
-             && (!("quizzesCompleted" in request.resource.data)
-                 || (request.resource.data.quizzesCompleted is int
-                     && request.resource.data.quizzesCompleted == resource.data.quizzesCompleted + 1));
+        // Rules functions must be a single expression (no if/return), so every
+        // binding is hoisted to the top. A profile/streak-only update short-
+        // circuits true before the stat checks run.
+        let hid = ("lastQuizHistory" in request.resource.data
+                   && request.resource.data.lastQuizHistory is string)
+          ? request.resource.data.lastQuizHistory
+          : "";
+        // The record must be created by THIS transaction — it must not have
+        // existed before. Otherwise a client could replay an old (fat) history
+        // id and bank its points again without burning a new immutable entry.
+        let histFresh = hid != ""
+          && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(hid));
+        let hist = histFresh
+          ? getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(hid))
+          : null;
+        return !hasStats
+          || (hid != ""
+              && histFresh
+              && hist != null
+              && hist.data.points is int
+              && hist.data.score is int
+              && hist.data.points >= 0
+              && hist.data.points <= hist.data.score * 20
+              && (!("points" in request.resource.data)
+                  || (request.resource.data.points is int
+                      && request.resource.data.points >= resource.data.points
+                      && request.resource.data.points - resource.data.points == hist.data.points))
+              && (!("correctAnswers" in request.resource.data)
+                  || (request.resource.data.correctAnswers is int
+                      && request.resource.data.correctAnswers >= resource.data.correctAnswers
+                      && request.resource.data.correctAnswers - resource.data.correctAnswers == hist.data.score))
+              && (!("quizzesCompleted" in request.resource.data)
+                  || (request.resource.data.quizzesCompleted is int
+                      && request.resource.data.quizzesCompleted == resource.data.quizzesCompleted + 1)));
       }
 
       // Create: user creates their own doc with zeros — stats must start at 0
@@ -187,10 +194,10 @@ service cloud.firestore {
       function usersStatDelta(field) {
         let uBefore = get(/databases/$(database)/documents/users/$(request.auth.uid));
         let uAfter = getAfter(/databases/$(database)/documents/users/$(request.auth.uid));
-        if (uBefore != null && uAfter != null) {
-          return uAfter.data[field] - uBefore.data[field];
-        }
-        return null;
+        // Ternary keeps it a single expression (rules functions can't use if).
+        return uBefore != null && uAfter != null
+          ? uAfter.data[field] - uBefore.data[field]
+          : null;
       }
 
       // Stats must equal the /users deltas committed in the same batch. When
