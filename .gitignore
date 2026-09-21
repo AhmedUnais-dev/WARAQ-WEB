@@ -23,3 +23,9 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+
+# Local-only working docs (never commit — see AGENTS.md).
+# Kept on disk for agents to keep editing; do NOT stage/commit/push.
+PRD.md
+WARAQ.md
+CHANGELOG.md
