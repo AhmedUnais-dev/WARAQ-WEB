@@ -20,7 +20,7 @@ export default async function handler(req, res) {
   if (!auth) return sendError(res, 401, "Unauthorized");
   if (!requireVerifiedEmail(auth, res)) return;
 
-  const rl = rateLimitUser(auth.uid, { max: 60, windowMs: 60000 });
+  const rl = await rateLimitUser(auth.uid, { max: 60, windowMs: 60000 });
   if (!rl.ok) {
     return res.status(429).json({ ok: false, error: "Rate limit exceeded. Slow down a bit." });
   }

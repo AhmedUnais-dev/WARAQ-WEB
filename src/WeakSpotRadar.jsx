@@ -10,19 +10,8 @@ import {
 import { getQuizHistory } from "./firebase";
 import { getSubjectsForUser } from "./curriculum";
 import { useTheme } from "./theme";
+import { useIsMobile } from "./useIsMobile";
 import "./weak-spot-radar.css";
-
-function useIsMobile(breakpoint = 600) {
-  const [mobile, setMobile] = useState(() => typeof window !== "undefined" && window.innerWidth <= breakpoint);
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
-    const handler = (e) => setMobile(e.matches);
-    mq.addEventListener("change", handler);
-    setMobile(mq.matches);
-    return () => mq.removeEventListener("change", handler);
-  }, [breakpoint]);
-  return mobile;
-}
 
 const SUBJECT_COLORS = {
   "Physics": "#6c63ff",
@@ -157,7 +146,9 @@ function SubjectRow({ subject, withButton, onPractice }) {
 
 export default function WeakSpotRadar({ user, onNavigate }) {
   const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Starts in the loading state only when there is actually something to fetch;
+  // the no-uid case renders the empty state immediately (no sync setState in an effect).
+  const [loading, setLoading] = useState(() => !!user?.uid);
   const mobile = useIsMobile(600);
   const dark = useTheme();
 
@@ -167,8 +158,6 @@ export default function WeakSpotRadar({ user, onNavigate }) {
       getQuizHistory(user.uid, 200)
         .then((data) => { if (active) { setHistory(data); setLoading(false); } })
         .catch(() => { if (active) { setHistory([]); setLoading(false); } });
-    } else {
-      setLoading(false);
     }
     return () => { active = false; };
   }, [user?.uid]);

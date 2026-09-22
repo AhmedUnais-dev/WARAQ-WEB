@@ -126,9 +126,14 @@ export async function savePoolQuestion(q) {
   }
 }
 
-// In-memory per-UID rate limiter. Resets each cold start (periodic, coalesced
-// per key). Good enough to stop scripted abuse; not a durable cross-instance
-// throttle. Kept as the burst guard for all endpoints.
+// Per-key burst limiter.
+// Durable path: Firestore /rateLimits/rl:{key} (client access denied by rules;
+// admin SDK writes it) so the window survives cold starts and is shared across
+// Vercel instances — same mechanics as modelQuota below. Without the admin
+// service account it degrades to the in-memory counter (dev / no SA). On a
+// Firestore error WITH the credential configured it FAILS CLOSED, matching
+// modelQuota's posture (a limiter glitch must not open a hole).
+// ASYNC — callers must await.
 const buckets = new Map();
 function incr(key, now, windowMs) {
   const cur = buckets.get(key);
@@ -139,14 +144,42 @@ function incr(key, now, windowMs) {
   cur.count += 1;
   return cur.count;
 }
-export function rateLimitUser(uid, { max = 30, windowMs = 60000 } = {}) {
+export async function rateLimitUser(key, { max = 30, windowMs = 60000 } = {}) {
   const now = Date.now();
-  const count = incr(`u:${uid}`, now, windowMs);
-  return {
-    ok: count <= max,
-    count,
-    retryAfterMs: Math.max(0, windowMs - (now - (buckets.get(`u:${uid}`)?.start || now))),
-  };
+  const admin = getFirebaseAdminStrict();
+  if (!admin) {
+    // No admin credential — per-instance memory only (previous behavior).
+    const count = incr(`u:${key}`, now, windowMs);
+    return {
+      ok: count <= max,
+      count,
+      retryAfterMs: Math.max(0, windowMs - (now - (buckets.get(`u:${key}`)?.start || now))),
+    };
+  }
+  try {
+    const db = getFirestore(admin);
+    const ref = db.doc(`rateLimits/rl:${key}`);
+    return await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const data = snap.exists ? snap.data() : null;
+      let windowStart = data?.windowStart || now;
+      let count = 0;
+      if (snap.exists && now - windowStart < windowMs) {
+        count = data.count || 0;
+      } else {
+        windowStart = now; // new window
+      }
+      if (count >= max) {
+        return { ok: false, count, max, retryAfterMs: Math.max(0, windowMs - (now - windowStart)) };
+      }
+      tx.set(ref, { windowStart, count: count + 1 });
+      return { ok: true, count: count + 1, max, retryAfterMs: 0 };
+    });
+  } catch (err) {
+    console.error("[WARAQ] rateLimitUser error:", err?.code || err?.message || err);
+    // Credential configured but bookkeeping failed -> fail CLOSED.
+    return { ok: false, count: max, max, retryAfterMs: windowMs };
+  }
 }
 
 // ── Durable per-user, per-model quota (Claude-style rolling window) ──────────
@@ -154,9 +187,10 @@ export function rateLimitUser(uid, { max = 30, windowMs = 60000 } = {}) {
 // global across Vercel instances. Fixed rolling window per model:
 //   Apex (Gemini) -> 3h window
 //   Flare (Groq)   -> 2h window
-// Requires the admin service account credential; if missing or on error it
-// FAILS OPEN (allows the call) so the app never breaks, just degrades to the
-// in-memory burst guard above.
+// Requires the admin service account credential. If it is MISSING, quota
+// degrades to the in-memory burst guard above (fail-open). If the credential
+// IS configured but the Firestore bookkeeping errors, we FAIL CLOSED (deny)
+// so a quota glitch cannot be used to bypass the caps.
 const MODEL_WINDOWS = {
   apex: 3 * 60 * 60 * 1000, // 3h
   flare: 2 * 60 * 60 * 1000, // 2h

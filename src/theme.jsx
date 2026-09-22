@@ -1,3 +1,6 @@
+// oxlint-disable react/only-export-components -- design tokens, hooks and icon
+// components intentionally live in one module; splitting would touch every
+// import across the app (do as a dedicated refactor, not a lint fix).
 // src/theme.jsx — design tokens + reactive dark-mode theme
 import { useState, useEffect } from "react";
 

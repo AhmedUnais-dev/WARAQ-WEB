@@ -39,7 +39,7 @@ export default async function handler(req, res) {
   if (!requireVerifiedEmail(auth, res)) return;
 
   // In-memory burst guard (fast, cheap).
-  const burst = rateLimitUser(auth.uid, { max: 30, windowMs: 60000 });
+  const burst = await rateLimitUser(auth.uid, { max: 30, windowMs: 60000 });
   if (!burst.ok) {
     return res.status(429).json({ ok: false, error: "Rate limit exceeded. Slow down a bit." });
   }
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   const model = VALID_MODELS.includes(body.model) ? body.model : "apex";
   const quota = QUOTAS[model];
 
-  // Durable per-model quota. Fail-open means this usually returns ok.
+  // Durable per-model quota (fails closed on admin-credential errors).
   const q = await modelQuota(auth.uid, model, quota.max);
   if (!q.ok) {
     return res.status(429).json({

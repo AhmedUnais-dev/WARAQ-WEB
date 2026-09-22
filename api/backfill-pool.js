@@ -9,7 +9,7 @@
 // endpoint is effectively disabled (403) — the pool is populated by the AI
 // generator (api/ai-mcq.js) instead.
 
-import { readAuth, readBody, sendError, rateLimitUser, savePoolQuestion } from "./_utils.js";
+import { readAuth, readBody, sendError, rateLimitUser, requireVerifiedEmail, savePoolQuestion } from "./_utils.js";
 
 export const config = { runtime: "nodejs", region: "auto" };
 
@@ -26,13 +26,16 @@ export default async function handler(req, res) {
 
   const auth = await readAuth(req);
   if (!auth) return sendError(res, 401, "Unauthorized");
+  // Same gate as the AI endpoints: throwaway, unverified accounts cannot
+  // write into the shared pool even if they are on the allowlist.
+  if (!requireVerifiedEmail(auth, res)) return;
 
   if (!ADMIN_UIDS.includes(auth.uid)) {
     return sendError(res, 403, "Backfill is disabled for this account.");
   }
 
   // A user may backfill once per day (front-end gates it to a single shot).
-  const rl = rateLimitUser(`backfill:${auth.uid}`, { max: 5, windowMs: 24 * 60 * 60 * 1000 });
+  const rl = await rateLimitUser(`backfill:${auth.uid}`, { max: 5, windowMs: 24 * 60 * 60 * 1000 });
   if (!rl.ok) return sendError(res, 429, "Backfill rate limit exceeded. Try again tomorrow.");
 
   let body;

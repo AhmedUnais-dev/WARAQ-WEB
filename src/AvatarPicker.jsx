@@ -39,11 +39,6 @@ function avatarImageUrl(codepoint) {
   return `${FLUENT_3D_CDN}${codepoint}_3d.png`;
 }
 
-/** Get avatar option by ID */
-export function getAvatarOption(avatarId) {
-  return AVATAR_OPTIONS.find((opt) => opt.id === avatarId) || null;
-}
-
 /** A single avatar swatch */
 function AvatarOption({ option, isSelected, onSelect }) {
   const [imageFailed, setImageFailed] = useState(false);

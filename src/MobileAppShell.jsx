@@ -2,7 +2,8 @@
 // app bar + drawer navigation, points banner, stat cards, feature grid + tools.
 import { useState, useEffect } from "react";
 import { T, useTheme, setDarkTheme } from "./theme";
-import { Account, computeStreakData } from "./Dashboard";
+import { Account } from "./Dashboard";
+import { computeStreakData } from "./streakData";
 import Subjects from "./Subjects";
 import AITutor from "./AITutor";
 import MCQPractice from "./MCQPractice";
@@ -13,18 +14,6 @@ import DailyStreak from "./DailyStreak";
 import PrivacyPolicy from "./PrivacyPolicy";
 import { getQuizStats, getAllQuizDates, isEmailVerified, sendVerificationEmail, dayStr } from "./firebase";
 import "./mobile-shell.css";
-
-export function useIsMobile(breakpoint = 768) {
-  const [mobile, setMobile] = useState(() => typeof window !== "undefined" && window.innerWidth <= breakpoint);
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
-    const handler = (e) => setMobile(e.matches);
-    mq.addEventListener("change", handler);
-    setMobile(mq.matches);
-    return () => mq.removeEventListener("change", handler);
-  }, [breakpoint]);
-  return mobile;
-}
 
 const FEATURE_TILES = [
   { id: "subjects", emoji: "📚", label: "Subjects", sub: "Chapters by exam heat", colors: ["#5b5ef4", "#8b5cf6"] },
@@ -129,7 +118,7 @@ function MobileHome({ user, stats, onGo, onVerify }) {
   );
 }
 
-export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate }) {
+export default function MobileAppShell({ user, onLogout, onUserUpdate }) {
   const [screen, setScreen] = useState("home");
   const [stack, setStack] = useState([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -142,7 +131,12 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
   });
   useTheme();
 
-  useEffect(() => { setFreshUser(user); }, [user]);
+  // Adjust during render — React's documented alternative to setState-in-effect.
+  const [prevUser, setPrevUser] = useState(user);
+  if (prevUser !== user) {
+    setPrevUser(user);
+    setFreshUser(user);
+  }
 
   const applyDark = (v) => {
     setDarkTheme(v);

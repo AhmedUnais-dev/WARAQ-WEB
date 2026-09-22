@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   const auth = await readAuth(req);
   if (!auth) return sendError(res, 401, "Unauthorized");
 
-  const rl = rateLimitUser(`save:${auth.uid}`, { max: 20, windowMs: 60000 });
+  const rl = await rateLimitUser(`save:${auth.uid}`, { max: 20, windowMs: 60000 });
   if (!rl.ok) return sendError(res, 429, "Rate limit exceeded. Slow down a bit.");
 
   let body;

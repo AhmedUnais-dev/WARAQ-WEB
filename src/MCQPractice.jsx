@@ -128,7 +128,9 @@ ${avoidSection}`;
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ prompt, subject, grade, difficulty, chapter, model }),
-      signal: AbortSignal.timeout(10000),
+      // Server may try primary AI (8s) + fallback provider (8s); 10s would
+      // abort mid-fallback and waste the generation.
+      signal: AbortSignal.timeout(18000),
     });
     if (!res.ok) return null;
     const data = await res.json();
@@ -257,7 +259,9 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
   const effectiveStream = needsStream ? (selectedStream || user.stream) : user.stream;
   const subjects = selectedClass ? getSubjectsForUser(selectedClass, effectiveStream) : [];
   const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-  const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+  // Pick once per mount — a render-time Math.random() would change the tip on
+  // every re-render (timer ticks) and is flagged as impure.
+  const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
 
   // One-time backfill: push this user's existing localStorage pool into the
   // shared /mcqPool collection (no fresh start needed). Fires once per user.

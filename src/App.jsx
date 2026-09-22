@@ -2,10 +2,11 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Landing from "./Landing";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
-import MobileAppShell, { useIsMobile } from "./MobileAppShell";
+import MobileAppShell from "./MobileAppShell";
+import { useIsMobile } from "./useIsMobile";
 import Onboarding from "./Onboarding";
 import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile, handleAuthRedirect } from "./firebase";
-import { setDarkTheme } from "./theme";
+import { setDarkTheme, useTheme } from "./theme";
 
 // Google sign-in users with empty school have incomplete profiles
 function needsOnboarding(profile) {
@@ -104,13 +105,13 @@ export default function App() {
   }, [screen]);
 
   // Dashboard can leave the page with a dark theme active. Landing/auth/onboarding
-  // must ALWAYS be light, so re-force it synchronously (before paint) and tick so
-  // those screens re-render with the LIGHT tokens (T is mutated in place).
-  const [, forceRender] = useState(0);
+  // must ALWAYS be light. useTheme() subscribes this component to theme flips, so
+  // when forceLightTheme() changes the (in-place mutated) T tokens the tree
+  // re-renders — no manual force-render tick needed.
+  useTheme();
   useLayoutEffect(() => {
     if (screen === "landing" || screen === "auth" || screen === "onboarding") {
       forceLightTheme();
-      forceRender((t) => t + 1);
     }
   }, [screen]);
 

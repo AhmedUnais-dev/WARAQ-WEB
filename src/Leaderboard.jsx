@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { getLeaderboard } from "./firebase";
-import { getAvatarOption } from "./AvatarPicker";
+import { getAvatarOption } from "./avatarUtils";
 import "./Leaderboard.css";
 
 const TABS = ["Global", "BSEK", "BIEK"];
@@ -28,7 +28,6 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     const boardFilter = filterBoard === "Global" ? "all" : filterBoard;
     getLeaderboard({ board: boardFilter })
       .then((data) => {
@@ -67,7 +66,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
         setLoading(false);
       });
     return () => { active = false; };
-  }, [filterBoard, user?.uid]);
+  }, [filterBoard, user]);
 
   // Find current user's rank. isInjected means they're outside the fetched
 // top-100 (a placeholder was added), so we can't show a real exact rank.
@@ -109,7 +108,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
           <button
             key={tab}
             className={`lb-tab${filterBoard === tab ? " active" : ""}`}
-            onClick={() => setFilterBoard(tab)}
+            onClick={() => { setLoading(true); setFilterBoard(tab); }}
           >
             {tab}
           </button>
