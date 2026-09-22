@@ -649,10 +649,12 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
       <div className="mcq-card">
         <div className="mcq-content" style={{ padding: 0 }}>
           <MascotLoader
-            progressPercent={genProgress}
+            subject={selectedSubject}
+            difficulty={selectedDifficulty}
+            total={genTotal}
+            generated={genDone}
             statusText={genText}
-            totalQuestions={genTotal}
-            doneQuestions={genDone}
+            progressPercent={genProgress}
             onCancel={cancelGeneration}
           />
         </div>
