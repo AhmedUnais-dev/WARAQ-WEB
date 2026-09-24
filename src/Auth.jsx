@@ -67,7 +67,6 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState("");
-  const [googleUser, setGoogleUser] = useState(null); // Google sign-in pending profile completion
 
   // Watchdog: on the mobile redirect flow the page reloads after Google, but if
   // the user goes back (or the browser restores the tab) googleLoading can stay
@@ -258,9 +257,11 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
             clearTimeout(googleTimer.current);
             googleTimer.current = setTimeout(() => setGoogleLoading(false), 15000);
             try {
-              const user = await signInWithGoogle();
-              if (user) setGoogleUser(user);
-              // On mobile redirect flow, user is null — page will reload
+              // Success → the auth listener in App owns navigation: it lands on
+              // the landing page, and NEW users get the Onboarding form from there.
+              // (The old inline "Complete your profile" overlay was removed — it
+              // also showed for EXISTING users.)
+              await signInWithGoogle();
             } catch (err) {
               const code = err.code || "";
               if (code.includes("popup-closed-by-user")) setAuthError("");
@@ -332,55 +333,6 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
         </div>
       </div>
 
-      {/* Google profile completion overlay */}
-      {googleUser && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 24 }}>
-          <div style={{ width: "100%", maxWidth: 380, background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28 }}>
-            <div style={{ textAlign: "center", marginBottom: 20 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: T.text }}>Complete your profile</div>
-              <div style={{ fontSize: 12, color: T.sub, marginTop: 4 }}>We need a few details for the leaderboard</div>
-            </div>
-            <Field label="School name" value={school} onChange={setSchool} error={errors.school} maxLength={200} />
-            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-              <Pill label="BSEK" active={board === "BSEK"} onClick={() => setBoard("BSEK")} />
-              <Pill label="BIEK" active={board === "BIEK"} onClick={() => setBoard("BIEK")} />
-            </div>
-            <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-              {["9", "10", "11", "12"].map((g) => (
-                <Pill key={g} label={`${g}th`} active={grade === g} onClick={() => setGrade(g)} />
-              ))}
-            </div>
-            {needsStream && (
-              <div style={{ marginBottom: 12 }}>
-                <div style={{ fontSize: 12, color: T.sub, marginBottom: 6 }}>Stream</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {STREAMS.map((s) => (
-                    <button key={s} type="button" onClick={() => setStream(s)}
-                      style={{ textAlign: "left", padding: "10px 12px", borderRadius: 8, border: `1px solid ${stream === s ? T.primary : T.border}`, background: stream === s ? "#EEF0FF" : "#FFFFFF", color: stream === s ? T.primary : T.text, fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {errors.school && <div style={{ fontSize: 12, color: T.danger, marginBottom: 8 }}>{errors.school}</div>}
-            <button type="button" onClick={() => {
-              if (!school.trim()) { setErrors({ school: "Enter your school name" }); return; }
-              onSubmit({
-                uid: googleUser.uid,
-                name: googleUser.displayName || "Student",
-                email: googleUser.email,
-                school: school.trim() || "Independent",
-                board,
-                grade,
-                stream: needsStream ? stream : "none",
-              });
-            }} style={{ ...btnPrimary, width: "100%", padding: "12px 0", fontSize: 14 }}>
-              Continue
-            </button>
-          </div>
-        </div>
-      )}
       {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
     </div>
   );

@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import Landing from "./Landing";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
@@ -36,18 +36,26 @@ const forceLightTheme = () => {
 /**
  * Fetch a user profile, retrying on transient errors / the signup write race
  * (onAuthStateChanged can fire before setDoc finishes).
+ * Resolves with the profile, or null when a read SUCCEEDED but the doc is
+ * missing. REJECTS only when every attempt errored — callers must be able to
+ * tell "no profile yet" apart from "couldn't reach Firestore", otherwise an
+ * existing user on a flaky network gets dumped into the onboarding form.
  */
 async function fetchProfileWithRetry(uid, attempts = 3) {
+  let readOkWithoutDoc = false;
+  let lastErr = null;
   for (let i = 0; i < attempts; i++) {
     try {
       const profile = await getUserProfile(uid);
       if (profile) return profile;
-    } catch {
-      /* transient network error — retry below */
+      readOkWithoutDoc = true; // read worked, doc absent (signup write race / new user)
+    } catch (err) {
+      lastErr = lastErr || err;
     }
     if (i < attempts - 1) await new Promise((r) => setTimeout(r, 600));
   }
-  return null;
+  if (readOkWithoutDoc) return null;
+  throw lastErr || new Error("Profile fetch failed");
 }
 
 export default function App() {
@@ -56,6 +64,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authNotice, setAuthNotice] = useState(""); // non-fatal auth errors (e.g. failed Google redirect)
   const expectedUidRef = useRef(null);
+  const profileLoadRef = useRef(null); // { uid, promise } — real Firestore profile load
   const mobile = useIsMobile();
 
   // Handle redirect sign-in result (Google fallback flow). Must NOT be
@@ -71,12 +80,42 @@ export default function App() {
     });
   }, []);
 
+  // Loads the REAL Firestore profile for a signed-in user, updates `user`, and
+  // resolves to { ok, profile } so navigation can WAIT for it. On hard failure
+  // the ref is cleared so the next attempt refetches.
+  const beginProfileLoad = useCallback((uid, fbUser) => {
+    const promise = fetchProfileWithRetry(uid, 3).then(
+      (profile) => {
+        if (expectedUidRef.current === uid) {
+          const fresh = profile ? { ...profile, uid } : fallbackProfile(fbUser);
+          setUser((prev) => {
+            // Preserve locally-saved onboarding data if Firestore is stale
+            if (prev && prev.uid === uid && prev.school && !fresh.school) {
+              return { ...fresh, school: prev.school, board: prev.board, grade: prev.grade, stream: prev.stream, name: prev.name };
+            }
+            return fresh;
+          });
+          if (profile) ensurePublicProfile(uid, profile).catch(() => {});
+        }
+        return { ok: true, profile };
+      },
+      (err) => {
+        console.error("[WARAQ] Profile load failed:", err);
+        if (profileLoadRef.current && profileLoadRef.current.uid === uid) profileLoadRef.current = null;
+        return { ok: false };
+      }
+    );
+    profileLoadRef.current = { uid, promise };
+    return profileLoadRef.current;
+  }, []);
+
   // Persist auth — stay logged in across refreshes.
   // onAuthStateChanged is the single source of truth for navigation.
   useEffect(() => {
     const unsub = listenAuth((firebaseUser) => {
       if (!firebaseUser) {
         expectedUidRef.current = null;
+        profileLoadRef.current = null;
         setUser(null);
         forceLightTheme();
         setScreen("landing");
@@ -89,21 +128,15 @@ export default function App() {
       // Always land on the main page after login — user clicks "Go to Dashboard"
       forceLightTheme();
       setScreen("landing");
-      fetchProfileWithRetry(uid, 3).then((profile) => {
-        if (expectedUidRef.current !== uid) return;
-        const fresh = profile ? { ...profile, uid } : fallbackProfile(firebaseUser);
-        setUser((prev) => {
-          // Preserve locally-saved onboarding data if Firestore is stale
-          if (prev && prev.uid === uid && prev.school && !fresh.school) {
-            return { ...fresh, school: prev.school, board: prev.board, grade: prev.grade, stream: prev.stream, name: prev.name };
-          }
-          return fresh;
-        });
-        if (profile) ensurePublicProfile(uid, profile).catch(() => {});
-      });
+      // One profile load per uid; goToDashboard awaits it so the onboarding
+      // decision is made from the REAL profile — never from the school:""
+      // fallback, which used to trap existing users in the onboarding form.
+      if (!profileLoadRef.current || profileLoadRef.current.uid !== uid) {
+        beginProfileLoad(uid, firebaseUser);
+      }
     });
     return unsub;
-  }, []);
+  }, [beginProfileLoad]);
 
   // W3: watchdog — never sit on "loading" forever if auth events stall.
   useEffect(() => {
@@ -127,14 +160,24 @@ export default function App() {
 
   const goToSignUp = () => { forceLightTheme(); setAuthMode("signup"); setScreen("auth"); };
   const goToSignIn = () => { forceLightTheme(); setAuthMode("signin"); setScreen("auth"); };
-  // User clicks "Go to Dashboard" on Landing page
-  const goToDashboard = () => {
+  // User clicks "Go to Dashboard" on Landing page. WAITS for the real profile
+  // before deciding — deciding from the fallback profile (school: "") used to
+  // dump existing users into the "Complete your profile" form when they
+  // clicked early or the profile fetch had failed.
+  const goToDashboard = async () => {
     if (!user) return;
-    if (needsOnboarding(user)) {
-      setScreen("onboarding");
-    } else {
-      setScreen("dashboard");
+    setScreen("loading");
+    let entry = profileLoadRef.current;
+    if (!entry || entry.uid !== user.uid) entry = beginProfileLoad(user.uid, user);
+    const res = await entry.promise;
+    if (!res.ok) {
+      setAuthNotice("Couldn't load your profile. Check your connection and try again.");
+      setScreen("landing");
+      return;
     }
+    setAuthNotice("");
+    const basis = res.profile ? { ...res.profile, uid: res.profile.uid || user.uid } : user;
+    setScreen(needsOnboarding(basis) ? "onboarding" : "dashboard");
   };
   // NOTE: We do NOT optimistically set screen to "dashboard" here.
   // The onAuthStateChanged listener above is the single source of truth.
@@ -143,10 +186,13 @@ export default function App() {
   //   - Flashing dashboard before profile loads
   //   - Showing dashboard for a deleted/banned user
   //   - Race conditions between form submit and auth state
+  // Navigation is owned by the auth listener (which always lands on the
+  // landing page). Setting screen here used to RACE that listener and could
+  // pin the app on "loading" until the 8s watchdog fired — never navigate
+  // from this handler.
   const handleAuthSubmit = async (profile) => {
-    setScreen("loading"); /* listenAuth will fetch profile and transition to dashboard */
-    // W4: Google "Complete your profile" overlay — persist the chosen details
-    // instead of discarding them (the fabricated first-login doc is overwritten).
+    // Idempotent persistence of the details the form collected (email signup
+    // already wrote them in signUp — this is a safety net only).
     if (profile && profile.uid && profile.board) {
       try {
         await updateUserProfile(profile.uid, {
@@ -167,16 +213,18 @@ export default function App() {
 
   const handleOnboarding = async (profile) => {
     forceLightTheme();
-    try {
-      await updateUserProfile(profile.uid, {
-        name: profile.name,
-        school: profile.school,
-        board: profile.board,
-        grade: profile.grade,
-        stream: profile.stream,
-      });
-    } catch { /* onboarding still proceeds with local data */ }
-    // Persist onboarded flag so auth listener doesn't reset it
+    // Do NOT swallow write failures: flagging the device "onboarded" while
+    // Firestore still has no school makes the form reappear (with the data
+    // lost) on every other device — exactly the reported bug. Let it throw so
+    // Onboarding shows a retryable error instead of pretending it saved.
+    await updateUserProfile(profile.uid, {
+      name: profile.name,
+      school: profile.school,
+      board: profile.board,
+      grade: profile.grade,
+      stream: profile.stream,
+    });
+    // Only after the write actually succeeded, mark this device onboarded.
     localStorage.setItem(`waraq_onboarded_${profile.uid}`, "true");
     setUser((prev) => ({ ...prev, ...profile }));
     setScreen("dashboard");

@@ -51,10 +51,12 @@ function Pill({ label, active, onClick }) {
 
 export default function Onboarding({ user, onSubmit }) {
   const [name, setName] = useState(user?.name === "Student" ? "" : user?.name || "");
-  const [school, setSchool] = useState("");
-  const [board, setBoard] = useState("BSEK");
-  const [grade, setGrade] = useState("9");
-  const [stream, setStream] = useState("");
+  // Prefill from any profile data we already have so a re-shown form (partial
+  // profile / stale Firestore) never makes the user retype what we know.
+  const [school, setSchool] = useState(user?.school || "");
+  const [board, setBoard] = useState(user?.board === "BIEK" ? "BIEK" : "BSEK");
+  const [grade, setGrade] = useState(["9", "10", "11", "12"].includes(user?.grade) ? user.grade : "9");
+  const [stream, setStream] = useState(user?.stream && user.stream !== "none" ? user.stream : "");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
@@ -81,6 +83,10 @@ export default function Onboarding({ user, onSubmit }) {
         grade,
         stream: needsStream ? stream : "none",
       });
+    } catch {
+      // Surface save failures — silently proceeding lost the data and made the
+      // form reappear on the user's other devices.
+      setErrors({ general: "Couldn't save your profile. Check your connection and try again." });
     } finally {
       setLoading(false);
     }
