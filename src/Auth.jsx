@@ -269,7 +269,8 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
                 const origin = err.customData?.origin || err.message || "";
                 setAuthError("Sign-in blocked for this domain: " + origin + ". Add it to Firebase Auth > Authorized domains.");
               }
-              else setAuthError("Google sign-in failed. Please try again. (" + code + ")");
+              else if (!code && err.message) setAuthError(err.message);
+              else setAuthError("Google sign-in failed. Please try again." + (code ? " (" + code + ")" : ""));
             } finally {
               clearTimeout(googleTimer.current);
               setGoogleLoading(false);

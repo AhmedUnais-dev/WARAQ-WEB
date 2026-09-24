@@ -54,12 +54,21 @@ export default function App() {
   const [screen, setScreen] = useState("loading"); // loading | landing | auth | dashboard | onboarding
   const [authMode, setAuthMode] = useState("signup");
   const [user, setUser] = useState(null);
+  const [authNotice, setAuthNotice] = useState(""); // non-fatal auth errors (e.g. failed Google redirect)
   const expectedUidRef = useRef(null);
   const mobile = useIsMobile();
 
-  // Handle redirect sign-in result (mobile Google auth)
+  // Handle redirect sign-in result (Google fallback flow). Must NOT be
+  // silently swallowed — a failed redirect used to drop users on the landing
+  // page with no session and no explanation.
   useEffect(() => {
-    handleAuthRedirect().catch(() => {});
+    handleAuthRedirect().catch((err) => {
+      const code = err?.code || "";
+      if (code.includes("redirect-cancelled-by-user") || code.includes("popup-closed-by-user")) return;
+      setAuthNotice(
+        "Google sign-in didn't finish" + (code ? ` (${code})` : "") + ". Check your connection and try again."
+      );
+    });
   }, []);
 
   // Persist auth — stay logged in across refreshes.
@@ -75,6 +84,7 @@ export default function App() {
       }
       const uid = firebaseUser.uid;
       expectedUidRef.current = uid;
+      setAuthNotice("");
       setUser(fallbackProfile(firebaseUser));
       // Always land on the main page after login — user clicks "Go to Dashboard"
       forceLightTheme();
@@ -174,12 +184,27 @@ export default function App() {
 
   const switchAuthMode = () => setAuthMode((m) => (m === "signup" ? "signin" : "signup"));
 
-  if (screen === "loading") return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
-  if (screen === "auth") return <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} onSwitchMode={switchAuthMode} />;
-  if (screen === "onboarding" && user) return <Onboarding user={user} onSubmit={handleOnboarding} />;
-  if (screen === "dashboard" && user) {
+  let view;
+  if (screen === "loading") view = <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
+  else if (screen === "auth") view = <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} onSwitchMode={switchAuthMode} />;
+  else if (screen === "onboarding" && user) view = <Onboarding user={user} onSubmit={handleOnboarding} />;
+  else if (screen === "dashboard" && user) {
     const shellProps = { user, onLogout: handleLogout, onGoHome: () => { forceLightTheme(); setScreen("landing"); }, onUserUpdate: (p) => setUser((prev) => ({ ...prev, ...p })) };
-    return mobile ? <MobileAppShell {...shellProps} /> : <Dashboard {...shellProps} />;
-  }
-  return <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} />;
+    view = mobile ? <MobileAppShell {...shellProps} /> : <Dashboard {...shellProps} />;
+  } else view = <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} />;
+
+  return (
+    <>
+      {authNotice && (
+        <div
+          onClick={() => setAuthNotice("")}
+          title="Click to dismiss"
+          style={{ position: "fixed", top: 14, left: "50%", transform: "translateX(-50%)", zIndex: 9999, maxWidth: "92vw", padding: "10px 14px", borderRadius: 8, background: "#FEF0EE", border: "1px solid #E5484D", color: "#B42318", fontSize: 12.5, lineHeight: 1.45, textAlign: "center", cursor: "pointer", boxShadow: "0 8px 24px -12px rgba(0,0,0,0.25)" }}
+        >
+          {authNotice}
+        </div>
+      )}
+      {view}
+    </>
+  );
 }

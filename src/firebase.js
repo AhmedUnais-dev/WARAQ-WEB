@@ -130,34 +130,36 @@ async function ensureProfileForGoogleUser(user) {
 }
 
 /**
- * Detect mobile browser — popups are unreliable on mobile (blocked by Safari,
- * Chrome, in-app browsers). Use redirect instead.
- */
-function isMobile() {
-  return /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-}
-
-/**
- * Sign in with Google. On mobile → redirect (popup blocked by browsers).
- * On desktop → popup (better UX, no page reload).
+ * Sign in with Google — popup FIRST on every device (the flow proven to work
+ * on desktop), falling back to redirect only when the browser actually blocks
+ * the popup (iOS Safari, in-app browsers, restricted contexts).
+ *
+ * Previously mobile always used redirect, which failed silently: any error on
+ * the return leg was swallowed and the user landed on the landing page with no
+ * message and no session.
  */
 export async function signInWithGoogle() {
   if (!rateLimit("googleSignIn", 3000)) throw new Error("Too many attempts. Please wait.");
-  if (isMobile()) {
-    // Redirect flow: page reloads after Google sign-in
-    await signInWithRedirect(auth, googleProvider);
-    // Code below won't execute — page redirects
-    return null;
+  try {
+    const cred = await signInWithPopup(auth, googleProvider);
+    await ensureProfileForGoogleUser(cred.user);
+    return cred.user;
+  } catch (err) {
+    const code = err?.code || "";
+    if (code.includes("popup-blocked") || code.includes("operation-not-supported-in-this-context")) {
+      // Browser refused the popup — fall back to the full-page redirect flow.
+      await signInWithRedirect(auth, googleProvider);
+      return null; // page navigates away to Google
+    }
+    throw err;
   }
-  // Desktop: popup flow
-  const cred = await signInWithPopup(auth, googleProvider);
-  await ensureProfileForGoogleUser(cred.user);
-  return cred.user;
 }
 
 /**
  * Finish a redirect sign-in (called once on app mount). Creates the profile on
  * first login. Returns the signed-in user, or null if there was no redirect.
+ * Errors are rethrown so App can surface them — a silent catch here is what
+ * left users stranded on the landing page with no explanation.
  */
 export async function handleAuthRedirect() {
   try {
@@ -166,10 +168,11 @@ export async function handleAuthRedirect() {
       await ensureProfileForGoogleUser(result.user);
       return result.user;
     }
+    return null;
   } catch (err) {
     console.error("[WARAQ] Redirect sign-in error:", err);
+    throw err;
   }
-  return null;
 }
 
 /**
