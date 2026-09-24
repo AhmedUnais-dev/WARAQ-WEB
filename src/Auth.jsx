@@ -68,9 +68,6 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  // Watchdog: on the mobile redirect flow the page reloads after Google, but if
-  // the user goes back (or the browser restores the tab) googleLoading can stay
-  // true forever and lock both buttons. Force-clear it so the form is usable again.
   const googleTimer = useRef(null);
   useEffect(() => {
     return () => clearTimeout(googleTimer.current);
@@ -121,14 +118,12 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
     } catch (err) {
       const code = err.code || "";
       if (isSignUp) {
-        // Sign-up: show specific errors (user needs to know what went wrong)
         if (code.includes("email-already-in-use")) setAuthError("This email is already registered. Try signing in.");
         else if (code.includes("invalid-email")) setAuthError("Invalid email address.");
         else if (code.includes("weak-password")) setAuthError("Password must be at least 8 characters.");
         else if (code.includes("too-many-requests")) setAuthError("Too many attempts. Try again later.");
         else setAuthError("Something went wrong. Please try again.");
       } else {
-        // Sign-in: generic error to prevent account enumeration
         if (code.includes("too-many-requests")) setAuthError("Too many attempts. Try again later.");
         else setAuthError("Invalid email or password.");
       }
@@ -152,7 +147,6 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
           </div>
         )}
 
-        {/* Email/password only — Google stays outside so mobile taps cannot submit this form. */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -237,14 +231,12 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
           By continuing, you agree to our <span style={{ color: T.primary, cursor: "pointer", fontWeight: 600 }} onClick={() => setShowPrivacy(true)}>Privacy Policy</span>
         </div>
 
-        {/* Divider */}
         <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0" }}>
           <div style={{ flex: 1, height: 1, background: T.border }} />
           <div style={{ fontSize: 11, color: T.muted }}>or</div>
           <div style={{ flex: 1, height: 1, background: T.border }} />
         </div>
 
-        {/* Google Sign-In — outside the form; own loading so Create account does not "submit". */}
         <button
           type="button"
           disabled={googleLoading}
@@ -257,11 +249,18 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
             clearTimeout(googleTimer.current);
             googleTimer.current = setTimeout(() => setGoogleLoading(false), 15000);
             try {
-              // Success → the auth listener in App owns navigation: it lands on
-              // the landing page, and NEW users get the Onboarding form from there.
-              // (The old inline "Complete your profile" overlay was removed — it
-              // also showed for EXISTING users.)
-              await signInWithGoogle();
+              const user = await signInWithGoogle();
+              if (user) {
+                onSubmit({
+                  uid: user.uid,
+                  name: user.displayName || "Student",
+                  email: user.email,
+                  school: "",
+                  board: "BSEK",
+                  grade: "9",
+                  stream: "none",
+                });
+              }
             } catch (err) {
               const code = err.code || "";
               if (code.includes("popup-closed-by-user")) setAuthError("");

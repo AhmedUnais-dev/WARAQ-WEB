@@ -50,12 +50,10 @@ function Pill({ label, active, onClick }) {
 }
 
 export default function Onboarding({ user, onSubmit }) {
-  const [name, setName] = useState(user?.name === "Student" ? "" : user?.name || "");
-  // Prefill from any profile data we already have so a re-shown form (partial
-  // profile / stale Firestore) never makes the user retype what we know.
+  const [name, setName] = useState(user?.name && user.name !== "Student" ? user.name : "");
   const [school, setSchool] = useState(user?.school || "");
   const [board, setBoard] = useState(user?.board === "BIEK" ? "BIEK" : "BSEK");
-  const [grade, setGrade] = useState(["9", "10", "11", "12"].includes(user?.grade) ? user.grade : "9");
+  const [grade, setGrade] = useState((["9", "10", "11", "12"].includes(user?.grade) ? user.grade : "9"));
   const [stream, setStream] = useState(user?.stream && user.stream !== "none" ? user.stream : "");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
@@ -72,6 +70,11 @@ export default function Onboarding({ user, onSubmit }) {
     setErrors(e);
     if (Object.keys(e).length > 0) return;
 
+    if (!user?.uid) {
+      setErrors({ general: "Session expired. Please sign in again." });
+      return;
+    }
+
     setLoading(true);
     try {
       await onSubmit({
@@ -84,8 +87,6 @@ export default function Onboarding({ user, onSubmit }) {
         stream: needsStream ? stream : "none",
       });
     } catch {
-      // Surface save failures — silently proceeding lost the data and made the
-      // form reappear on the user's other devices.
       setErrors({ general: "Couldn't save your profile. Check your connection and try again." });
     } finally {
       setLoading(false);
@@ -95,7 +96,6 @@ export default function Onboarding({ user, onSubmit }) {
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
       <div style={{ width: "100%", maxWidth: 400, margin: "auto", background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 32 }}>
-        {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <img src="/logo.svg" alt="WARAQ" style={{ height: 40, width: "auto", display: "block", margin: "0 auto 12px" }} />
           <div style={{ fontSize: 18, fontWeight: 700, color: T.text }}>Complete your profile</div>
@@ -108,13 +108,9 @@ export default function Onboarding({ user, onSubmit }) {
           </div>
         )}
 
-        {/* Name */}
         <Field label="Your name" value={name} onChange={setName} error={errors.name} maxLength={100} />
-
-        {/* School / College */}
         <Field label="School or college name" value={school} onChange={setSchool} error={errors.school} maxLength={200} />
 
-        {/* Board */}
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 12, color: T.sub, marginBottom: 6 }}>Board</div>
           <div style={{ display: "flex", gap: 8 }}>
@@ -123,7 +119,6 @@ export default function Onboarding({ user, onSubmit }) {
           </div>
         </div>
 
-        {/* Grade */}
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 12, color: T.sub, marginBottom: 6 }}>Class</div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -133,7 +128,6 @@ export default function Onboarding({ user, onSubmit }) {
           </div>
         </div>
 
-        {/* Stream (only for 11/12) */}
         {needsStream && (
           <div style={{ marginBottom: 14 }}>
             <div style={{ fontSize: 12, color: T.sub, marginBottom: 6 }}>Stream</div>
@@ -162,7 +156,6 @@ export default function Onboarding({ user, onSubmit }) {
           </div>
         )}
 
-        {/* Submit */}
         <button
           onClick={handleSubmit}
           disabled={loading}
