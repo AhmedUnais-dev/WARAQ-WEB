@@ -9,7 +9,7 @@ import PastPapers from "./PastPapers";
 import Leaderboard from "./Leaderboard";
 import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
-import { auth, getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile, updateUserProfile } from "./firebase";
+import { auth, getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile, updateUserProfile, ensurePublicProfile } from "./firebase";
 import { toShortDay, computeStreakData } from "./streakData";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import AvatarPicker from "./AvatarPicker";
@@ -497,6 +497,13 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     }
     return () => { active = false; };
   }, [user?.uid, user?.currentStreak, user?.longestStreak]);
+
+  // Ensure public leaderboard profile exists (creates if missing)
+  useEffect(() => {
+    if (user?.uid) {
+      ensurePublicProfile(user.uid, user).catch(() => {});
+    }
+  }, [user?.uid]);
 
   return (
     <div className="dash-layout" style={{ minHeight: "100vh", background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif" }}>
