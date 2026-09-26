@@ -149,7 +149,7 @@ function WeekCard({ uid }) {
   const down = week.trend !== null && week.trend < 0;
 
   return (
-    <div className="week-card">
+    <div className="lb-week-card">
       <div className="week-top">
         <div>
           <p className="week-label">This week</p>
@@ -273,7 +273,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
       </div>
 
       <div className="layout">
-        <div className="main">
+        <div className="lb-main">
           <div className="tabs">
             {TABS.map((tab) => (
               <button
@@ -335,7 +335,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
           )}
         </div>
 
-        <div className="sidebar">
+        <div className="lb-sidebar">
           {!loading && user?.uid && <WeekCard uid={user.uid} />}
         </div>
       </div>
