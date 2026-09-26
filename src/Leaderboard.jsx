@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { getLeaderboard } from "./firebase";
+import { getLeaderboard, getQuizHistory, dayStr } from "./firebase";
 import { getAvatarOption } from "./avatarUtils";
 import "./Leaderboard.css";
 
 const TABS = ["Global", "BSEK", "BIEK"];
-
-const PODIUM_MEDALS = ["🥇", "🥈", "🥉"];
+const MEDALS = ["🥇", "🥈", "🥉"];
+const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function getTierLabel(pts) {
   if (pts >= 5000) return "Expert";
@@ -19,6 +19,168 @@ function getTierIcon(pts) {
   if (pts >= 2000) return "🥉";
   if (pts >= 500) return "🎯";
   return "🌱";
+}
+
+/* Real avatar: fluentui-emoji 3D PNG with initial-letter fallback. */
+function Avatar({ row, className }) {
+  const avatarOpt = getAvatarOption(row.avatar);
+  return (
+    <div
+      className={className}
+      style={{ background: avatarOpt ? `linear-gradient(145deg, ${avatarOpt.from}, ${avatarOpt.to})` : "#E8E9F0" }}
+    >
+      {avatarOpt ? (
+        <img
+          src={`https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${avatarOpt.codepoint}_3d.png`}
+          alt=""
+          onError={(e) => {
+            e.target.style.display = "none";
+            const fb = e.target.parentElement?.querySelector(".avatar-fallback");
+            if (fb) fb.style.display = "block";
+          }}
+        />
+      ) : null}
+      <span className="avatar-fallback" style={{ display: avatarOpt ? "none" : "block" }}>
+        {(row.name || "S")[0]?.toUpperCase()}
+      </span>
+    </div>
+  );
+}
+
+function PodiumCard({ player, rank, position, isMe }) {
+  if (!player) return <div className={`pod ${position}`} />;
+  return (
+    <div className={`pod ${position}`}>
+      <div className="medal">{MEDALS[rank - 1]}</div>
+      <Avatar row={player} className="avatar" />
+      <div className="pod-name">{isMe ? "You" : player.name}</div>
+      <div className="pod-meta">
+        {player.board} · Class {player.grade}
+      </div>
+      <div className="pod-pts">
+        {(player.points || 0).toLocaleString()}
+        <small> pts</small>
+      </div>
+    </div>
+  );
+}
+
+function PlayerRow({ player, rank, leaderPts, isMe }) {
+  const pct = Math.max(4, Math.round(((player.points || 0) / Math.max(leaderPts, 1)) * 100));
+  return (
+    <div className={`row${isMe ? " me" : ""}`}>
+      <div className="row-rank">{player.isInjected ? "#100+" : `#${rank}`}</div>
+      <Avatar row={player} className="row-avatar" />
+      <div className="row-body">
+        <div className="row-top">
+          <span className="row-name">{isMe ? "You" : player.name}</span>
+          <span className="row-pts">
+            {(player.points || 0).toLocaleString()}
+            <small> pts</small>
+          </span>
+        </div>
+        <div className="row-meta">
+          {player.board} · Class {player.grade}
+        </div>
+        <div className="row-bar">
+          <div className="row-bar-fill" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* This week's points per day (Mon–Sun, local time) from real quizHistory. */
+function WeekCard({ uid }) {
+  const [week, setWeek] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7; // Monday = 0
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - dow);
+    monday.setHours(0, 0, 0, 0);
+    const dayKeys = WEEK_DAYS.map((_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return dayStr(d);
+    });
+    const lastKeys = WEEK_DAYS.map((_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() - 7 + i);
+      return dayStr(d);
+    });
+
+    const empty = () => ({ days: Array(7).fill(0), total: 0, trend: null, todayIndex: dow });
+
+    getQuizHistory(uid, 200)
+      .then((rows) => {
+        if (!active) return;
+        const days = Array(7).fill(0);
+        const lastWeek = Array(7).fill(0);
+        rows.forEach((r) => {
+          if (!r.createdAt) return;
+          const ts = r.createdAt.toDate ? r.createdAt.toDate() : new Date(r.createdAt);
+          const key = dayStr(ts);
+          let idx = dayKeys.indexOf(key);
+          if (idx >= 0) {
+            days[idx] += r.points || 0;
+          } else {
+            idx = lastKeys.indexOf(key);
+            if (idx >= 0) lastWeek[idx] += r.points || 0;
+          }
+        });
+        const total = days.reduce((s, v) => s + v, 0);
+        const prevTotal = lastWeek.reduce((s, v) => s + v, 0);
+        const trend = prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
+        setWeek({ days, total, trend, todayIndex: dow });
+      })
+      .catch(() => {
+        if (active) setWeek(empty());
+      });
+
+    return () => { active = false; };
+  }, [uid]);
+
+  if (!week) return null;
+
+  const maxPts = Math.max(...week.days, 1);
+  const down = week.trend !== null && week.trend < 0;
+
+  return (
+    <div className="week-card">
+      <div className="week-top">
+        <div>
+          <p className="week-label">This week</p>
+          <div className="week-total">
+            +{week.total}
+            <span>pts</span>
+          </div>
+        </div>
+        {week.trend !== null && (
+          <div className={`week-trend${down ? " down" : ""}`}>
+            {down ? "📉" : "📈"} {week.trend > 0 ? "+" : ""}
+            {week.trend}%
+          </div>
+        )}
+      </div>
+      <div className="week-bars">
+        {WEEK_DAYS.map((d, i) => {
+          const pts = week.days[i];
+          const height = Math.max(6, Math.round((pts / maxPts) * 100));
+          const isToday = i === week.todayIndex;
+          const barClass = isToday ? "today" : pts ? "filled" : "";
+          return (
+            <div className="week-bar-col" key={d}>
+              <div className={`week-bar ${barClass}`} style={{ height: `${height}%` }} />
+              <span className="week-day">{d}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export default function Leaderboard({ user, onNavigate, onHome }) {
@@ -69,103 +231,108 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   }, [filterBoard, user]);
 
   // Find current user's rank. isInjected means they're outside the fetched
-// top-100 (a placeholder was added), so we can't show a real exact rank.
+  // top-100 (a placeholder was added), so we can't show a real exact rank.
   const myRank = players.findIndex((p) => p.uid === user?.uid);
   const myPlayer = myRank >= 0 ? players[myRank] : null;
   const myOutOfRange = !!myPlayer?.isInjected;
   const myPts = myPlayer?.points || 0;
 
+  const top3 = players.slice(0, 3);
+  const rest = players.slice(3);
+  const leaderPts = players[0]?.points || 1;
+  // Podium visual order: 2nd, 1st, 3rd
+  const podiumOrder = [
+    { player: top3[1], rank: 2, position: "second" },
+    { player: top3[0], rank: 1, position: "first" },
+    { player: top3[2], rank: 3, position: "third" },
+  ];
 
+  const isMe = (p) => !!p && (p.uid === user?.uid || p.isMe);
 
   return (
-    <div className="lb-page">
-      {/* Back button + title */}
-      <div className="lb-topbar">
-        <button className="lb-back" onClick={() => onHome?.() || onNavigate?.("home")}>
+    <div className="leaderboard-page">
+      <div className="topbar">
+        <button className="back-btn" onClick={() => onHome?.() || onNavigate?.("home")} aria-label="Go back">
           ←
         </button>
-        <h1 className="lb-title">🏆 Leaderboard</h1>
+        <h1>🏆 Leaderboard</h1>
       </div>
 
-      {/* Hero ranking card */}
-      <div className="lb-hero">
-        <div className="lb-hero-left">
-          <div className="lb-hero-eyebrow">YOUR RANKING</div>
-          <div className="lb-hero-name">{user.name || "Student"}</div>
-          <div className="lb-hero-sub">
+      <div className="hero">
+        <div>
+          <p className="hero-label">Your ranking</p>
+          <p className="hero-name">{user?.name || "Student"}</p>
+          <p className="hero-meta">
             {myPts.toLocaleString()} pts · {getTierLabel(myPts)} {getTierIcon(myPts)}
-          </div>
+          </p>
         </div>
-        <div className="lb-hero-right">
-          <div className="lb-hero-rank">{myOutOfRange ? "#100+" : myRank >= 0 ? `#${myRank + 1}` : "—"}</div>
-          <div className="lb-hero-rank-label">{myOutOfRange ? "Outside Top 100" : "Rank"}</div>
+        <div className="hero-rank">
+          <div className="num">{myOutOfRange ? "#100+" : myRank >= 0 ? `#${myRank + 1}` : "—"}</div>
+          <div className="lbl">{myOutOfRange ? "Outside Top 100" : "RANK"}</div>
         </div>
       </div>
 
-      {/* Board tabs */}
-      <div className="lb-tabs">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            className={`lb-tab${filterBoard === tab ? " active" : ""}`}
-            onClick={() => { setLoading(true); setFilterBoard(tab); }}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {/* Content */}
-      {loading ? (
-        <div className="lb-loading">Loading leaderboard...</div>
-      ) : players.length === 0 ? (
-        <div className="lb-empty">
-          <div className="lb-empty-icon">🏆</div>
-          <div className="lb-empty-text">No students yet</div>
-          <div className="lb-empty-sub">Be the first to take a quiz!</div>
-        </div>
-      ) : (
-        <>
-          {/* All users list */}
-          <div className="lb-list">
-            {players.map((row, i) => {
-              const rank = i + 1;
-              const isMe = row.uid === user?.uid || row.isMe;
-              const outOfRange = !!row.isInjected;
-              const medal = rank <= 3 ? PODIUM_MEDALS[rank - 1] : null;
-              const avatarOpt = getAvatarOption(row.avatar);
-              return (
-                <div className={`lb-row${isMe ? " me" : ""}`} key={row.uid || i}>
-                  <div className="lb-row-rank">
-                    {medal ? <span style={{fontSize: 18}}>{medal}</span> : outOfRange ? "#100+" : `#${rank}`}
-                  </div>
-                  {/* Avatar */}
-                  <div className="lb-row-avatar" style={{ background: avatarOpt ? `linear-gradient(145deg, ${avatarOpt.from}, ${avatarOpt.to})` : '#E8E9F0' }}>
-                    {avatarOpt ? (
-                      <img src={`https://cdn.jsdelivr.net/gh/shuding/fluentui-emoji-unicode/assets/${avatarOpt.codepoint}_3d.png`} alt="" onError={(e) => { e.target.style.display = 'none'; const fb = e.target.parentElement?.querySelector('.lb-avatar-fallback'); if (fb) fb.style.display = 'block'; }} />
-                    ) : null}
-                    <span className="lb-avatar-fallback" style={{ display: avatarOpt ? 'none' : 'block' }}>
-                      {(row.name || 'S')[0]?.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="lb-row-info">
-                    <div className="lb-row-name">
-                      {isMe ? "You" : row.name}
-                      {isMe && <span className="lb-you-badge">You</span>}
-                    </div>
-                    <div className="lb-row-meta">
-                      {row.board} · Class {row.grade}
-                    </div>
-                  </div>
-                  <div className="lb-row-pts">
-                    {(row.points || 0).toLocaleString()}<span>pts</span>
-                  </div>
-                </div>
-              );
-            })}
+      <div className="layout">
+        <div className="main">
+          <div className="tabs">
+            {TABS.map((tab) => (
+              <button
+                key={tab}
+                className={`tab${filterBoard === tab ? " active" : ""}`}
+                onClick={() => { setLoading(true); setFilterBoard(tab); }}
+              >
+                {tab}
+              </button>
+            ))}
           </div>
-        </>
-      )}
+
+          {loading ? (
+            <div className="lb-loading">Loading leaderboard...</div>
+          ) : players.length === 0 ? (
+            <div className="lb-empty">
+              <div className="lb-empty-icon">🏆</div>
+              <div className="lb-empty-text">No students yet</div>
+              <div className="lb-empty-sub">Be the first to take a quiz!</div>
+            </div>
+          ) : (
+            <>
+              <p className="section-title">Top 3</p>
+              <div className="podium">
+                {podiumOrder.map(({ player, rank, position }) => (
+                  <PodiumCard
+                    key={position}
+                    player={player}
+                    rank={rank}
+                    position={position}
+                    isMe={isMe(player)}
+                  />
+                ))}
+              </div>
+
+              {rest.length > 0 && (
+                <>
+                  <p className="section-title">Everyone else</p>
+                  <div className="list">
+                    {rest.map((player, i) => (
+                      <PlayerRow
+                        key={player.uid || i}
+                        player={player}
+                        rank={i + 4}
+                        leaderPts={leaderPts}
+                        isMe={isMe(player)}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="sidebar">
+          {!loading && user?.uid && <WeekCard uid={user.uid} />}
+        </div>
+      </div>
     </div>
   );
 }

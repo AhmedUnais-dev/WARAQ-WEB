@@ -142,24 +142,21 @@ body.dark-mode .pastpapers-page {
   --warning-soft: #2a2417;
 }
 
-/* ---------- Leaderboard ---------- */
-body.dark-mode .lb-page { background: #0e1116; color: #e9ebf0; }
-body.dark-mode .lb-back { background: #171a21; border-color: #262b33; color: #e9ebf0; }
-body.dark-mode .lb-back:hover { background: #1c2029; }
-body.dark-mode .lb-tabs { background: #1c2029; }
-body.dark-mode .lb-tab { color: #9aa3b1; }
-body.dark-mode .lb-tab.active { background: #171a21; color: #e9ebf0; }
-body.dark-mode .lb-row:nth-child(1) { background: linear-gradient(90deg, #2a2015 0%, #1c171a 100%); }
-body.dark-mode .lb-row:nth-child(2) { background: linear-gradient(90deg, #15222b 0%, #1c171a 100%); }
-body.dark-mode .lb-row:nth-child(3) { background: linear-gradient(90deg, #241a26 0%, #1c171a 100%); }
-body.dark-mode .lb-row:nth-child(4) { background: linear-gradient(90deg, #12221a 0%, #1c171a 100%); }
-body.dark-mode .lb-row:nth-child(5) { background: linear-gradient(90deg, #2a2417 0%, #1c171a 100%); }
-body.dark-mode .lb-row.me { background: linear-gradient(90deg, #232243 0%, #2a2a4a 100%) !important; box-shadow: 0 2px 8px rgba(91, 79, 229, 0.25); }
-body.dark-mode .lb-row-name { color: #e9ebf0; }
-body.dark-mode .lb-row-rank { color: #8a90a0; }
-body.dark-mode .lb-row-meta { color: #8a90a0; }
-body.dark-mode .lb-row-pts span { color: #8a90a0; }
-body.dark-mode .lb-empty-text { color: #e9ebf0; }
+/* ---------- Leaderboard (FM design — themed via its own CSS variables) ---------- */
+body.dark-mode .leaderboard-page {
+  --bg: #0e1116;
+  --text: #e9ebf0;
+  --text-muted: #8a90a6;
+  --line: #262b33;
+  --card: #171a21;
+  --tab-active: #1c2029;
+  --bar-idle: #23262f;
+  --accent: #a99fff;
+  --trend-up-fg: #67c98a;
+  --trend-up-bg: #14291c;
+  --trend-down-fg: #ff8a80;
+  --trend-down-bg: #2c1414;
+}
 
 /* ---------- Weak Spot Radar ---------- */
 body.dark-mode .wsr-card { background: #171a21; border-color: #262b33; box-shadow: none; }

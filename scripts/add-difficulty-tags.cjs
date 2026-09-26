@@ -80,7 +80,6 @@ function detectDifficulty(q) {
 // ── Process a single file ────────────────────────────────────────────────────
 function processFile(filePath, defaultGrades) {
   const content = fs.readFileSync(filePath, "utf8");
-  const fileName = path.basename(filePath);
   let tagged = 0;
 
   const lines = content.split("\n");
