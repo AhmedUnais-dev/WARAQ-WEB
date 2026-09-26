@@ -59,10 +59,16 @@ export default function App() {
   useEffect(() => {
     handleAuthRedirect().catch((err) => {
       const code = err?.code || "";
-      if (code.includes("redirect-cancelled-by-user") || code.includes("popup-closed-by-user")) return;
-      setAuthNotice(
-        "Google sign-in didn't finish" + (code ? ` (${code})` : "") + ". Check your connection and try again."
-      );
+      const message = err?.message || "";
+      // Silent on user-cancelled (both code and message variants)
+      if (
+        code.includes("redirect-cancelled-by-user") ||
+        code.includes("popup-closed-by-user") ||
+        message.includes("cancelled") ||
+        message.includes("was cancelled")
+      ) return;
+      // Use the actual error message when available (from handleAuthRedirect)
+      setAuthNotice(message || "Google sign-in didn't finish" + (code ? ` (${code})` : "") + ". Check your connection and try again.");
     });
   }, []);
 
