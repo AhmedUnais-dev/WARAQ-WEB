@@ -312,6 +312,12 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
               {rest.length > 0 && (
                 <>
                   <p className="section-title">Everyone else</p>
+                  <div className="list-head">
+                    <span className="lh-rank">#</span>
+                    <span className="lh-av" aria-hidden="true" />
+                    <span className="lh-name">Name</span>
+                    <span className="lh-pts">Points</span>
+                  </div>
                   <div className="list">
                     {rest.map((player, i) => (
                       <PlayerRow
