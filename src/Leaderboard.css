@@ -337,7 +337,8 @@
   color: var(--accent);
 }
 .leaderboard-page .row-rank {
-  width: 20px;
+  min-width: 20px;
+  white-space: nowrap;
   text-align: center;
   font-size: 12px;
   font-weight: 700;
@@ -368,6 +369,11 @@
   gap: 8px;
 }
 .leaderboard-page .row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13.5px;
   font-weight: 700;
 }
@@ -446,4 +452,15 @@
   font-size: 12px;
   color: var(--text-muted);
   margin-top: 4px;
+}
+
+/* Phones (≤520px): declutter rows — drop the progress line, tighten spacing
+   so each row stays two clean lines (name/points + board/class). */
+@media (max-width: 520px) {
+  .leaderboard-page { padding: 16px 12px 32px; }
+  .leaderboard-page .row { padding: 10px 12px; gap: 10px; }
+  .leaderboard-page .row-avatar { width: 34px; height: 34px; }
+  .leaderboard-page .row-avatar img { width: 24px; height: 24px; }
+  .leaderboard-page .row-bar { display: none; }
+  .leaderboard-page .row-meta { margin: 1px 0 0; }
 }
