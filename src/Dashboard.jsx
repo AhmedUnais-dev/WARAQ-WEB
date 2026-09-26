@@ -9,7 +9,7 @@ import PastPapers from "./PastPapers";
 import Leaderboard from "./Leaderboard";
 import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
-import { auth, getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile, updateUserProfile, ensurePublicProfile } from "./firebase";
+import { getAllQuizDates, getQuizStats, dayStr, getUserProfile, updateUserProfile, ensurePublicProfile } from "./firebase";
 import { toShortDay, computeStreakData } from "./streakData";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import AvatarPicker from "./AvatarPicker";
@@ -175,59 +175,6 @@ function Home({ user, onNavigate }) {
     </div>
   );
 }
-
-function VerificationBanner() {
-  const [verified, setVerified] = useState(() => isEmailVerified());
-  const [status, setStatus] = useState("idle"); // idle | sending | ok | error
-
-  // Re-check verification periodically so the banner disappears on its own
-  // once the user confirms their email. Reload user to get fresh token.
-  useEffect(() => {
-    const id = setInterval(async () => {
-      if (auth.currentUser) {
-        await auth.currentUser.reload();
-        if (isEmailVerified()) setVerified(true);
-      }
-    }, 5000);
-    return () => clearInterval(id);
-  }, []);
-
-  if (verified) return null;
-
-  const send = async () => {
-    setStatus("sending");
-    try {
-      await sendVerificationEmail();
-      // Reload user to get fresh emailVerified status
-      if (auth.currentUser) {
-        await auth.currentUser.reload();
-        if (isEmailVerified()) setVerified(true);
-      }
-      setStatus("ok");
-    } catch {
-      setStatus("error");
-    }
-  };
-
-  return (
-    <div className="verify-banner" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "#FFF8E1", border: `1px solid #F5E6B8`, borderRadius: 10, padding: "10px 16px", marginBottom: 18 }}>
-      <div style={{ fontSize: 12.5, color: T.text }}>
-        <span style={{ fontWeight: 600 }}>Verify your email</span> — {status === "ok" ? "Verification link sent. Check your inbox." : "confirm it to secure your account."}
-      </div>
-      {status !== "ok" && (
-        <button
-          onClick={send}
-          disabled={status === "sending"}
-          style={{ flexShrink: 0, padding: "6px 14px", borderRadius: 8, border: "none", background: G, color: "#fff", fontSize: 12.5, fontWeight: 600, cursor: status === "sending" ? "wait" : "pointer", opacity: status === "sending" ? 0.6 : 1 }}
-        >
-          {status === "sending" ? "Sending..." : "Send link"}
-        </button>
-      )}
-    </div>
-  );
-}
-
-
 
 export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
@@ -549,7 +496,6 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
         </div>
         )}
         {active==="home" && <Home user={freshUser} onNavigate={setActive} />}
-        {active!=="ai" && <VerificationBanner />}
         {active==="subjects" && <Subjects user={freshUser} onNavigate={setActive} onHome={goHome} />}
         {active==="ai" && <AITutor user={freshUser} onHome={goHome} />}
         {active==="papers" && <PastPapers user={freshUser} onNavigate={setActive} onHome={goHome} />}
