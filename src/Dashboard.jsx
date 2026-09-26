@@ -9,7 +9,7 @@ import PastPapers from "./PastPapers";
 import Leaderboard from "./Leaderboard";
 import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
-import { getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile, updateUserProfile } from "./firebase";
+import { auth, getAllQuizDates, getQuizStats, isEmailVerified, sendVerificationEmail, dayStr, getUserProfile, updateUserProfile } from "./firebase";
 import { toShortDay, computeStreakData } from "./streakData";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import AvatarPicker from "./AvatarPicker";
@@ -181,10 +181,13 @@ function VerificationBanner() {
   const [status, setStatus] = useState("idle"); // idle | sending | ok | error
 
   // Re-check verification periodically so the banner disappears on its own
-  // once the user confirms their email (previously it was frozen at mount).
+  // once the user confirms their email. Reload user to get fresh token.
   useEffect(() => {
-    const id = setInterval(() => {
-      if (isEmailVerified()) setVerified(true);
+    const id = setInterval(async () => {
+      if (auth.currentUser) {
+        await auth.currentUser.reload();
+        if (isEmailVerified()) setVerified(true);
+      }
     }, 5000);
     return () => clearInterval(id);
   }, []);
@@ -195,6 +198,11 @@ function VerificationBanner() {
     setStatus("sending");
     try {
       await sendVerificationEmail();
+      // Reload user to get fresh emailVerified status
+      if (auth.currentUser) {
+        await auth.currentUser.reload();
+        if (isEmailVerified()) setVerified(true);
+      }
       setStatus("ok");
     } catch {
       setStatus("error");
