@@ -247,7 +247,10 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
             setGoogleLoading(true);
             setAuthError("");
             clearTimeout(googleTimer.current);
-            googleTimer.current = setTimeout(() => setGoogleLoading(false), 15000);
+            googleTimer.current = setTimeout(() => {
+              setGoogleLoading(false);
+              setAuthError("Google sign-in timed out. Please try again.");
+            }, 15000);
             try {
               const user = await signInWithGoogle();
               if (user) {
@@ -268,6 +271,9 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
               else if (code.includes("unauthorized-domain")) {
                 const origin = err.customData?.origin || err.message || "";
                 setAuthError("Sign-in blocked for this domain: " + origin + ". Add it to Firebase Auth > Authorized domains.");
+              }
+              else if (code.includes("account-exists-with-different-credential")) {
+                setAuthError("This email is already registered with a different sign-in method. Please sign in with your original method (email/password), then link Google in Account settings.");
               }
               else if (!code && err.message) setAuthError(err.message);
               else setAuthError("Google sign-in failed. Please try again." + (code ? " (" + code + ")" : ""));

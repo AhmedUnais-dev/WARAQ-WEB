@@ -53,6 +53,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authNotice, setAuthNotice] = useState("");
   const expectedUidRef = useRef(null);
+  const profileLoadRef = useRef(new Map()); // Track in-flight loads per UID
   const mobile = useIsMobile();
 
   useEffect(() => {
@@ -65,7 +66,11 @@ export default function App() {
     });
   }, []);
 
-  const beginProfileLoad = useCallback((uid, fbUser) => {
+const beginProfileLoad = useCallback((uid, fbUser) => {
+    // Return existing in-flight load for this UID if any
+    const existing = profileLoadRef.current.get(uid);
+    if (existing) return existing;
+
     const promise = fetchProfileWithRetry(uid, 3).then(
       (profile) => {
         if (expectedUidRef.current === uid) {
@@ -84,7 +89,12 @@ export default function App() {
         console.error("[WARAQ] Profile load failed:", err);
         return { ok: false };
       }
-    );
+    ).finally(() => {
+      // Clean up after load completes
+      profileLoadRef.current.delete(uid);
+    });
+
+    profileLoadRef.current.set(uid, promise);
     return promise;
   }, []);
 
@@ -92,6 +102,7 @@ export default function App() {
     const unsub = listenAuth((firebaseUser) => {
       if (!firebaseUser) {
         expectedUidRef.current = null;
+        profileLoadRef.current.clear();
         setUser(null);
         forceLightTheme();
         setScreen("landing");
@@ -149,7 +160,10 @@ export default function App() {
           grade: profile.grade,
           stream: profile.stream,
         });
-      } catch { /* listener still drives navigation; profile refreshes on fetch */ }
+      } catch (err) {
+        console.error("[WARAQ] handleAuthSubmit failed:", err?.code || err?.message || err);
+        setAuthNotice("Couldn't save your profile details. Check your connection and try again.");
+      }
     }
   };
 

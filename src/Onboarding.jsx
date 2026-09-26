@@ -50,9 +50,9 @@ function Pill({ label, active, onClick }) {
 }
 
 export default function Onboarding({ user, onSubmit }) {
-  const [name, setName] = useState(user?.name && user.name !== "Student" ? user.name : "");
+  const [name, setName] = useState(user?.name?.trim() ? user.name : "");
   const [school, setSchool] = useState(user?.school || "");
-  const [board, setBoard] = useState(user?.board === "BIEK" ? "BIEK" : "BSEK");
+  const [board, setBoard] = useState(["BSEK", "BIEK"].includes(user?.board) ? user.board : "BSEK");
   const [grade, setGrade] = useState((["9", "10", "11", "12"].includes(user?.grade) ? user.grade : "9"));
   const [stream, setStream] = useState(user?.stream && user.stream !== "none" ? user.stream : "");
   const [errors, setErrors] = useState({});

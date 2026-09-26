@@ -26,6 +26,7 @@ import {
   runTransaction,
   increment,
   serverTimestamp,
+  writeBatch,
 } from "firebase/firestore";
 // App Check intentionally NOT used — reCAPTCHA Enterprise was removed. Firestore
 // is protected by the rules (bounded stat/history writes, own-doc reads,
@@ -47,6 +48,7 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 
 // App Check removed — see note above.
 
@@ -68,8 +70,12 @@ function rateLimit(key, minMs = 1000) {
 export async function signUp(email, password, profile) {
   if (!rateLimit("signUp", 3000)) throw new Error("Too many sign-up attempts. Please wait a moment.");
   const cred = await createUserWithEmailAndPassword(auth, email, password);
-  // Save user profile to Firestore under "users/{uid}"
-  await setDoc(doc(db, "users", cred.user.uid), {
+  // Use writeBatch for atomic creation of /users and /public docs
+  const batch = writeBatch(db);
+  const userRef = doc(db, "users", cred.user.uid);
+  const publicRef = doc(db, "public", cred.user.uid);
+  
+  batch.set(userRef, {
     name: profile.name,
     email: profile.email,
     school: profile.school,
@@ -86,8 +92,10 @@ export async function signUp(email, password, profile) {
     weeklyActivity: [],
     createdAt: serverTimestamp(),
   });
-  // Mirror the public-facing fields onto the leaderboard doc.
-  await setDoc(doc(db, "public", cred.user.uid), buildPublicDoc(profile));
+  
+  batch.set(publicRef, buildPublicDoc(profile));
+  
+  await batch.commit();
   return cred.user;
 }
 
@@ -125,8 +133,15 @@ async function ensureProfileForGoogleUser(user) {
     weeklyActivity: [],
     createdAt: serverTimestamp(),
   };
-  await setDoc(doc(db, "users", uid), profile);
-  await setDoc(doc(db, "public", uid), buildPublicDoc({ name: profile.name, school: "", board: "BSEK", grade: "9" }));
+  // Use writeBatch for atomic creation
+  const batch = writeBatch(db);
+  const userRef = doc(db, "users", uid);
+  const publicRef = doc(db, "public", uid);
+  
+  batch.set(userRef, profile);
+  batch.set(publicRef, buildPublicDoc({ name: profile.name, school: "", board: "BSEK", grade: "9" }));
+  
+  await batch.commit();
 }
 
 /**
@@ -146,7 +161,13 @@ export async function signInWithGoogle() {
     return cred.user;
   } catch (err) {
     const code = err?.code || "";
-    if (code.includes("popup-blocked") || code.includes("operation-not-supported-in-this-context")) {
+    // Fall back to redirect for any popup-related failure
+    if (code.includes("popup-blocked") ||
+        code.includes("operation-not-supported-in-this-context") ||
+        code.includes("cancelled-popup-request") ||
+        code.includes("popup-closed-by-user") ||
+        code.includes("auth/popup-closed-by-user") ||
+        code.includes("auth/cancelled-popup-request")) {
       // Browser refused the popup — fall back to the full-page redirect flow.
       await signInWithRedirect(auth, googleProvider);
       return null; // page navigates away to Google
@@ -170,8 +191,19 @@ export async function handleAuthRedirect() {
     }
     return null;
   } catch (err) {
+    const code = err?.code || "";
+    // Provide specific error messages for common redirect failures
+    if (code.includes("redirect-cancelled-by-user") || code.includes("popup-closed-by-user")) {
+      throw new Error("Google sign-in was cancelled. Please try again.");
+    }
+    if (code.includes("network-request-failed")) {
+      throw new Error("Network error during redirect. Check your connection and try again.");
+    }
+    if (code.includes("unauthorized-domain")) {
+      throw new Error("This domain isn't authorized for Google sign-in. Contact support.");
+    }
     console.error("[WARAQ] Redirect sign-in error:", err);
-    throw err;
+    throw new Error("Google sign-in didn't complete. Please try again." + (code ? ` (${code})` : ""));
   }
 }
 
@@ -237,6 +269,7 @@ export function listenAuth(callback) {
 
 /**
  * Send an email verification link to the current user.
+ * Used by MobileAppShell for email verification banner.
  */
 export async function sendVerificationEmail() {
   const u = auth.currentUser;
@@ -246,6 +279,7 @@ export async function sendVerificationEmail() {
 
 /**
  * Whether the current user has verified their email.
+ * Used by MobileAppShell for email verification banner.
  */
 export function isEmailVerified() {
   return !!auth.currentUser?.emailVerified;
@@ -300,15 +334,22 @@ async function mutatePublicDoc(uid, apply, fallback = {}) {
   try {
     await apply(ref);
     return;
-  } catch { /* doc may be missing — handle below */ }
+  } catch (err) {
+    console.warn("[WARAQ] mutatePublicDoc initial apply failed:", err?.code || err?.message || err);
+  }
 
   // The update failed. Only create the doc if it genuinely does NOT exist —
   // never overwrite a populated public doc (which would wipe leaderboard points
   // back to zero). If it exists, re-apply the mutation once.
   const snap = await getDoc(ref);
   if (snap.exists()) {
-    await apply(ref);
-    return;
+    try {
+      await apply(ref);
+      return;
+    } catch (err) {
+      console.error("[WARAQ] mutatePublicDoc re-apply failed:", err?.code || err?.message || err);
+      throw err;
+    }
   }
 
   // Missing (legacy user). Seed from the real /users profile so the leaderboard
@@ -319,10 +360,17 @@ async function mutatePublicDoc(uid, apply, fallback = {}) {
       if (prof) {
         fallback = { name: prof.name, board: prof.board, grade: prof.grade };
       }
-    } catch { /* keep defaults */ }
+    } catch (err) {
+      console.warn("[WARAQ] mutatePublicDoc fallback profile fetch failed:", err?.code || err?.message || err);
+    }
   }
-  await setDoc(ref, buildPublicDoc(fallback));
-  await apply(ref);
+  try {
+    await setDoc(ref, buildPublicDoc(fallback));
+    await apply(ref);
+  } catch (err) {
+    console.error("[WARAQ] mutatePublicDoc create failed:", err?.code || err?.message || err);
+    throw err;
+  }
 }
 
 /**
@@ -374,7 +422,9 @@ export async function updateUserProfile(uid, data) {
   // Mirror public fields to leaderboard doc
   const pub = pickPublic(data);
   if (Object.keys(pub).length > 0) {
-    await mutatePublicDoc(uid, (ref) => updateDoc(ref, pub)).catch(() => {});
+    await mutatePublicDoc(uid, (ref) => updateDoc(ref, pub)).catch((err) => {
+      console.error("[WARAQ] mutatePublicDoc failed:", err?.code || err?.message || err);
+    });
   }
 }
 

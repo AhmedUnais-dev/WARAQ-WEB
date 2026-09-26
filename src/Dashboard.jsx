@@ -450,7 +450,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     if (user?.uid) {
       ensurePublicProfile(user.uid, user).catch(() => {});
     }
-  }, [user?.uid]);
+  }, [user]);
 
   return (
     <div className="dash-layout" style={{ minHeight: "100vh", background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif" }}>
