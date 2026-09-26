@@ -50,8 +50,6 @@ body.dark-mode .dh-empty-cta:hover { background: #3a2a20; }
 body.dark-mode .dh-activity-list li { border-bottom-color: #262b33; }
 body.dark-mode .dh-activity-date { color: #6e7480; }
 
-body.dark-mode .verify-banner { background: #2a2417 !important; border-color: #4a3a1b !important; }
-
 /* ---------- Mobile bottom nav ---------- */
 body.dark-mode .dash-bottom-nav { background: #10131a; border-top-color: #262b33; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.4); }
 body.dark-mode .dash-bottom-item { color: #9aa3b1; }

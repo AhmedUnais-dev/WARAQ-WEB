@@ -267,24 +267,6 @@ export function listenAuth(callback) {
   return onAuthStateChanged(auth, callback);
 }
 
-/**
- * Send an email verification link to the current user.
- * Used by MobileAppShell for email verification banner.
- */
-export async function sendVerificationEmail() {
-  const u = auth.currentUser;
-  if (!u) throw new Error("Not signed in.");
-  await u.sendEmailVerification();
-}
-
-/**
- * Whether the current user has verified their email.
- * Used by MobileAppShell for email verification banner.
- */
-export function isEmailVerified() {
-  return !!auth.currentUser?.emailVerified;
-}
-
 // ── Firestore helpers ─────────────────────────────────────────────────────────
 
 /**

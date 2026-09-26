@@ -12,7 +12,7 @@ import Leaderboard from "./Leaderboard";
 import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
 import PrivacyPolicy from "./PrivacyPolicy";
-import { getQuizStats, getAllQuizDates, isEmailVerified, sendVerificationEmail, dayStr } from "./firebase";
+import { getQuizStats, getAllQuizDates, dayStr } from "./firebase";
 import "./mobile-shell.css";
 
 const FEATURE_TILES = [
@@ -40,22 +40,15 @@ const DRAWER_ITEMS = [
   { id: "account", emoji: "👤", label: "Account" },
 ];
 
-function MobileHome({ user, stats, onGo, onVerify }) {
+function MobileHome({ user, stats, onGo }) {
   const firstName = (user.name || "Student").split(" ")[0];
   const points = user.points || 0;
   const totalQuizzes = stats?.totalQuizzes ?? 0;
   const accuracy = stats?.accuracyPercent ?? 0;
   const correctQs = stats?.correctQs ?? 0;
-  const verified = isEmailVerified();
 
   return (
     <div className="ms-home">
-      {!verified && (
-        <div className="ms-verify">
-          <span>Verify your email to keep your account safe.</span>
-          <button onClick={onVerify}>Verify</button>
-        </div>
-      )}
 
       {/* Points banner */}
       <div className="ms-banner">
@@ -204,7 +197,7 @@ export default function MobileAppShell({ user, onLogout, onUserUpdate }) {
       {/* Content */}
       <main className="ms-main">
         {screen === "home" && (
-          <MobileHome user={freshUser} stats={stats} onGo={go} onVerify={sendVerificationEmail} />
+          <MobileHome user={freshUser} stats={stats} onGo={go} />
         )}
         {screen === "subjects" && <div className="ms-screen"><Subjects user={freshUser} onNavigate={go} onHome={goBack} /></div>}
         {screen === "ai" && <AITutor user={freshUser} onHome={goBack} />}
