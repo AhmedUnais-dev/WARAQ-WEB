@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getLeaderboard, getQuizHistory, dayStr } from "./firebase";
+import { getLeaderboard, getQuizHistory, dayStr, getUserProfile } from "./firebase";
 import { getAvatarOption } from "./avatarUtils";
 import "./Leaderboard.css";
 
@@ -95,7 +95,6 @@ function WeekCard({ uid }) {
   const [week, setWeek] = useState(null);
 
   useEffect(() => {
-    let active = true;
     const now = new Date();
     const dow = (now.getDay() + 6) % 7; // Monday = 0
     const monday = new Date(now);
@@ -116,7 +115,6 @@ function WeekCard({ uid }) {
 
     getQuizHistory(uid, 200)
       .then((rows) => {
-        if (!active) return;
         const days = Array(7).fill(0);
         const lastWeek = Array(7).fill(0);
         rows.forEach((r) => {
@@ -137,10 +135,8 @@ function WeekCard({ uid }) {
         setWeek({ days, total, trend, todayIndex: dow });
       })
       .catch(() => {
-        if (active) setWeek(empty());
+        setWeek(empty());
       });
-
-    return () => { active = false; };
   }, [uid]);
 
   if (!week) return null;
@@ -189,52 +185,70 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const [filterBoard, setFilterBoard] = useState("Global");
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [userProfile, setUserProfile] = useState(() => user);
+  const userProfileRef = useRef(user);
+
+  // Keep userProfileRef in sync with parent user prop
+  useEffect(() => {
+    userProfileRef.current = user;
+  }, [user]);
+
+  // Force refresh leaderboard when user points change
+  useEffect(() => {
+    if (user?.uid) {
+      getUserProfile(user.uid).then((fresh) => {
+        if (fresh) {
+          userProfileRef.current = fresh;
+          setUserProfile(fresh);
+        }
+      });
+    }
+  }, [user?.points, user?.uid]);
+
+  const loadLeaderboard = useCallback(async () => {
+    const boardFilter = filterBoard === "Global" ? "all" : filterBoard;
+    try {
+      const data = await getLeaderboard({ board: boardFilter });
+      const meInList = data.some((p) => p.uid === userProfile?.uid);
+      if (!meInList && userProfile?.uid) {
+        data.push({
+          uid: userProfile.uid,
+          name: userProfile.name || "Student",
+          board: userProfile.board || "BSEK",
+          grade: userProfile.grade || "9",
+          points: userProfile.points || 0,
+          quizzesCompleted: userProfile.quizzesCompleted || 0,
+          correctAnswers: userProfile.correctAnswers || 0,
+          isMe: true,
+          isInjected: true,
+        });
+      }
+      data.sort((a, b) => (b.points || 0) - (a.points || 0));
+      setPlayers(data);
+    } catch {
+      if (userProfile?.uid) {
+        setPlayers([{
+          uid: userProfile.uid,
+          name: userProfile.name || "Student",
+          board: userProfile.board || "BSEK",
+          grade: userProfile.grade || "9",
+          points: userProfile.points || 0,
+          isMe: true,
+        }]);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [filterBoard, userProfile]);
 
   useEffect(() => {
-    let active = true;
-    const boardFilter = filterBoard === "Global" ? "all" : filterBoard;
-    getLeaderboard({ board: boardFilter })
-      .then((data) => {
-        if (!active) return;
-        // Always ensure current user is in the list
-        const meInList = data.some((p) => p.uid === user?.uid);
-        if (!meInList && user?.uid) {
-          data.push({
-            uid: user.uid,
-            name: user.name || "Student",
-            board: user.board || "BSEK",
-            grade: user.grade || "9",
-            points: user.points || 0,
-            quizzesCompleted: user.quizzesCompleted || 0,
-            correctAnswers: user.correctAnswers || 0,
-            isMe: true,
-            isInjected: true,
-          });
-        }
-        data.sort((a, b) => (b.points || 0) - (a.points || 0));
-        setPlayers(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        if (user?.uid) {
-          setPlayers([{
-            uid: user.uid,
-            name: user.name || "Student",
-            board: user.board || "BSEK",
-            grade: user.grade || "9",
-            points: user.points || 0,
-            isMe: true,
-          }]);
-        }
-        setLoading(false);
-      });
-    return () => { active = false; };
-  }, [filterBoard, user]);
+    loadLeaderboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadLeaderboard]);
 
   // Find current user's rank. isInjected means they're outside the fetched
   // top-100 (a placeholder was added), so we can't show a real exact rank.
-  const myRank = players.findIndex((p) => p.uid === user?.uid);
+  const myRank = players.findIndex((p) => p.uid === userProfile?.uid);
   const myPlayer = myRank >= 0 ? players[myRank] : null;
   const myOutOfRange = !!myPlayer?.isInjected;
   const myPts = myPlayer?.points || 0;
@@ -249,7 +263,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
     { player: top3[2], rank: 3, position: "third" },
   ];
 
-  const isMe = (p) => !!p && (p.uid === user?.uid || p.isMe);
+  const isMe = (p) => !!p && (p.uid === userProfile?.uid || p.isMe);
 
   return (
     <div className="leaderboard-page">
@@ -263,7 +277,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
       <div className="hero">
         <div>
           <p className="hero-label">Your ranking</p>
-          <p className="hero-name">{user?.name || "Student"}</p>
+          <p className="hero-name">{userProfile?.name || "Student"}</p>
           <p className="hero-meta">
             {myPts.toLocaleString()} pts · {getTierLabel(myPts)} {getTierIcon(myPts)}
           </p>
@@ -338,7 +352,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
         </div>
 
         <div className="lb-sidebar">
-          {!loading && user?.uid && <WeekCard uid={user.uid} />}
+          {!loading && userProfile?.uid && <WeekCard uid={userProfile.uid} />}
         </div>
       </div>
     </div>
