@@ -158,7 +158,9 @@ function WeekCard({ uid }) {
             <span>pts</span>
           </div>
         </div>
-        {week.trend !== null && (
+        {/* Trend only when there's something to compare — a -100% chip on an
+            empty week reads as "broken" rather than informative. */}
+        {week.trend !== null && week.total > 0 && (
           <div className={`week-trend${down ? " down" : ""}`}>
             {down ? "📉" : "📈"} {week.trend > 0 ? "+" : ""}
             {week.trend}%

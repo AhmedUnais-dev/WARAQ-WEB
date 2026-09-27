@@ -32,6 +32,14 @@ service cloud.firestore {
         ]);
       }
 
+      // Fields this update ACTUALLY changes — request.resource.data is the
+      // FULL post-write document, so plain membership checks against it are
+      // always true for docs that already hold those fields (which silently
+      // broke every profile/streak-only update).
+      function changedKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
       // Stats may only move in lockstep with a matching, freshly-created,
       // immutable quiz-history record written in the SAME transaction. The
       // update must name that record via lastQuizHistory; deltas must equal the
@@ -39,9 +47,7 @@ service cloud.firestore {
       // points without burning an equal, immutable, history entry, and the
       // record itself is further capped (points <= score*20, immutability).
       function validUserStatsUpdate() {
-        let hasStats = "points" in request.resource.data
-                    || "quizzesCompleted" in request.resource.data
-                    || "correctAnswers" in request.resource.data;
+        let hasStats = changedKeys().hasAny(["points", "quizzesCompleted", "correctAnswers"]);
         // Rules functions must be a single expression (no if/return), so every
         // binding is hoisted to the top. A profile/streak-only update short-
         // circuits true before the stat checks run.
@@ -105,19 +111,20 @@ service cloud.firestore {
                     && validUserStatsUpdate()
                     // Streak fields (if present). currentStreak may climb by
                     // at most +1/day OR reset downward on a missed day — the
-                    // client writes 1 after a gap (updateStreak).
-                    && (!("currentStreak" in request.resource.data)
+                    // client writes 1 after a gap (computeStreakPatch rides in
+                    // the quiz-save transaction).
+                    && (!("currentStreak" in changedKeys())
                         || (request.resource.data.currentStreak is int
                             && request.resource.data.currentStreak >= 0
                             && request.resource.data.currentStreak <= 365
-                            && request.resource.data.currentStreak <= resource.data.currentStreak + 1))
-                    && (!("longestStreak" in request.resource.data)
+                            && request.resource.data.currentStreak <= ("currentStreak" in resource.data ? resource.data.currentStreak : 0) + 1))
+                    && (!("longestStreak" in changedKeys())
                         || (request.resource.data.longestStreak is int
                             && request.resource.data.longestStreak >= 0
                             && request.resource.data.longestStreak <= 365))
-                    && (!("lastActiveDate" in request.resource.data)
+                    && (!("lastActiveDate" in changedKeys())
                         || request.resource.data.lastActiveDate is string)
-                    && (!("weeklyActivity" in request.resource.data)
+                    && (!("weeklyActivity" in changedKeys())
                         || (request.resource.data.weeklyActivity is list
                             && request.resource.data.weeklyActivity.size() <= 7));
 
@@ -200,28 +207,39 @@ service cloud.firestore {
           : null;
       }
 
-      // Stats must equal the /users deltas committed in the same batch. When
-      // /users can't be resolved the delta is null, which the == comparisons
-      // below reject (nothing can equal null). The numeric caps below apply to
-      // the DELTA, not the new totals — a per-quiz ceiling (points <= 2000 =
-      // 100 questions x 20, correctAnswers <= 100, +1 quiz at a time) so
-      // later quizzes can't be blocked by totals that have already grown.
+      // Absolute /users totals after this request (for the absolute-sync form
+      // below). Null when /users can't be resolved — nothing equals null.
+      function usersStatTotal(field) {
+        let uAfter = getAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+        return uAfter != null ? uAfter.data[field] : null;
+      }
+
+      // Stats must EITHER mirror the /users deltas committed in the same batch
+      // (quiz saves — the numeric caps apply to the DELTA, not the new totals:
+      // points <= 2000/quiz, correctAnswers <= 100, +1 quiz at a time), OR be
+      // an absolute sync whose values EQUAL the /users totals (standalone
+      // profile backfill / drift repair). The absolute form can never invent
+      // points: /users itself is locked to immutable quiz-history records.
       function validPublicStats(create) {
-        let basePoints = create ? 0 : resource.data.points;
-        let baseQuizzes = create ? 0 : resource.data.quizzesCompleted;
-        let baseCorrect = create ? 0 : resource.data.correctAnswers;
-        return request.resource.data.points is int
+        let basePoints = create ? 0 : (("points" in resource.data) ? resource.data.points : 0);
+        let baseQuizzes = create ? 0 : (("quizzesCompleted" in resource.data) ? resource.data.quizzesCompleted : 0);
+        let baseCorrect = create ? 0 : (("correctAnswers" in resource.data) ? resource.data.correctAnswers : 0);
+        let ok = request.resource.data.points is int
           && request.resource.data.quizzesCompleted is int
           && request.resource.data.correctAnswers is int
           && request.resource.data.points >= 0
-          && request.resource.data.points - basePoints <= 2000
           && request.resource.data.quizzesCompleted >= 0
+          && request.resource.data.correctAnswers >= 0;
+        let deltaOk = request.resource.data.points - basePoints <= 2000
           && request.resource.data.quizzesCompleted - baseQuizzes <= 1
-          && request.resource.data.correctAnswers >= 0
           && request.resource.data.correctAnswers - baseCorrect <= 100
           && request.resource.data.points - basePoints == usersStatDelta("points")
           && request.resource.data.quizzesCompleted - baseQuizzes == usersStatDelta("quizzesCompleted")
           && request.resource.data.correctAnswers - baseCorrect == usersStatDelta("correctAnswers");
+        let absOk = request.resource.data.points == usersStatTotal("points")
+          && request.resource.data.quizzesCompleted == usersStatTotal("quizzesCompleted")
+          && request.resource.data.correctAnswers == usersStatTotal("correctAnswers");
+        return ok && (deltaOk || absOk);
       }
 
       // Create: owner-only, whitelist shape, and stats must equal the /users

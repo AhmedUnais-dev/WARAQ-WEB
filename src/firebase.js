@@ -360,9 +360,52 @@ async function mutatePublicDoc(uid, apply, fallback = {}) {
  * signed-in profile load so legacy users reappear on the leaderboard.
  */
 export async function ensurePublicProfile(uid, profile = {}) {
-  const snap = await getDoc(doc(db, "public", uid));
+  const ref = doc(db, "public", uid);
+  const snap = await getDoc(ref);
+  const intOr0 = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
+  const hasRealStats = Number.isSafeInteger(profile.points)
+    || Number.isSafeInteger(profile.quizzesCompleted)
+    || Number.isSafeInteger(profile.correctAnswers);
+  const want = {
+    ...buildPublicDoc(profile),
+    points: intOr0(profile.points),
+    quizzesCompleted: intOr0(profile.quizzesCompleted),
+    correctAnswers: intOr0(profile.correctAnswers),
+  };
+
   if (!snap.exists()) {
-    await setDoc(doc(db, "public", uid), buildPublicDoc(profile));
+    if (!hasRealStats) {
+      await setDoc(ref, buildPublicDoc(profile));
+      return;
+    }
+    try {
+      // New rules allow an absolute create that matches the /users totals.
+      await setDoc(ref, want);
+      return;
+    } catch (err) {
+      if (err?.code !== "permission-denied") throw err;
+      // Delta-form rules only allow a zero-seeded standalone create — take it
+      // so the user still appears on the leaderboard; reconcile below heals it.
+      await setDoc(ref, buildPublicDoc(profile));
+    }
+  }
+
+  if (!hasRealStats) return;
+  // Heal drift: legacy accounts and zero-seeded mirror docs lag behind the
+  // real /users totals, so the leaderboard showed stale/zero points even
+  // while quizzes were saving. Absolute sync — allowed only when the values
+  // equal the /users stats (old rules reject it harmlessly).
+  const cur = snap.exists() ? snap.data() : buildPublicDoc(profile);
+  const drift = ["points", "quizzesCompleted", "correctAnswers"].some((f) => cur[f] !== want[f]);
+  if (!drift) return;
+  try {
+    await updateDoc(ref, {
+      points: want.points,
+      quizzesCompleted: want.quizzesCompleted,
+      correctAnswers: want.correctAnswers,
+    });
+  } catch (err) {
+    if (err?.code !== "permission-denied") throw err;
   }
 }
 
@@ -426,6 +469,10 @@ const VALID_GRADES = ["9","10","11","12"];
  * correctAnswers == record.score, quizzesCompleted +1), and the /public mirror
  * must equal the /users deltas. A lying client therefore cannot farm unbounded
  * points. Accepts a quizId for idempotent retries.
+ *
+ * The daily-streak fields are written in the SAME transaction: firestore.rules
+ * only lets streak fields move together with a freshly-created quizHistory
+ * record, so a standalone streak update is always permission-denied.
  */
 export async function saveQuizResult(uid, subject, score, total, grade, points = 0, chapter = "", quizId = "") {
   const earnedPoints = points > 0 ? points : score * 10;
@@ -471,6 +518,8 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       // Pointer the rules use to cross-check this delta against the immutable
       // history record created below in the same transaction.
       lastQuizHistory: docId,
+      // Daily streak rides along in this transaction (see computeStreakPatch).
+      ...computeStreakPatch(user),
     });
 
     tx.set(histRef, {
@@ -642,69 +691,34 @@ function yesterdayStr() {
 }
 
 /**
- * Update the user's daily streak. Called after every quiz completion.
- * Rules:
- *   - If today already counted → no change
- *   - If yesterday was active → streak + 1
-n *   - If gap > 1 day → streak resets to 1
- * Also updates weekly activity (last 7 days).
+ * Daily-streak fields to write WITH a quiz save — saveQuizResult merges these
+ * into its transaction. They cannot be written standalone: firestore.rules
+ * only lets streak fields move in a transaction that also creates a fresh
+ * immutable quizHistory record, which is why the old standalone updateStreak()
+ * always failed with permission-denied.
+ *
+ * Rules: today already counted → no change; yesterday active → +1; gap → 1.
+ * weeklyActivity keeps only the last 7 unique local dates (rules: size() <= 7).
  */
-export async function updateStreak(uid) {
-  const userRef = doc(db, "users", uid);
-  const snap = await getDoc(userRef);
-  if (!snap.exists()) return null;
-
-  const data = snap.data();
+function computeStreakPatch(data) {
   const today = todayStr();
   const yesterday = yesterdayStr();
   const lastActive = data.lastActiveDate || "";
 
-  // Already counted today — do nothing
-  if (lastActive === today) {
-    return {
-      currentStreak: data.currentStreak || 0,
-      longestStreak: data.longestStreak || 0,
-      lastActiveDate: today,
-      weeklyActivity: data.weeklyActivity || [],
-    };
-  }
+  // Already counted today — nothing to write.
+  if (lastActive === today) return {};
 
-  let newStreak;
-  if (lastActive === yesterday) {
-    // Consecutive day
-    newStreak = Math.min((data.currentStreak || 0) + 1, 365);
-  } else {
-    // Gap or first time
-    newStreak = 1;
-  }
+  const currentStreak = lastActive === yesterday
+    ? Math.min((data.currentStreak || 0) + 1, 365)
+    : 1;
+  const longestStreak = Math.min(Math.max(currentStreak, data.longestStreak || 0), 365);
 
-  const longest = Math.min(Math.max(newStreak, data.longestStreak || 0), 365);
-
-  // Build weekly activity (last 7 days).
-  // Deduplicate, keep only last 7 unique dates (firestore rules: size() <= 7).
-  const weeklySet = new Set(data.weeklyActivity || []);
+  const weeklySet = new Set((data.weeklyActivity || []).filter((d) => typeof d === "string"));
   weeklySet.add(today);
-  // Remove dates older than 6 days ago
   const sixDaysAgo = new Date();
   sixDaysAgo.setDate(sixDaysAgo.getDate() - 6);
   const cutoff = dayStr(sixDaysAgo);
-  const filteredWeekly = [...weeklySet].filter((d) => d >= cutoff).slice(-7);
+  const weeklyActivity = [...weeklySet].filter((d) => d >= cutoff).sort().slice(-7);
 
-  try {
-    await updateDoc(userRef, {
-      currentStreak: newStreak,
-      longestStreak: longest,
-      lastActiveDate: today,
-      weeklyActivity: filteredWeekly,
-    });
-  } catch (err) {
-    console.error("[WARAQ] updateStreak FAILED:", err?.code || err?.message || err);
-  }
-
-  return {
-    currentStreak: newStreak,
-    longestStreak: longest,
-    lastActiveDate: today,
-    weeklyActivity: filteredWeekly,
-  };
+  return { currentStreak, longestStreak, lastActiveDate: today, weeklyActivity };
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { G, STREAMS as THEME_STREAMS, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
-import { saveQuizResult, updateStreak, getAuthIdToken, getSharedPool, backfillSharedPool } from "./firebase";
+import { saveQuizResult, getAuthIdToken, getSharedPool, backfillSharedPool } from "./firebase";
 import { MCQ_POOL } from "./mcqPool";
 import MascotLoader from "./MascotLoader";
 import "./MCQPractice.css";
@@ -410,9 +410,9 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
         const chapCounts = {};
         questions.forEach((q) => { if (q.chapter) chapCounts[q.chapter] = (chapCounts[q.chapter] || 0) + 1; });
         const mainChapter = Object.entries(chapCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "General";
+        // Streak fields are written inside saveQuizResult's transaction —
+        // rules reject standalone streak updates (permission-denied).
         await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints, mainChapter, quizIdRef.current);
-        // Streak is best-effort — don't fail the quiz if streak update fails
-        await updateStreak(uid).catch(() => {});
         setSaveStatus("saved");
         return;
       } catch (err) {
