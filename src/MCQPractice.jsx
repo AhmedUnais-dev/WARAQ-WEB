@@ -422,6 +422,8 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             if (fresh) onUserUpdate(fresh);
           } catch { /* ignore */ }
         }
+        // Clear quizId after successful save so retries generate a fresh ID
+        quizIdRef.current = null;
         setSaveStatus("saved");
         return;
       } catch (err) {
