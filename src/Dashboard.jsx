@@ -442,7 +442,9 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   // Ensure public leaderboard profile exists (creates if missing)
   useEffect(() => {
     if (user?.uid) {
-      ensurePublicProfile(user.uid, user).catch(() => {});
+      ensurePublicProfile(user.uid, user)
+        .then(() => console.log("[WARAQ] Public profile ensured for", user.uid))
+        .catch((err) => console.error("[WARAQ] ensurePublicProfile failed:", err?.code || err?.message || err));
     }
   }, [user]);
 

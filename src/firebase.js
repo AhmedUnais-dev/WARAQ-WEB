@@ -376,17 +376,24 @@ export async function ensurePublicProfile(uid, profile = {}) {
   if (!snap.exists()) {
     if (!hasRealStats) {
       await setDoc(ref, buildPublicDoc(profile));
+      console.log("[WARAQ] Created zero-seeded public profile for", uid);
       return;
     }
     try {
       // New rules allow an absolute create that matches the /users totals.
       await setDoc(ref, want);
+      console.log("[WARAQ] Created public profile with stats for", uid);
       return;
     } catch (err) {
-      if (err?.code !== "permission-denied") throw err;
+      if (err?.code !== "permission-denied") {
+        console.error("[WARAQ] Failed to create public profile with stats:", err?.code || err?.message || err);
+        throw err;
+      }
+      console.warn("[WARAQ] Permission denied creating public profile with stats, falling back to zero-seeded:", err?.code || err?.message);
       // Delta-form rules only allow a zero-seeded standalone create — take it
       // so the user still appears on the leaderboard; reconcile below heals it.
       await setDoc(ref, buildPublicDoc(profile));
+      console.log("[WARAQ] Created zero-seeded public profile (fallback) for", uid);
     }
   }
 
@@ -404,8 +411,13 @@ export async function ensurePublicProfile(uid, profile = {}) {
       quizzesCompleted: want.quizzesCompleted,
       correctAnswers: want.correctAnswers,
     });
+    console.log("[WARAQ] Healed public profile drift for", uid);
   } catch (err) {
-    if (err?.code !== "permission-denied") throw err;
+    if (err?.code !== "permission-denied") {
+      console.error("[WARAQ] Failed to heal public profile drift:", err?.code || err?.message || err);
+      throw err;
+    }
+    console.warn("[WARAQ] Permission denied healing public profile drift:", err?.code || err?.message);
   }
 }
 
