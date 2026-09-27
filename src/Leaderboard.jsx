@@ -188,6 +188,9 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const [userProfile, setUserProfile] = useState(() => user);
   const userProfileRef = useRef(user);
 
+  // Debug log
+  console.log("[Leaderboard] Render:", { user: user?.uid, userProfile: userProfile?.uid, players: players.length, loading });
+
   // Keep userProfileRef in sync with parent user prop
   useEffect(() => {
     userProfileRef.current = user;
@@ -208,38 +211,41 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const loadLeaderboard = useCallback(async () => {
     const boardFilter = filterBoard === "Global" ? "all" : filterBoard;
     try {
+      console.log("[Leaderboard] Loading leaderboard for board:", boardFilter);
       const data = await getLeaderboard({ board: boardFilter });
-      const meInList = data.some((p) => p.uid === userProfile?.uid);
-      if (!meInList && userProfile?.uid) {
+      console.log("[Leaderboard] Got data:", data?.length);
+      const meInList = data.some((p) => p.uid === userProfileRef.current?.uid);
+      if (!meInList && userProfileRef.current?.uid) {
         data.push({
-          uid: userProfile.uid,
-          name: userProfile.name || "Student",
-          board: userProfile.board || "BSEK",
-          grade: userProfile.grade || "9",
-          points: userProfile.points || 0,
-          quizzesCompleted: userProfile.quizzesCompleted || 0,
-          correctAnswers: userProfile.correctAnswers || 0,
+          uid: userProfileRef.current.uid,
+          name: userProfileRef.current.name || "Student",
+          board: userProfileRef.current.board || "BSEK",
+          grade: userProfileRef.current.grade || "9",
+          points: userProfileRef.current.points || 0,
+          quizzesCompleted: userProfileRef.current.quizzesCompleted || 0,
+          correctAnswers: userProfileRef.current.correctAnswers || 0,
           isMe: true,
           isInjected: true,
         });
       }
       data.sort((a, b) => (b.points || 0) - (a.points || 0));
       setPlayers(data);
-    } catch {
-      if (userProfile?.uid) {
+    } catch (err) {
+      console.error("[Leaderboard] Failed to load:", err);
+      if (userProfileRef.current?.uid) {
         setPlayers([{
-          uid: userProfile.uid,
-          name: userProfile.name || "Student",
-          board: userProfile.board || "BSEK",
-          grade: userProfile.grade || "9",
-          points: userProfile.points || 0,
+          uid: userProfileRef.current.uid,
+          name: userProfileRef.current.name || "Student",
+          board: userProfileRef.current.board || "BSEK",
+          grade: userProfileRef.current.grade || "9",
+          points: userProfileRef.current.points || 0,
           isMe: true,
         }]);
       }
     } finally {
       setLoading(false);
     }
-  }, [filterBoard, userProfile]);
+  }, [filterBoard]);
 
   useEffect(() => {
     loadLeaderboard();
@@ -256,12 +262,12 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const top3 = players.slice(0, 3);
   const rest = players.slice(3);
   const leaderPts = players[0]?.points || 1;
-  // Podium visual order: 2nd, 1st, 3rd
+  // Podium visual order: 2nd, 1st, 3rd — only include players that exist
   const podiumOrder = [
-    { player: top3[1], rank: 2, position: "second" },
-    { player: top3[0], rank: 1, position: "first" },
-    { player: top3[2], rank: 3, position: "third" },
-  ];
+    top3[1] ? { player: top3[1], rank: 2, position: "second" } : null,
+    top3[0] ? { player: top3[0], rank: 1, position: "first" } : null,
+    top3[2] ? { player: top3[2], rank: 3, position: "third" } : null,
+  ].filter(Boolean);
 
   const isMe = (p) => !!p && (p.uid === userProfile?.uid || p.isMe);
 
@@ -277,7 +283,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
       <div className="hero">
         <div>
           <p className="hero-label">Your ranking</p>
-          <p className="hero-name">{userProfile?.name || "Student"}</p>
+          <p className="hero-name">{userProfileRef.current?.name || user?.name || "Student"}</p>
           <p className="hero-meta">
             {myPts.toLocaleString()} pts · {getTierLabel(myPts)} {getTierIcon(myPts)}
           </p>
@@ -352,7 +358,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
         </div>
 
         <div className="lb-sidebar">
-          {!loading && userProfile?.uid && <WeekCard uid={userProfile.uid} />}
+          {!loading && userProfileRef.current?.uid && <WeekCard uid={userProfileRef.current.uid} />}
         </div>
       </div>
     </div>
