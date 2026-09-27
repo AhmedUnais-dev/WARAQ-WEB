@@ -185,11 +185,12 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const [filterBoard, setFilterBoard] = useState("Global");
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [userProfile, setUserProfile] = useState(() => user);
   const userProfileRef = useRef(user);
 
   // Debug log
-  console.log("[Leaderboard] Render:", { user: user?.uid, userProfile: userProfile?.uid, players: players.length, loading });
+  console.log("[Leaderboard] Render:", { user: user?.uid, userProfile: userProfile?.uid, players: players.length, loading, error });
 
   // Keep userProfileRef in sync with parent user prop
   useEffect(() => {
@@ -213,7 +214,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
     try {
       console.log("[Leaderboard] Loading leaderboard for board:", boardFilter);
       const data = await getLeaderboard({ board: boardFilter });
-      console.log("[Leaderboard] Got data:", data?.length);
+      console.log("[Leaderboard] Got data:", data?.length, data?.slice(0, 3));
       const meInList = data.some((p) => p.uid === userProfileRef.current?.uid);
       if (!meInList && userProfileRef.current?.uid) {
         data.push({
@@ -230,8 +231,10 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
       }
       data.sort((a, b) => (b.points || 0) - (a.points || 0));
       setPlayers(data);
+      setError(null);
     } catch (err) {
       console.error("[Leaderboard] Failed to load:", err);
+      setError(err?.message || "Failed to load leaderboard");
       if (userProfileRef.current?.uid) {
         setPlayers([{
           uid: userProfileRef.current.uid,
@@ -307,6 +310,13 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
               </button>
             ))}
           </div>
+
+          {error && (
+            <div style={{ padding: 20, color: "#F04A4A", background: "#FEF0EE", border: "1px solid #F5E6B8", borderRadius: 10, marginBottom: 16 }}>
+              Error: {error}
+              <button onClick={loadLeaderboard} style={{ marginLeft: 10, padding: "4px 12px", borderRadius: 6, background: "#5B5EF4", color: "white", border: "none", cursor: "pointer" }}>Retry</button>
+            </div>
+          )}
 
           {loading ? (
             <div className="lb-loading">Loading leaderboard...</div>
