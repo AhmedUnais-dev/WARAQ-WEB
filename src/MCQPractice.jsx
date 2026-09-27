@@ -401,11 +401,11 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
   const persistResult = async (uid, finalScore, earnedPoints) => {
     console.log("[MCQPractice] persistResult called:", { uid, finalScore, earnedPoints, hasOnUserUpdate: !!onUserUpdate });
     setSaveStatus("saving");
-    // Generate quiz ID once — retries use the same ID (idempotent)
-    if (!quizIdRef.current) {
-      quizIdRef.current = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    }
+    
     for (let tries = 2; tries > 0; tries--) {
+      // Generate fresh quiz ID for each attempt to avoid duplicate rejection on retries
+      quizIdRef.current = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      
       try {
         // Find the most common chapter in this quiz for WeakSpotRadar
         const chapCounts = {};
@@ -422,13 +422,15 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             if (fresh) onUserUpdate(fresh);
           } catch { /* ignore */ }
         }
-        // Clear quizId after successful save so retries generate a fresh ID
+        // Clear quizId after successful save
         quizIdRef.current = null;
         setSaveStatus("saved");
         return;
       } catch (err) {
         const code = err?.code || err?.message || String(err);
         console.error("[WARAQ] Quiz save failed (tries left=" + (tries - 1) + "):", code, err);
+        // Clear quizId on error too so next attempt gets fresh ID
+        quizIdRef.current = null;
         if (tries > 1) await new Promise((r) => setTimeout(r, 3000));
       }
     }
