@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getLeaderboard, getQuizHistory, dayStr, getUserProfile } from "./firebase";
 import { getAvatarOption } from "./avatarUtils";
 import "./Leaderboard.css";
