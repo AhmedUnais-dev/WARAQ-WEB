@@ -9,7 +9,20 @@ export function toShortDay(dateStr) {
 
 export function computeStreakData(quizDates, totalQuizzesThisMonth = 0) {
   if (!quizDates || quizDates.length === 0) {
-    return { streak: 0, today: toShortDay(dayStr()), week: [], bestStreak: 0, quizzesThisMonth: 0, nextBadgeDays: 7 };
+    // Full 7-day week (all undone) so the week track always renders — a
+    // bare [] collapsed the row to an empty strip.
+    return {
+      streak: 0,
+      today: toShortDay(dayStr()),
+      week: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => ({
+        label,
+        short: ["M", "T", "W", "T", "F", "S", "S"][i],
+        done: false,
+      })),
+      bestStreak: 0,
+      quizzesThisMonth: 0,
+      nextBadgeDays: 7,
+    };
   }
 
   const today = new Date();

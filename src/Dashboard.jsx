@@ -339,12 +339,6 @@ export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
           </div>
         </div>
       )}
-      {earned.length === 0 && (
-        <div style={{ marginTop: 20, background: T.card, borderRadius: 10, padding: 14, textAlign: "center", border: `1px solid ${T.border}` }}>
-          <div style={{ fontSize: 20, marginBottom: 4 }}>{String.fromCodePoint(0x1F3C5)}</div>
-          <div style={{ fontSize: 12, color: T.sub, fontWeight: 500 }}>Complete a {7 - (streak || 0)}-day streak to earn your first badge!</div>
-        </div>
-      )}
       <div style={{ marginTop: 18, borderTop: `1px solid ${T.border}`, paddingTop: 14 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, marginBottom: 10, letterSpacing: 0.5 }}>LEGAL</div>
         <div onClick={onShowPrivacy} style={{ padding: "10px 0", fontSize: 13, color: T.primary, fontWeight: 500, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -422,9 +416,9 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     let active = true;
     if (user?.uid) {
       getAllQuizDates(user.uid)
-        .then(({ dates, totalQuizzes }) => {
+        .then(({ dates, quizzesThisMonth }) => {
           if (!active) return;
-          const computed = computeStreakData(dates, totalQuizzes);
+          const computed = computeStreakData(dates, quizzesThisMonth);
           // Fallback: if quizHistory is empty, use user doc streak fields
           if (computed.streak === 0 && (user.currentStreak || 0) > 0) {
             computed.streak = user.currentStreak;
@@ -506,7 +500,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           <DailyStreak
             streak={streakData?.streak ?? 0}
             today={streakData?.today ?? toShortDay(dayStr())}
-            week={streakData?.week ?? []}
+            week={streakData?.week}
             bestStreak={streakData?.bestStreak ?? 0}
             quizzesThisMonth={streakData?.quizzesThisMonth ?? 0}
             nextBadgeDays={streakData?.nextBadgeDays ?? 7}

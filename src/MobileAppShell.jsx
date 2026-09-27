@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { T, useTheme, setDarkTheme } from "./theme";
 import { Account } from "./Dashboard";
-import { computeStreakData } from "./streakData";
+import { computeStreakData, toShortDay } from "./streakData";
 import Subjects from "./Subjects";
 import AITutor from "./AITutor";
 import MCQPractice from "./MCQPractice";
@@ -152,11 +152,29 @@ export default function MobileAppShell({ user, onLogout, onUserUpdate }) {
     if (user?.uid) {
       getQuizStats(user.uid).then((s) => active && setStats(s)).catch(() => active && setStats(null));
       getAllQuizDates(user.uid)
-        .then((r) => active && setStreakData(computeStreakData(r?.dates, r?.quizzesThisMonth)))
-        .catch(() => active && setStreakData(null));
+        .then((r) => {
+          if (!active) return;
+          const computed = computeStreakData(r?.dates, r?.quizzesThisMonth);
+          // Same fallback as Dashboard: empty history → use the user doc's
+          // streak fields (written by the quiz-save transaction).
+          if (computed.streak === 0 && (user?.currentStreak || 0) > 0) {
+            computed.streak = user.currentStreak;
+            computed.bestStreak = Math.max(computed.bestStreak, user.longestStreak || 0);
+          }
+          setStreakData(computed);
+        })
+        .catch(() => {
+          if (!active) return;
+          const computed = computeStreakData([], 0);
+          if ((user?.currentStreak || 0) > 0) {
+            computed.streak = user.currentStreak;
+            computed.bestStreak = user.longestStreak || 0;
+          }
+          setStreakData(computed);
+        });
     }
     return () => { active = false; };
-  }, [user?.uid]);
+  }, [user?.uid, user?.currentStreak, user?.longestStreak]);
 
   const go = (next) => {
     if (next === screen) { setDrawerOpen(false); return; }
@@ -209,8 +227,8 @@ export default function MobileAppShell({ user, onLogout, onUserUpdate }) {
           <div className="ms-screen">
             <DailyStreak
               streak={streakData?.streak ?? 0}
-              today={streakData?.today ?? dayStr()}
-              week={streakData?.week ?? []}
+              today={streakData?.today ?? toShortDay(dayStr())}
+              week={streakData?.week}
               bestStreak={streakData?.bestStreak ?? 0}
               quizzesThisMonth={streakData?.quizzesThisMonth ?? 0}
               nextBadgeDays={streakData?.nextBadgeDays ?? 7}
