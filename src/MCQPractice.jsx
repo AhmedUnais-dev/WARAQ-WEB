@@ -399,6 +399,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
   const cancelGeneration = () => { cancelRef.current = true; setStep("count"); };
 
   const persistResult = async (uid, finalScore, earnedPoints) => {
+    console.log("[MCQPractice] persistResult called:", { uid, finalScore, earnedPoints, hasOnUserUpdate: !!onUserUpdate });
     setSaveStatus("saving");
     // Generate quiz ID once — retries use the same ID (idempotent)
     if (!quizIdRef.current) {
@@ -410,6 +411,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         const chapCounts = {};
         questions.forEach((q) => { if (q.chapter) chapCounts[q.chapter] = (chapCounts[q.chapter] || 0) + 1; });
         const mainChapter = Object.entries(chapCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "General";
+        console.log("[MCQPractice] Calling saveQuizResult:", { uid, subject: selectedSubject, finalScore, total: questions.length, grade: selectedClass, earnedPoints, mainChapter, quizId: quizIdRef.current });
         // Streak fields are written inside saveQuizResult's transaction —
         // rules reject standalone streak updates (permission-denied).
         await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints, mainChapter, quizIdRef.current);
@@ -428,6 +430,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         if (tries > 1) await new Promise((r) => setTimeout(r, 3000));
       }
     }
+    console.log("[MCQPractice] persistResult completed with status:", saveStatus);
     setSaveStatus("error");
   };
 
@@ -441,12 +444,16 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
     if (selected === q.correct) setScore((prev) => prev + 1);
     setSelected(null); setTimeLeft(30);
     if (current + 1 >= questions.length) {
+      console.log("[MCQPractice] Quiz complete, calling persistResult");
       setStep("result");
       if (user?.uid) {
         const finalScore = score + (selected === q.correct ? 1 : 0);
         const ptsPerQ = POINTS_PER_Q[selectedDifficulty] || 10;
         persistResult(user.uid, finalScore, finalScore * ptsPerQ);
-      } else setSaveStatus("error");
+      } else {
+        console.error("[MCQPractice] No user uid at quiz end");
+        setSaveStatus("error");
+      }
     } else setCurrent((prev) => prev + 1);
   };
 
