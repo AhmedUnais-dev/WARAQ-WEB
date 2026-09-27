@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { G, STREAMS as THEME_STREAMS, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
-import { saveQuizResult, getAuthIdToken, getSharedPool, backfillSharedPool } from "./firebase";
+import { saveQuizResult, getAuthIdToken, getSharedPool, backfillSharedPool, getUserProfile } from "./firebase";
 import { MCQ_POOL } from "./mcqPool";
 import MascotLoader from "./MascotLoader";
 import "./MCQPractice.css";
@@ -226,7 +226,7 @@ function GradeCircle({ pct }) {
   );
 }
 
-export default function MCQPractice({ user, onNavigate, onHome }) {
+export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) {
   const [step, setStep] = useState("class");
   const [selectedClass, setSelectedClass] = useState(null);
   const [selectedStream, setSelectedStream] = useState(null);
@@ -413,6 +413,13 @@ export default function MCQPractice({ user, onNavigate, onHome }) {
         // Streak fields are written inside saveQuizResult's transaction —
         // rules reject standalone streak updates (permission-denied).
         await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints, mainChapter, quizIdRef.current);
+        // Refresh user profile so leaderboard points update immediately
+        if (onUserUpdate) {
+          try {
+            const fresh = await getUserProfile(uid);
+            if (fresh) onUserUpdate(fresh);
+          } catch { /* ignore */ }
+        }
         setSaveStatus("saved");
         return;
       } catch (err) {

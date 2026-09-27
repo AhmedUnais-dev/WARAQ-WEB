@@ -220,7 +220,7 @@ export default function MobileAppShell({ user, onLogout, onUserUpdate }) {
         {screen === "subjects" && <div className="ms-screen"><Subjects user={freshUser} onNavigate={go} onHome={goBack} /></div>}
         {screen === "ai" && <AITutor user={freshUser} onHome={goBack} />}
         {screen === "papers" && <div className="ms-screen"><PastPapers user={freshUser} onNavigate={go} onHome={goBack} /></div>}
-        {screen === "mcq" && <div className="ms-screen"><MCQPractice user={freshUser} onNavigate={go} onHome={goBack} /></div>}
+        {screen === "mcq" && <div className="ms-screen"><MCQPractice user={freshUser} onNavigate={go} onHome={goBack} onUserUpdate={onUserUpdate} /></div>}
         {screen === "leaderboard" && <div className="ms-screen"><Leaderboard user={freshUser} onNavigate={go} onHome={goBack} /></div>}
         {screen === "radar" && <div className="ms-screen"><WeakSpotRadar user={freshUser} onNavigate={go} /></div>}
         {screen === "streak" && (

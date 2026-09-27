@@ -493,7 +493,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
         {active==="subjects" && <Subjects user={freshUser} onNavigate={setActive} onHome={goHome} />}
         {active==="ai" && <AITutor user={freshUser} onHome={goHome} />}
         {active==="papers" && <PastPapers user={freshUser} onNavigate={setActive} onHome={goHome} />}
-        {active==="mcq" && <MCQPractice user={freshUser} onNavigate={setActive} onHome={goHome} />}
+        {active==="mcq" && <MCQPractice user={freshUser} onNavigate={setActive} onHome={goHome} onUserUpdate={onUserUpdate} />}
         {active==="leaderboard" && <Leaderboard user={freshUser} onNavigate={setActive} onHome={goHome} />}
         {active==="radar" && <WeakSpotRadar user={freshUser} onNavigate={setActive} />}
         {active==="streak" && (
