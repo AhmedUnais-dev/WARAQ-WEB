@@ -514,7 +514,10 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     const histRef = doc(collection(userRef, "quizHistory"), docId);
 
     // Idempotent retries: a repeated save with the same attempt id is a no-op.
-    if ((await tx.get(histRef)).exists) return;
+    if ((await tx.get(histRef)).exists) {
+      console.log("[WARAQ] Quiz save skipped — duplicate quizId", docId);
+      return;
+    }
 
     const userSnap = await tx.get(userRef);
     if (!userSnap.exists) throw new Error("Profile not found — complete your profile first.");
@@ -523,14 +526,13 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     const board = user.board || "BSEK";
     const g = VALID_GRADES.includes(user.grade) ? user.grade : safeGrade;
 
+    console.log("[WARAQ] Saving quiz:", { uid, subject, score, total, grade, earnedPoints, chapter });
+
     tx.update(userRef, {
       points: increment(earnedPoints),
       quizzesCompleted: increment(1),
       correctAnswers: increment(score),
-      // Pointer the rules use to cross-check this delta against the immutable
-      // history record created below in the same transaction.
       lastQuizHistory: docId,
-      // Daily streak rides along in this transaction (see computeStreakPatch).
       ...computeStreakPatch(user),
     });
 
@@ -546,12 +548,15 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
 
     const pubSnap = await tx.get(pubRef);
     if (pubSnap.exists) {
+      const before = pubSnap.data();
+      console.log("[WARAQ] Updating existing public profile:", { uid, beforePoints: before.points, adding: earnedPoints });
       tx.update(pubRef, {
         points: increment(earnedPoints),
         quizzesCompleted: increment(1),
         correctAnswers: increment(score),
       });
     } else {
+      console.log("[WARAQ] Creating new public profile with stats:", { uid, earnedPoints });
       tx.set(pubRef, {
         name,
         board,
