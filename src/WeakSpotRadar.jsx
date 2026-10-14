@@ -227,9 +227,9 @@ export default function WeakSpotRadar({ user, onNavigate }) {
                 <RadarChart
                   cx="50%"
                   cy="50%"
-                  outerRadius="62%"
+                  outerRadius="72%"
                   data={radarData}
-                  margin={mobile ? { top: 10, right: 10, bottom: 10, left: 10 } : { top: 24, right: 40, bottom: 24, left: 40 }}
+                  margin={mobile ? { top: 12, right: 12, bottom: 12, left: 12 } : { top: 20, right: 28, bottom: 20, left: 28 }}
                 >
                   <PolarGrid stroke={dark ? "#262b33" : "#d7dae9"} />
                   <PolarAngleAxis

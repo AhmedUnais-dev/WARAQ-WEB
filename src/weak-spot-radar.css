@@ -59,8 +59,7 @@
 
 .wsr-radar-wrap svg {
   width: 100%;
-  max-width: 520px;
-  height: auto;
+  height: 100%;
   display: block;
   margin: 0 auto;
 }

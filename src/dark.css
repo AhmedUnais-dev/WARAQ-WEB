@@ -160,6 +160,7 @@ body.dark-mode .leaderboard-page {
 
 /* ---------- Weak Spot Radar ---------- */
 body.dark-mode .wsr-card { background: #171a21; border-color: #262b33; box-shadow: none; }
+body.dark-mode .wsr-title { color: #e9ebf0; }
 body.dark-mode .wsr-card-title { color: #e9ebf0; }
 body.dark-mode .wsr-section-card.needs { background: #2a1a1d; border-color: #4a2a31; }
 body.dark-mode .wsr-section-card.strong { background: #12241c; border-color: #1f4533; }
