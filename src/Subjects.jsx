@@ -5,13 +5,13 @@ import "./Subjects.css";
 
 const SUBJECT_META = {
   "Mathematics": { emoji: "📐", color: "#f59e0b", bg: "#fff3e0" },
-  "Physics": { emoji: "⚡", color: "#f59e0b", bg: "#fff3e0" },
+  "Physics": { emoji: "⚡", color: "#6c63ff", bg: "#eef0ff" },
   "Chemistry": { emoji: "🧪", color: "#22b573", bg: "#e9fbf2" },
-  "Biology": { emoji: "🧬", color: "#ef4453", bg: "#fdeef0" },
-  "English": { emoji: "📖", color: "#3b82f6", bg: "#eaf2ff" },
-  "Urdu": { emoji: "✏️", color: "#ef4453", bg: "#fdeef0" },
+  "Biology": { emoji: "🧬", color: "#14b8a6", bg: "#e8fbf9" },
+  "English": { emoji: "📖", color: "#ef4453", bg: "#fdeef0" },
+  "Urdu": { emoji: "✏️", color: "#ec4899", bg: "#fce7f3" },
   "Islamiyat": { emoji: "☪️", color: "#8b5cf6", bg: "#f3eefe" },
-  "Pakistan Studies": { emoji: "🇵🇰", color: "#14b8a6", bg: "#e8fbf9" },
+  "Pakistan Studies": { emoji: "🇵🇰", color: "#06b6d4", bg: "#cffafe" },
   "Computer Science": { emoji: "💻", color: "#3b82f6", bg: "#eaf2ff" },
   "Economics": { emoji: "📈", color: "#10b981", bg: "#ecfdf5" },
   "Statistics": { emoji: "📊", color: "#f97316", bg: "#fff7ed" },
