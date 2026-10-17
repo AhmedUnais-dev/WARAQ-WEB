@@ -61,6 +61,39 @@ function rateLimit(key, minMs = 1000) {
   return true;
 }
 
+// ── Session read-cache ──────────────────────────────────────────────────────
+// Dedupes identical reads across screens within one session, and shares ONE
+// in-flight request when several effects fire at the same moment (Home stats
+// and the streak effect both read quizHistory on mount). Writes invalidate
+// their own keys so fresh data shows immediately after a save.
+const CACHE_TTL_MS = 30000;
+const _cache = new Map(); // key -> { ts, value }
+const _pending = new Map(); // key -> promise
+
+function cached(key, fetcher) {
+  const hit = _cache.get(key);
+  if (hit && Date.now() - hit.ts < CACHE_TTL_MS) return Promise.resolve(hit.value);
+  const inflight = _pending.get(key);
+  if (inflight) return inflight;
+  const p = Promise.resolve()
+    .then(fetcher)
+    .then(
+      (value) => { _cache.set(key, { ts: Date.now(), value }); _pending.delete(key); return value; },
+      (err) => { _pending.delete(key); throw err; }
+    );
+  _pending.set(key, p);
+  return p;
+}
+
+function invalidateCache(...prefixes) {
+  for (const k of [..._cache.keys()]) {
+    if (prefixes.some((p) => k.startsWith(p))) _cache.delete(k);
+  }
+}
+
+const profileKey = (uid) => `profile:${uid}`;
+const quizHistoryKey = (uid) => `quizHistory:${uid}`;
+
 // ── Auth helpers ──────────────────────────────────────────────────────────────
 
 /**
@@ -96,6 +129,7 @@ export async function signUp(email, password, profile) {
   batch.set(publicRef, buildPublicDoc(profile));
   
   await batch.commit();
+  invalidateCache(profileKey(cred.user.uid));
   return cred.user;
 }
 
@@ -142,6 +176,7 @@ async function ensureProfileForGoogleUser(user) {
   batch.set(publicRef, buildPublicDoc({ name: profile.name, school: "", board: "BSEK", grade: "9" }));
   
   await batch.commit();
+  invalidateCache(profileKey(uid));
 }
 
 /**
@@ -271,13 +306,18 @@ export function listenAuth(callback) {
 
 /**
  * Get the current user's profile from Firestore.
+ * Cached per-session (see session read-cache above) with in-flight dedup —
+ * the same profile was previously fetched 4× per session from different
+ * screens. Writes through updateUserProfile/saveQuizResult invalidate it.
  */
 export async function getUserProfile(uid) {
-  const snap = await getDoc(doc(db, "users", uid));
-  if (snap.exists()) {
-    return { uid, ...snap.data() };
-  }
-  return null;
+  return cached(profileKey(uid), async () => {
+    const snap = await getDoc(doc(db, "users", uid));
+    if (snap.exists()) {
+      return { uid, ...snap.data() };
+    }
+    return null;
+  });
 }
 
 // ── Public leaderboard profile ────────────────────────────────────────────────
@@ -463,6 +503,9 @@ export async function updateUserProfile(uid, data) {
       console.error("[WARAQ] mutatePublicDoc failed:", err?.code || err?.message || err);
     });
   }
+
+  // Edited profile — drop the cached copy so screens refetch.
+  invalidateCache(profileKey(uid));
 }
 
 /**
@@ -567,6 +610,9 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       });
     }
   });
+
+  // Fresh data must show immediately (points, streak, stats, radar).
+  invalidateCache(profileKey(uid), quizHistoryKey(uid));
 }
 
 /**
@@ -590,17 +636,29 @@ export async function getLeaderboard(filters = {}) {
 }
 
 /**
+ * Raw quizHistory rows (limit 200) behind the session cache — getQuizHistory,
+ * getQuizStats and getAllQuizDates previously each ran this same query, so one
+ * dashboard visit downloaded the collection 3×. saveQuizResult invalidates.
+ */
+function fetchQuizHistoryRows(uid) {
+  return cached(quizHistoryKey(uid), async () => {
+    const snap = await getDocs(
+      query(
+        collection(db, "users", uid, "quizHistory"),
+        limit(200)
+      )
+    );
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  });
+}
+
+/**
  * Get a user's recent quiz history.
  * No orderBy — sorts client-side to avoid composite index requirement.
  */
 export async function getQuizHistory(uid, max = 20) {
-  const q = query(
-    collection(db, "users", uid, "quizHistory"),
-    limit(200)
-  );
-  const snap = await getDocs(q);
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
+  const rows = await fetchQuizHistoryRows(uid);
+  return rows
     .sort((a, b) => {
       const ta = a.createdAt?.toMillis?.() || 0;
       const tb = b.createdAt?.toMillis?.() || 0;
@@ -615,18 +673,12 @@ export async function getQuizHistory(uid, max = 20) {
  * No orderBy — sorts client-side to avoid composite index requirement.
  */
 export async function getQuizStats(uid) {
-  const snap = await getDocs(
-    query(
-      collection(db, "users", uid, "quizHistory"),
-      limit(200)
-    )
-  );
-  const rows = snap.docs.map((d) => d.data())
-    .sort((a, b) => {
-      const ta = a.createdAt?.toMillis?.() || 0;
-      const tb = b.createdAt?.toMillis?.() || 0;
-      return tb - ta;
-    });
+  const rows = await fetchQuizHistoryRows(uid);
+  rows.sort((a, b) => {
+    const ta = a.createdAt?.toMillis?.() || 0;
+    const tb = b.createdAt?.toMillis?.() || 0;
+    return tb - ta;
+  });
   let totalQs = 0;
   let correctQs = 0;
   rows.forEach((r) => {
@@ -648,19 +700,13 @@ export async function getQuizStats(uid) {
  * Also returns total quizzes this month.
  */
 export async function getAllQuizDates(uid) {
-  const snap = await getDocs(
-    query(
-      collection(db, "users", uid, "quizHistory"),
-      limit(200)
-    )
-  );
+  const rows = await fetchQuizHistoryRows(uid);
   const dates = new Set();
   let quizzesThisMonth = 0;
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
-  snap.docs.forEach((d) => {
-    const data = d.data();
+  rows.forEach((data) => {
     if (data.createdAt) {
       const ts = data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
       const dateStr = dayStr(ts);
@@ -673,7 +719,7 @@ export async function getAllQuizDates(uid) {
   return {
     dates: [...dates].sort(),
     quizzesThisMonth,
-    totalQuizzes: snap.docs.length,
+    totalQuizzes: rows.length,
   };
 }
 

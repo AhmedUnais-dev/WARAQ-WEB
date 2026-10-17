@@ -20,6 +20,9 @@ const STEPS_BASE = ["Class", "Subject", "Difficulty", "Questions"];
 
 const POINTS_PER_Q = { easy: 5, medium: 10, hard: 20 };
 
+// Per-question answer time. Was 30s — too rushed for board-style questions.
+const QUESTION_SECONDS = 120;
+
 const SUBJECT_ICONS = {
   "Physics": "\u26A1", "Chemistry": "\uD83E\uDDEA", "Biology": "\uD83E\uDDEC",
   "Mathematics": "\uD83D\uDCD0", "English": "\uD83D\uDCD6", "Urdu": "\u270D\uFE0F",
@@ -237,7 +240,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState(null);
   const [score, setScore] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(30);
+  const [timeLeft, setTimeLeft] = useState(QUESTION_SECONDS);
   const [answers, setAnswers] = useState([]);
   const [saveStatus, setSaveStatus] = useState(null);
   const [selectedModel, setSelectedModel] = useState(loadMcqModel);
@@ -343,26 +346,44 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
     const avoidRecently = [...getSeenTexts(user?.uid)].slice(-6);
 
     try {
-      for (let i = 0; i < numQ; i++) {
+      // Start the question-bank fetch NOW — it used to wait until after all AI
+      // generation (a serial waterfall). It only depends on subject/class/
+      // difficulty/seenNorm, all known upfront, so it runs in parallel.
+      const poolPromise = getFromPool(selectedSubject, selectedClass, selectedDifficulty, seenNorm).catch(() => []);
+
+      // Generate in small parallel batches: ~4× faster than one-by-one while
+      // staying well inside /api/ai-mcq's burst limit (60/min) and quotas.
+      const BATCH = 4;
+      setGenText(`Writing question 1 of ${numQ}…`);
+      for (let i = 0; i < numQ; i += BATCH) {
         if (cancelRef.current) return;
-        const ch = noChapters ? { name: "General" } : chapters[i % chapters.length];
-        setGenText(`Writing question ${i + 1} of ${numQ} — ${ch.name}…`);
-        const q = await generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently, selectedModel);
-        if (q) {
-          q.subject = selectedSubject;
-          q.chapter = ch.name;
-          generated.push(q);
-          setGenDone(generated.length);
-          rememberSeen(user?.uid, q.question);
-          avoidRecently.push(q.question);
-          try { saveToPool(q); } catch { /* storage full */ }
+        const batch = [];
+        for (let k = i; k < Math.min(i + BATCH, numQ); k++) {
+          const ch = noChapters ? { name: "General" } : chapters[k % chapters.length];
+          batch.push(
+            generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently, selectedModel)
+              .then((q) => ({ q, ch }))
+          );
         }
+        const results = await Promise.all(batch);
+        if (cancelRef.current) return;
+        for (const { q, ch } of results) {
+          if (q) {
+            q.subject = selectedSubject;
+            q.chapter = ch.name;
+            generated.push(q);
+            setGenDone(generated.length);
+            rememberSeen(user?.uid, q.question);
+            avoidRecently.push(q.question);
+            try { saveToPool(q); } catch { /* storage full */ }
+          }
+        }
+        setGenText(`Writing question ${Math.min(i + BATCH, numQ)} of ${numQ}…`);
       }
-      if (cancelRef.current) return;
 
       if (generated.length < numQ) {
         setGenText("Topping up from the question bank…");
-        const poolQs = await getFromPool(selectedSubject, selectedClass, selectedDifficulty, seenNorm);
+        const poolQs = await poolPromise; // usually already resolved by now
         const available = poolQs.filter((q) => !generated.some((g) => g.question === q.question));
         const fill = pickRandom(available, numQ - generated.length);
         fill.forEach((q, k) => {
@@ -388,7 +409,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
       await new Promise((resolve) => setTimeout(resolve, 800));
 
       setQuestions(pickRandom(generated, Math.min(numQ, generated.length)));
-      setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(30);
+      setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(QUESTION_SECONDS);
       quizIdRef.current = null; // fresh result ID per quiz — Retry must not reuse the old one
       setStep("quiz");
     } catch {
@@ -446,7 +467,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
     const newAnswers = [...answers, { question: q.question, selected, correct: q.correct, options: q.options, explanation: q.explanation, chapter: q.chapter }];
     setAnswers(newAnswers);
     if (selected === q.correct) setScore((prev) => prev + 1);
-    setSelected(null); setTimeLeft(30);
+    setSelected(null); setTimeLeft(QUESTION_SECONDS);
     if (current + 1 >= questions.length) {
       console.log("[MCQPractice] Quiz complete, calling persistResult");
       setStep("result");

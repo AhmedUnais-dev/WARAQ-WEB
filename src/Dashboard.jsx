@@ -439,14 +439,19 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     return () => { active = false; };
   }, [user?.uid, user?.currentStreak, user?.longestStreak]);
 
-  // Ensure public leaderboard profile exists (creates if missing)
+  // Ensure public leaderboard profile exists (creates if missing).
+  // Keyed on uid + the stats it mirrors, NOT the whole user object — the old
+  // [user] dep re-ran a Firestore read on every parent render (a new object
+  // each time), even when nothing had changed. The profile itself goes through
+  // a ref (same use-latest pattern as onUserUpdate above).
+  const ensureProfileRef = useRef(user);
+  useEffect(() => { ensureProfileRef.current = user; });
   useEffect(() => {
     if (user?.uid) {
-      ensurePublicProfile(user.uid, user)
-        .then(() => console.log("[WARAQ] Public profile ensured for", user.uid))
+      ensurePublicProfile(user.uid, ensureProfileRef.current)
         .catch((err) => console.error("[WARAQ] ensurePublicProfile failed:", err?.code || err?.message || err));
     }
-  }, [user]);
+  }, [user?.uid, user?.points, user?.quizzesCompleted, user?.correctAnswers]);
 
   return (
     <div className="dash-layout" style={{ minHeight: "100vh", background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif" }}>
