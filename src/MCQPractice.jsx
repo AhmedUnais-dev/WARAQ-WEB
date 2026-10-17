@@ -117,6 +117,8 @@ function autoTag(q, grade, difficulty) {
 
 async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK", avoidTexts = [], model = "flare") {
   const diffLabel = difficulty === "easy" ? "easy (basic concept recall)" : difficulty === "hard" ? "hard (application-level, tricky options)" : "medium (standard board exam level)";
+  // avoidTexts is kept NEWEST-FIRST by the caller (this quiz's own questions
+  // are unshifted to the front), so slice(0, 8) = the 8 most recent questions.
   const avoidSection = avoidTexts.length
     ? `\n\nDO NOT generate any question that repeats these previously-seen questions:\n${avoidTexts.slice(0, 8).map((t) => `- ${String(t).slice(0, 120)}`).join("\n")}`
     : "";
@@ -338,7 +340,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
     setGenText(`Contacting ${MCQ_MODELS[selectedModel]?.name || "AI"}…`);
     const chapters = getChaptersForSubject(selectedSubject, selectedClass);
     const noChapters = !chapters || chapters.length === 0;
-    const generated = [];
+    let generated = [];
 
     // Anti-repeat: feed previously-seen questions to the AI + pool reader so a
     // user never gets the same question twice.
@@ -374,21 +376,41 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             generated.push(q);
             setGenDone(generated.length);
             rememberSeen(user?.uid, q.question);
-            avoidRecently.push(q.question);
+            // Newest-first: the avoid list handed to the AI is slice(0, 8), so
+            // this quiz's own questions must stay at the FRONT. Previously they
+            // were appended past the slice window — later batches/beyond question
+            // 3 never saw them and could happily repeat the same question.
+            avoidRecently.unshift(q.question);
             try { saveToPool(q); } catch { /* storage full */ }
           }
         }
         setGenText(`Writing question ${Math.min(i + BATCH, numQ)} of ${numQ}…`);
       }
 
+      // Self-dedup: questions inside one parallel batch can't see each other
+      // in the avoid list (they resolve together), so the AI can still hand
+      // back the same question twice in a single quiz. Drop duplicates by
+      // normalized text before counting the shortfall.
+      const genTexts = new Set(generated.map((q) => normText(q.question)));
+      if (genTexts.size < generated.length) {
+        const kept = new Set();
+        generated = generated.filter((q) => {
+          const t = normText(q.question);
+          if (kept.has(t)) return false;
+          kept.add(t);
+          return true;
+        });
+      }
+
       if (generated.length < numQ) {
         setGenText("Topping up from the question bank…");
         const poolQs = await poolPromise; // usually already resolved by now
-        const available = poolQs.filter((q) => !generated.some((g) => g.question === q.question));
+        const available = poolQs.filter((q) => !genTexts.has(normText(q.question)));
         const fill = pickRandom(available, numQ - generated.length);
         fill.forEach((q, k) => {
           if (!q.chapter) q.chapter = noChapters ? "General" : chapters[(generated.length + k) % chapters.length].name;
           generated.push(q);
+          genTexts.add(normText(q.question));
           rememberSeen(user?.uid, q.question);
         });
       }
