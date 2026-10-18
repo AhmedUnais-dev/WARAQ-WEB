@@ -134,7 +134,11 @@ function WeekCard({ uid }) {
         const trend = prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
         setWeek({ days, total, trend, todayIndex: dow });
       })
-      .catch(() => {
+      .catch((err) => {
+        // Don't swallow silently — a denied/failed history read renders the
+        // same "+0 pts" as a genuinely empty week, which sent us debugging
+        // the wrong end of the pipe last time.
+        console.warn("[Leaderboard] WeekCard history read failed:", err?.code || err?.message || err);
         setWeek(empty());
       });
   }, [uid]);

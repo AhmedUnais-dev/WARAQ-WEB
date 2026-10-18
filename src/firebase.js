@@ -69,16 +69,26 @@ function rateLimit(key, minMs = 1000) {
 const CACHE_TTL_MS = 30000;
 const _cache = new Map(); // key -> { ts, value }
 const _pending = new Map(); // key -> promise
+const _epoch = new Map(); // key -> invalidation counter (see invalidateCache)
 
 function cached(key, fetcher) {
   const hit = _cache.get(key);
   if (hit && Date.now() - hit.ts < CACHE_TTL_MS) return Promise.resolve(hit.value);
   const inflight = _pending.get(key);
   if (inflight) return inflight;
+  // Snapshot the invalidation epoch: if this fetch spans a WRITE (invalidate
+  // below), its pre-write result must not repopulate the cache afterwards.
+  const epochAtStart = _epoch.get(key) || 0;
   const p = Promise.resolve()
     .then(fetcher)
     .then(
-      (value) => { _cache.set(key, { ts: Date.now(), value }); _pending.delete(key); return value; },
+      (value) => {
+        if ((_epoch.get(key) || 0) === epochAtStart) {
+          _cache.set(key, { ts: Date.now(), value });
+        }
+        _pending.delete(key);
+        return value;
+      },
       (err) => { _pending.delete(key); throw err; }
     );
   _pending.set(key, p);
@@ -86,8 +96,14 @@ function cached(key, fetcher) {
 }
 
 function invalidateCache(...prefixes) {
-  for (const k of [..._cache.keys()]) {
-    if (prefixes.some((p) => k.startsWith(p))) _cache.delete(k);
+  for (const k of [...new Set([..._cache.keys(), ..._pending.keys()])]) {
+    if (prefixes.some((p) => k.startsWith(p))) {
+      _cache.delete(k);
+      // Drop the in-flight entry too: a caller that asks AFTER a write must
+      // start a fresh fetch, not join a pre-write request still in the air.
+      _pending.delete(k);
+      _epoch.set(k, (_epoch.get(k) || 0) + 1);
+    }
   }
 }
 
@@ -554,13 +570,29 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   await runTransaction(db, async (tx) => {
     const userRef = doc(db, "users", uid);
     const pubRef = doc(db, "public", uid);
-    const histRef = doc(collection(userRef, "quizHistory"), docId);
+    let histId = docId;
+    const histRef = doc(collection(userRef, "quizHistory"), histId);
 
-    // Idempotent retries: a repeated save with the same attempt id is a no-op.
-    if ((await tx.get(histRef)).exists) {
-      console.log("[WARAQ] Quiz save skipped — duplicate quizId", docId);
-      return;
+    // Idempotency guard — but ONLY when the existing doc is genuinely this
+    // quiz's earlier attempt (same subject/score/points). The old guard
+    // returned on ANY existing id, which silently dropped the whole save
+    // (the transaction still resolved, so the UI said "saved!" while nothing
+    // was written). A same-id/different-content doc is a corrupted id:
+    // rescue onto a fresh id instead so the student's result is never lost.
+    const existingHist = await tx.get(histRef);
+    if (existingHist.exists) {
+      const e = existingHist.data();
+      if (e?.subject === safeSubject && e?.score === score && e?.points === earnedPoints) {
+        console.log("[WARAQ] Quiz save skipped — duplicate quizId", docId);
+        return;
+      }
+      histId = `${docId}_r${Date.now().toString(36)}`;
+      console.warn("[WARAQ] quizId collision — rescuing onto", histId, {
+        existing: { subject: e?.subject, score: e?.score, points: e?.points, createdAt: String(e?.createdAt || "") },
+        incoming: { subject: safeSubject, score, points: earnedPoints },
+      });
     }
+    const finalHistRef = doc(collection(userRef, "quizHistory"), histId);
 
     const userSnap = await tx.get(userRef);
     if (!userSnap.exists) throw new Error("Profile not found — complete your profile first.");
@@ -569,17 +601,17 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     const board = user.board || "BSEK";
     const g = VALID_GRADES.includes(user.grade) ? user.grade : safeGrade;
 
-    console.log("[WARAQ] Saving quiz:", { uid, subject, score, total, grade, earnedPoints, chapter });
+    console.log("[WARAQ] Saving quiz:", { uid, subject, score, total, grade, earnedPoints, chapter, histId });
 
     tx.update(userRef, {
       points: increment(earnedPoints),
       quizzesCompleted: increment(1),
       correctAnswers: increment(score),
-      lastQuizHistory: docId,
+      lastQuizHistory: histId,
       ...computeStreakPatch(user),
     });
 
-    tx.set(histRef, {
+    tx.set(finalHistRef, {
       subject: safeSubject,
       score,
       total,
