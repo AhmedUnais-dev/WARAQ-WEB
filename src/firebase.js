@@ -596,6 +596,11 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
 
     const userSnap = await tx.get(userRef);
     if (!userSnap.exists) throw new Error("Profile not found — complete your profile first.");
+    // Firestore transactions require ALL reads before ALL writes. The /public
+    // mirror read used to sit below the two writes, which made the SDK reject
+    // every save with `invalid-argument` ("all reads to be executed before all
+    // writes") and abort — silently. Read it here, before any write below.
+    const pubSnap = await tx.get(pubRef);
     const user = userSnap.data();
     const name = user.name || "Student";
     const board = user.board || "BSEK";
@@ -621,7 +626,8 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       ...(safeChapter ? { chapter: safeChapter } : {}),
     });
 
-    const pubSnap = await tx.get(pubRef);
+    // /public mirror — uses the pubSnap read above (reads must all come
+    // before writes; re-reading here would abort the transaction).
     if (pubSnap.exists) {
       const before = pubSnap.data();
       console.log("[WARAQ] Updating existing public profile:", { uid, beforePoints: before.points, adding: earnedPoints });
