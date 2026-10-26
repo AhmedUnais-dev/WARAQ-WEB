@@ -12,6 +12,7 @@ const SUBJECT_META = {
   "Urdu": { emoji: "✏️", color: "#ec4899", bg: "#fce7f3" },
   "Islamiyat": { emoji: "☪️", color: "#8b5cf6", bg: "#f3eefe" },
   "Pakistan Studies": { emoji: "🇵🇰", color: "#06b6d4", bg: "#cffafe" },
+  "Sindhi": { emoji: "🪶", color: "#0d9488", bg: "#e6fffb" },
   "Computer Science": { emoji: "💻", color: "#3b82f6", bg: "#eaf2ff" },
   "Economics": { emoji: "📈", color: "#10b981", bg: "#ecfdf5" },
   "Statistics": { emoji: "📊", color: "#f97316", bg: "#fff7ed" },
