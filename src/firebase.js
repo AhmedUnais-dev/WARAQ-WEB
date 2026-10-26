@@ -432,13 +432,11 @@ export async function ensurePublicProfile(uid, profile = {}) {
   if (!snap.exists()) {
     if (!hasRealStats) {
       await setDoc(ref, buildPublicDoc(profile));
-      console.log("[WARAQ] Created zero-seeded public profile for", uid);
       return;
     }
     try {
       // New rules allow an absolute create that matches the /users totals.
       await setDoc(ref, want);
-      console.log("[WARAQ] Created public profile with stats for", uid);
       return;
     } catch (err) {
       if (err?.code !== "permission-denied") {
@@ -449,7 +447,6 @@ export async function ensurePublicProfile(uid, profile = {}) {
       // Delta-form rules only allow a zero-seeded standalone create — take it
       // so the user still appears on the leaderboard; reconcile below heals it.
       await setDoc(ref, buildPublicDoc(profile));
-      console.log("[WARAQ] Created zero-seeded public profile (fallback) for", uid);
     }
   }
 
@@ -467,7 +464,6 @@ export async function ensurePublicProfile(uid, profile = {}) {
       quizzesCompleted: want.quizzesCompleted,
       correctAnswers: want.correctAnswers,
     });
-    console.log("[WARAQ] Healed public profile drift for", uid);
   } catch (err) {
     if (err?.code !== "permission-denied") {
       console.error("[WARAQ] Failed to heal public profile drift:", err?.code || err?.message || err);
@@ -580,17 +576,9 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     // was written). A same-id/different-content doc is a corrupted id:
     // rescue onto a fresh id instead so the student's result is never lost.
     const existingHist = await tx.get(histRef);
-    if (existingHist.exists) {
+    if (existingHist.exists()) {
       const e = existingHist.data();
-      // DIAGNOSTIC: dump the entire squatting doc (all keys + values + path)
-      // so we can identify what creates blank history docs at fresh ids.
-      console.log("[WARAQ] DIAG existing hist doc at", histRef.path, {
-        keys: e ? Object.keys(e) : null,
-        full: e,
-        json: JSON.stringify(e ?? null),
-      });
       if (e?.subject === safeSubject && e?.score === score && e?.points === earnedPoints) {
-        console.log("[WARAQ] Quiz save skipped — duplicate quizId", docId);
         return;
       }
       histId = `${docId}_r${Date.now().toString(36)}`;
@@ -602,7 +590,7 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     const finalHistRef = doc(collection(userRef, "quizHistory"), histId);
 
     const userSnap = await tx.get(userRef);
-    if (!userSnap.exists) throw new Error("Profile not found — complete your profile first.");
+    if (!userSnap.exists()) throw new Error("Profile not found — complete your profile first.");
     // Firestore transactions require ALL reads before ALL writes. The /public
     // mirror read used to sit below the two writes, which made the SDK reject
     // every save with `invalid-argument` ("all reads to be executed before all
@@ -612,8 +600,6 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     const name = user.name || "Student";
     const board = user.board || "BSEK";
     const g = VALID_GRADES.includes(user.grade) ? user.grade : safeGrade;
-
-    console.log("[WARAQ] Saving quiz:", { uid, subject, score, total, grade, earnedPoints, chapter, histId });
 
     tx.update(userRef, {
       points: increment(earnedPoints),
@@ -635,16 +621,13 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
 
     // /public mirror — uses the pubSnap read above (reads must all come
     // before writes; re-reading here would abort the transaction).
-    if (pubSnap.exists) {
-      const before = pubSnap.data();
-      console.log("[WARAQ] Updating existing public profile:", { uid, beforePoints: before.points, adding: earnedPoints });
+    if (pubSnap.exists()) {
       tx.update(pubRef, {
         points: increment(earnedPoints),
         quizzesCompleted: increment(1),
         correctAnswers: increment(score),
       });
     } else {
-      console.log("[WARAQ] Creating new public profile with stats:", { uid, earnedPoints });
       tx.set(pubRef, {
         name,
         board,

@@ -193,9 +193,6 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const [userProfile, setUserProfile] = useState(() => user);
   const userProfileRef = useRef(user);
 
-  // Debug log
-  console.log("[Leaderboard] Render:", { user: user?.uid, userProfile: userProfile?.uid, players: players.length, loading, error });
-
   // Keep userProfileRef in sync with parent user prop
   useEffect(() => {
     userProfileRef.current = user;
@@ -216,9 +213,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const loadLeaderboard = useCallback(async () => {
     const boardFilter = filterBoard === "Global" ? "all" : filterBoard;
     try {
-      console.log("[Leaderboard] Loading leaderboard for board:", boardFilter);
       const data = await getLeaderboard({ board: boardFilter });
-      console.log("[Leaderboard] Got data:", data?.length, data?.slice(0, 3));
       const meInList = data.some((p) => p.uid === userProfileRef.current?.uid);
       if (!meInList && userProfileRef.current?.uid) {
         data.push({
