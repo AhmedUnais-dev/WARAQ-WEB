@@ -582,6 +582,13 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
     const existingHist = await tx.get(histRef);
     if (existingHist.exists) {
       const e = existingHist.data();
+      // DIAGNOSTIC: dump the entire squatting doc (all keys + values + path)
+      // so we can identify what creates blank history docs at fresh ids.
+      console.log("[WARAQ] DIAG existing hist doc at", histRef.path, {
+        keys: e ? Object.keys(e) : null,
+        full: e,
+        json: JSON.stringify(e ?? null),
+      });
       if (e?.subject === safeSubject && e?.score === score && e?.points === earnedPoints) {
         console.log("[WARAQ] Quiz save skipped — duplicate quizId", docId);
         return;
