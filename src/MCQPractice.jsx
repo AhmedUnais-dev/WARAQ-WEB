@@ -94,7 +94,7 @@ function normalizeQuestion(parsed, source, difficulty) {
 const SUBJECT_GRADE_MAP = {
   "Physics": [9], "Chemistry": [9], "Biology": [9], "Mathematics": [9],
   "English": [9], "Urdu": [9], "Islamiyat": [9], "Computer Science": [9],
-  "Pakistan Studies": [10, 12], "Economics": [11, 12], "Statistics": [11, 12],
+  "Sindhi": [10], "Pakistan Studies": [10, 12], "Economics": [11, 12], "Statistics": [11, 12],
 };
 function autoTag(q, grade, difficulty) {
   if (!q) return q;
@@ -122,7 +122,18 @@ async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK", 
   const avoidSection = avoidTexts.length
     ? `\n\nDO NOT generate any question that repeats these previously-seen questions:\n${avoidTexts.slice(0, 8).map((t) => `- ${String(t).slice(0, 120)}`).join("\n")}`
     : "";
-  const prompt = `You are a ${subject} exam question generator for the ${board} (Sindh Board) Class ${grade} curriculum. Generate exactly 1 multiple-choice question that is STRICTLY about ${subject}, specifically about the topic "${chapter}". Do NOT generate a question about any other subject or topic.\n\nRequirements:\n- Exactly 4 options, and exactly ONE must be the single correct answer.\n- The options must be plausible and not obviously wrong.\n- The correct answer index must be an integer 0-3.\n- Include a brief 1-2 sentence explanation.\n- Difficulty: ${diffLabel}.\n\nReturn ONLY valid JSON, with no extra text:\n${JSON.stringify({ question: "...", options: ["A)...", "B)...", "C)...", "D)..."], correct: 0, explanation: "..." })}
+  const scriptRule = ["Urdu", "Sindhi"].includes(subject)
+    ? `- Write the question, ALL four options AND the explanation in ${subject === "Sindhi" ? "Sindhi" : "Urdu"} (Nastaliq/Arabic script). No English words and no Roman Urdu anywhere in the JSON values.`
+    : "";
+  const engRule =
+    subject === "Islamiyat"
+      ? "- Write the question, ALL four options AND the explanation in plain ENGLISH (Islamic terms like Quran, Hadith, Salah stay in normal English spellings). Never write in Urdu script."
+      : "";
+  const mathRule =
+    subject === "Mathematics"
+      ? "- Solve the problem yourself, step by step, BEFORE writing the options, and re-check the arithmetic. Only use topics from the Class " + grade + " Sindh Board textbook — never university-level or other-board concepts."
+      : "";
+  const prompt = `You are a ${subject} exam question generator for the ${board} (Sindh Board) Class ${grade} curriculum. Generate exactly 1 multiple-choice question that is STRICTLY about ${subject}, specifically about the topic "${chapter}". Do NOT generate a question about any other subject or topic.\n\nSyllabus rules:\n- Use ONLY topics from the Class ${grade} Sindh Board (STBB/BSEK) textbook. Never use out-of-syllabus, advanced, or other boards' topics.\n- Board-exam style MCQ that a Class ${grade} student would actually face in the board paper.\n${mathRule}\n${scriptRule}\n${engRule}\n\nRequirements:\n- Exactly 4 options, and exactly ONE must be the single correct answer.\n- The options must be plausible and not obviously wrong.\n- The correct answer index must be an integer 0-3, placed at a RANDOM position (never always A or C).\n- Include a brief 1-2 sentence explanation.\n- Difficulty: ${diffLabel}.\n\nReturn ONLY valid JSON, with no extra text:\n${JSON.stringify({ question: "...", options: ["A)...", "B)...", "C)...", "D)..."], correct: 0, explanation: "..." })}
 ${avoidSection}`;
 
   const token = await getAuthIdToken();
@@ -140,8 +151,21 @@ ${avoidSection}`;
     if (!res.ok) return null;
     const data = await res.json();
     if (!data?.ok || !data.text) return null;
-    const parsed = JSON.parse(data.text.replace(/```json\n?/g, "").replace(/```/g, "").trim());
-    return normalizeQuestion(parsed, "ai", difficulty);
+    const raw = data.text.replace(/```json\n?/g, "").replace(/```/g, "").trim();
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      // Salvage: models sometimes wrap the JSON in extra prose.
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (!m) return null;
+      try { parsed = JSON.parse(m[0]); } catch { return null; }
+    }
+    const out = normalizeQuestion(parsed, "ai", difficulty);
+    // Keep Islamiyat quizzes consistently in English (old Urdu generations
+    // are already saved in the pools; see isMostlyUrduScript).
+    if (out && subject === "Islamiyat" && isMostlyUrduScript(`${out.question} ${out.options.join(" ")}`)) return null;
+    return out;
   } catch {
     return null;
   }
@@ -156,6 +180,30 @@ function saveToPool(q) {
   }
 }
 function normText(s) { return String(s || "").trim().toLowerCase(); }
+
+// Shuffle a question's options per serve: LLMs put the correct answer at A/C
+// far too often (~70% by observation) and static pool questions repeat the
+// same slot. Stats are unaffected — saveQuizResult only stores aggregates.
+function shuffleOptions(q) {
+  if (!q || !Array.isArray(q.options) || q.options.length < 2) return q;
+  const order = q.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const correct = order.indexOf(q.correct);
+  return { ...q, options: order.map((i) => q.options[i]), correct: correct < 0 ? 0 : correct };
+}
+
+// True when a string is mostly Urdu/Arabic script. Used to keep Islamiyat
+// quizzes consistently in English even though Urdu AI generations from the
+// past are already saved in the shared/local pools.
+function isMostlyUrduScript(s) {
+  const t = String(s || "");
+  const arabic = (t.match(/[\u0600-\u06FF\u0750-\u077F]/g) || []).length;
+  const letters = (t.match(/[A-Za-z\u0600-\u06FF\u0750-\u077F]/g) || []).length;
+  return letters > 0 && arabic / letters > 0.4;
+}
 
 // ── Per-user "already seen" memory (localStorage) so quizzes avoid repeats. ──
 const SEEN_KEY = (uid) => `waraq_seen_questions_${uid || "anon"}`;
@@ -187,6 +235,9 @@ async function getFromPool(subject, grade, difficulty, seenNorm = []) {
   const byDifficulty = (q) => !q.difficulty || String(q.difficulty).toLowerCase() === String(difficulty).toLowerCase();
   const bySubject = (q) => q.subject === subject;
   const unseen = (q) => !seenNorm.includes(normText(q.question));
+  // Islamiyat must stay English-only even if Urdu AI questions linger in the
+  // shared pool (they were generated before the language rule existed).
+  const langOK = (q) => subject !== "Islamiyat" || !isMostlyUrduScript(`${q.question} ${String(q.options || []).join(" ")}`);
 
   // Shared pool (Firestore) first — grows over time across all users.
   let shared = [];
@@ -196,7 +247,7 @@ async function getFromPool(subject, grade, difficulty, seenNorm = []) {
 
   // Dedup across sources by normalized question text.
   const byText = new Map();
-  [...shared, ...localFiltered, ...staticFiltered].forEach((q) => {
+  [...shared, ...localFiltered, ...staticFiltered].filter(langOK).forEach((q) => {
     const key = normText(q.question);
     if (!byText.has(key)) byText.set(key, q);
   });
@@ -204,7 +255,7 @@ async function getFromPool(subject, grade, difficulty, seenNorm = []) {
   if (combined.length === 0) {
     // Relaxed: try subject + grade only (ignore difficulty)
     const relaxedSet = new Map();
-    [...shared, ...getPool().filter((q) => bySubject(q) && byGrade(q)), ...MCQ_POOL.filter((q) => bySubject(q) && byGrade(q))].forEach((q) => {
+    [...shared, ...getPool().filter((q) => bySubject(q) && byGrade(q)), ...MCQ_POOL.filter((q) => bySubject(q) && byGrade(q))].filter(langOK).forEach((q) => {
       const key = normText(q.question);
       if (!relaxedSet.has(key)) relaxedSet.set(key, q);
     });
@@ -362,10 +413,12 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         const batch = [];
         for (let k = i; k < Math.min(i + BATCH, numQ); k++) {
           const ch = noChapters ? { name: "General" } : chapters[k % chapters.length];
-          batch.push(
-            generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently, selectedModel)
-              .then((q) => ({ q, ch }))
-          );
+          // One silent retry per question: a single flaky AI response used to
+          // shrink the whole quiz (e.g. 5 Sindhi questions → 2) because
+          // normalizeQuestion drops anything malformed.
+          const ask = () =>
+            generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently, selectedModel);
+          batch.push(ask().then((q) => (q ? { q, ch } : ask().then((q2) => ({ q: q2, ch })))));
         }
         const results = await Promise.all(batch);
         if (cancelRef.current) return;
@@ -430,7 +483,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
       setGenText("Questions ready!");
       await new Promise((resolve) => setTimeout(resolve, 800));
 
-      setQuestions(pickRandom(generated, Math.min(numQ, generated.length)));
+      setQuestions(pickRandom(generated.map(shuffleOptions), Math.min(numQ, generated.length)));
       setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(QUESTION_SECONDS);
       quizIdRef.current = null; // fresh result ID per quiz — Retry must not reuse the old one
       setStep("quiz");
