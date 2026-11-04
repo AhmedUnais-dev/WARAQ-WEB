@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { G, STREAMS as THEME_STREAMS, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import { saveQuizResult, getAuthIdToken, getSharedPool, backfillSharedPool, getUserProfile } from "./firebase";
+import { timeoutSignal } from "./timeoutSignal";
 import { MCQ_POOL } from "./mcqPool";
 import MascotLoader from "./MascotLoader";
 import "./MCQPractice.css";
@@ -30,6 +31,7 @@ const SUBJECT_ICONS = {
   "Computer Science": "\uD83D\uDCBB", "Economics": "\uD83D\uDCC8", "Statistics": "\uD83D\uDCCA",
   "Accounting": "\uD83D\uDCB0", "Commerce": "\uD83C\uDFEA", "Banking": "\uD83C\uDFE6",
   "Business Mathematics": "\uD83D\uDCCA", "Commercial Geography": "\uD83D\uDDFA\uFE0F", "Business Statistics": "\uD83D\uDCCA",
+  "Sindhi": "\uD83D\uDCD9",
 };
 
 const DIFFICULTY_OPTIONS = [
@@ -115,6 +117,11 @@ function autoTag(q, grade, difficulty) {
   return out;
 }
 
+// Sentinel returned when the server answers 429 (per-minute AI limit) — the
+// caller must NOT burn its one silent retry on a limit that won't clear in
+// the next second.
+const RATE_LIMITED = Object.freeze({ rateLimited: true });
+
 async function generateMCQ(subject, chapter, grade, difficulty, board = "BSEK", avoidTexts = [], model = "flare") {
   const diffLabel = difficulty === "easy" ? "easy (basic concept recall)" : difficulty === "hard" ? "hard (application-level, tricky options)" : "medium (standard board exam level)";
   // avoidTexts is kept NEWEST-FIRST by the caller (this quiz's own questions
@@ -146,8 +153,9 @@ ${avoidSection}`;
       body: JSON.stringify({ prompt, subject, grade, difficulty, chapter, model }),
       // Server may try primary AI (8s) + fallback provider (8s); 10s would
       // abort mid-fallback and waste the generation.
-      signal: AbortSignal.timeout(18000),
+      signal: timeoutSignal(18000),
     });
+    if (res.status === 429) return RATE_LIMITED;
     if (!res.ok) return null;
     const data = await res.json();
     if (!data?.ok || !data.text) return null;
@@ -172,10 +180,12 @@ ${avoidSection}`;
 }
 
 function getPool() { try { return JSON.parse(localStorage.getItem("waraq_mcq_pool") || "[]"); } catch { return []; } }
-function saveToPool(q) {
+function saveToPool(q, grade) {
   const pool = getPool();
   if (!pool.some((p) => p.question === q.question)) {
-    pool.push({ ...autoTag(q), savedAt: Date.now() });
+    // Pass the class along — autoTag without a grade tagged every locally
+    // saved AI question as class 9.
+    pool.push({ ...autoTag(q, grade), savedAt: Date.now() });
     localStorage.setItem("waraq_mcq_pool", JSON.stringify(pool));
   }
 }
@@ -232,9 +242,17 @@ function rememberSeen(uid, questionText) {
 async function getFromPool(subject, grade, difficulty, seenNorm = []) {
   const g = parseInt(grade);
   const byGrade = (q) => !q.grades || q.grades.includes(g);
-  const byDifficulty = (q) => !q.difficulty || String(q.difficulty).toLowerCase() === String(difficulty).toLowerCase();
+  // Missing difficulty means "unrated" — treat it as medium so 19 legacy
+  // entries stop leaking into every difficulty tier.
+  const byDifficulty = (q) => String(q.difficulty || "medium").toLowerCase() === String(difficulty).toLowerCase();
   const bySubject = (q) => q.subject === subject;
   const unseen = (q) => !seenNorm.includes(normText(q.question));
+  // Entries from localStorage / the shared pool are never re-validated on the
+  // way in — a malformed row (wrong `correct` index, <4 options) would break
+  // answer checking mid-quiz.
+  const valid = (q) => !!q && typeof q.question === "string" && q.question.trim() !== ""
+    && Array.isArray(q.options) && q.options.length === 4
+    && Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3;
   // Islamiyat must stay English-only even if Urdu AI questions linger in the
   // shared pool (they were generated before the language rule existed).
   const langOK = (q) => subject !== "Islamiyat" || !isMostlyUrduScript(`${q.question} ${String(q.options || []).join(" ")}`);
@@ -247,15 +265,20 @@ async function getFromPool(subject, grade, difficulty, seenNorm = []) {
 
   // Dedup across sources by normalized question text.
   const byText = new Map();
-  [...shared, ...localFiltered, ...staticFiltered].filter(langOK).forEach((q) => {
+  [...shared, ...localFiltered, ...staticFiltered].filter((q) => valid(q) && langOK(q)).forEach((q) => {
     const key = normText(q.question);
     if (!byText.has(key)) byText.set(key, q);
   });
   const combined = [...byText.values()].filter((q) => unseen(q));
   if (combined.length === 0) {
-    // Relaxed: try subject + grade only (ignore difficulty)
+    // Relaxed: try subject + grade only (ignore difficulty) — INCLUDING the
+    // shared pool, which was previously only ever fetched with difficulty baked
+    // into its key, so a hard quiz with an empty local bank never saw the
+    // plenty-of-medium shared content.
+    let relaxedShared = [];
+    try { relaxedShared = await getSharedPool(subject, grade, null); } catch { }
     const relaxedSet = new Map();
-    [...shared, ...getPool().filter((q) => bySubject(q) && byGrade(q)), ...MCQ_POOL.filter((q) => bySubject(q) && byGrade(q))].filter(langOK).forEach((q) => {
+    [...relaxedShared.filter(byGrade), ...getPool().filter((q) => bySubject(q) && byGrade(q)), ...MCQ_POOL.filter((q) => bySubject(q) && byGrade(q))].filter((q) => valid(q) && langOK(q)).forEach((q) => {
       const key = normText(q.question);
       if (!relaxedSet.has(key)) relaxedSet.set(key, q);
     });
@@ -296,6 +319,8 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
   const [timeLeft, setTimeLeft] = useState(QUESTION_SECONDS);
   const [answers, setAnswers] = useState([]);
   const [saveStatus, setSaveStatus] = useState(null);
+  const [genError, setGenError] = useState(""); // why generation bounced back to the count step
+  const [shortfall, setShortfall] = useState(0); // requested − served questions on the last quiz
   const [selectedModel, setSelectedModel] = useState(loadMcqModel);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [genProgress, setGenProgress] = useState(0);
@@ -305,9 +330,9 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
   const timerRef = useRef(null);
   const pendingTimeRef = useRef(null);
   const cancelRef = useRef(false);
+  const runIdRef = useRef(0); // generation run token — stale runs must not touch state
   const nextQuestionRef = useRef(null);
   const scheduleNextRef = useRef(null);
-  const quizIdRef = useRef(null);
   const modelPillRef = useRef(null);
   const modelMenuRef = useRef(null);
 
@@ -329,11 +354,11 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
       if (localStorage.getItem(flagKey)) return;
       const local = getPool();
       if (local.length === 0) { localStorage.setItem(flagKey, "empty"); return; }
-      backfillSharedPool(local.map((q) => autoTag(q))).then((saved) => {
+      backfillSharedPool(local.map((q) => autoTag(q, user?.grade))).then((saved) => {
         localStorage.setItem(flagKey, String(saved));
       }).catch(() => { /* retry next mount */ });
     } catch { /* ignore */ }
-  }, [user?.uid]);
+  }, [user?.uid, user?.grade]);
 
   // Close the model dropdown when clicking outside
   useEffect(() => {
@@ -355,17 +380,32 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
     try { localStorage.setItem(MCQ_MODEL_KEY, key); } catch { /* storage unavailable */ }
   };
 
-  // Timer
+  // Timer — the updater stays PURE: React may double-invoke it (StrictMode),
+  // so clearInterval/scheduleNext belong out here, not inside setState.
   useEffect(() => {
     if (step !== "quiz") return;
     timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) { clearInterval(timerRef.current); scheduleNextRef.current?.(500); return 0; }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(timerRef.current);
   }, [step, current]);
+
+  // Expiry: timeLeft hit 0 → stop ticking and advance (counts as unanswered).
+  // scheduleNextRef clears any prior pending advance, so an answer landing in
+  // the same window can't double-advance.
+  useEffect(() => {
+    if (step === "quiz" && timeLeft === 0) {
+      clearInterval(timerRef.current);
+      scheduleNextRef.current?.(500);
+    }
+  }, [timeLeft, step]);
+
+  // Unmount: kill any scheduled nextQuestion (the 800ms celebration or an
+  // answer's 1.5s delay) so it can't fire into a dead component.
+  useEffect(() => () => {
+    if (pendingTimeRef.current) clearTimeout(pendingTimeRef.current);
+    if (timerRef.current) clearInterval(timerRef.current);
+  }, []);
 
   // Smooth progress creep during generation — the bar moves with wall-clock
   // time but never passes the questions actually generated (genDone/genTotal).
@@ -382,9 +422,16 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
 
   const startQuiz = async (count) => {
     const numQ = count ?? selectedCount;
+    // Run-scoped cancel token: cancelRef alone was reset by the NEXT startQuiz,
+    // so a cancelled generation could wake up mid-new-quiz and push questions
+    // into the wrong run's UI.
+    const runId = ++runIdRef.current;
+    const cancelled = () => cancelRef.current || runId !== runIdRef.current;
     setStep("generating");
     cancelRef.current = false;
     setSaveStatus(null);
+    setGenError("");
+    setShortfall(0);
     setGenProgress(0);
     setGenDone(0);
     setGenTotal(numQ);
@@ -407,38 +454,48 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
       // Generate in small parallel batches: ~4× faster than one-by-one while
       // staying well inside /api/ai-mcq's burst limit (60/min) and quotas.
       const BATCH = 4;
+      let sawRateLimit = false;
       setGenText(`Writing question 1 of ${numQ}…`);
-      for (let i = 0; i < numQ; i += BATCH) {
-        if (cancelRef.current) return;
+      for (let i = 0; i < numQ && !sawRateLimit; i += BATCH) {
+        if (cancelled()) return;
         const batch = [];
         for (let k = i; k < Math.min(i + BATCH, numQ); k++) {
           const ch = noChapters ? { name: "General" } : chapters[k % chapters.length];
           // One silent retry per question: a single flaky AI response used to
           // shrink the whole quiz (e.g. 5 Sindhi questions → 2) because
-          // normalizeQuestion drops anything malformed.
+          // normalizeQuestion drops anything malformed. Never retry a 429 —
+          // the per-minute limit won't clear inside the retry window.
           const ask = () =>
             generateMCQ(selectedSubject, ch.name, selectedClass, selectedDifficulty, user?.board || "BSEK", avoidRecently, selectedModel);
-          batch.push(ask().then((q) => (q ? { q, ch } : ask().then((q2) => ({ q: q2, ch })))));
+          batch.push(ask().then((q) => {
+            if (q && q.rateLimited) return { rl: true, ch };
+            if (q) return { q, ch };
+            return ask().then((q2) => (q2 && q2.rateLimited ? { rl: true, ch } : { q: q2, ch }));
+          }));
         }
         const results = await Promise.all(batch);
-        if (cancelRef.current) return;
-        for (const { q, ch } of results) {
+        if (cancelled()) return;
+        for (const { q, ch, rl } of results) {
+          if (rl) { sawRateLimit = true; continue; }
           if (q) {
             q.subject = selectedSubject;
             q.chapter = ch.name;
             generated.push(q);
             setGenDone(generated.length);
-            rememberSeen(user?.uid, q.question);
+            // No rememberSeen here — questions are only marked seen when they
+            // are actually served (nextQuestion), so cancelling a generation
+            // no longer burns them out of the rotation forever.
             // Newest-first: the avoid list handed to the AI is slice(0, 8), so
             // this quiz's own questions must stay at the FRONT. Previously they
             // were appended past the slice window — later batches/beyond question
             // 3 never saw them and could happily repeat the same question.
             avoidRecently.unshift(q.question);
-            try { saveToPool(q); } catch { /* storage full */ }
+            try { saveToPool(q, selectedClass); } catch { /* storage full */ }
           }
         }
         setGenText(`Writing question ${Math.min(i + BATCH, numQ)} of ${numQ}…`);
       }
+      if (sawRateLimit) setGenText("AI rate limit hit — finishing from the question bank…");
 
       // Self-dedup: questions inside one parallel batch can't see each other
       // in the avoid list (they resolve together), so the AI can still hand
@@ -458,36 +515,46 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
       if (generated.length < numQ) {
         setGenText("Topping up from the question bank…");
         const poolQs = await poolPromise; // usually already resolved by now
+        if (cancelled()) return; // the await above is another yield point
         const available = poolQs.filter((q) => !genTexts.has(normText(q.question)));
         const fill = pickRandom(available, numQ - generated.length);
-        fill.forEach((q, k) => {
-          if (!q.chapter) q.chapter = noChapters ? "General" : chapters[(generated.length + k) % chapters.length].name;
-          generated.push(q);
-          genTexts.add(normText(q.question));
-          rememberSeen(user?.uid, q.question);
+        fill.forEach((q) => {
+          // Copy — pool entries come by reference from the static/local pools,
+          // and rotating in a chapter the question was never written for fed
+          // fake chapter attribution into WeakSpotRadar.
+          const filled = { ...q, chapter: q.chapter || "General" };
+          generated.push(filled);
+          genTexts.add(normText(filled.question));
         });
       }
 
       if (generated.length === 0) {
-        generated.push({
-          question: `No ${selectedSubject} questions available right now. Try again in a moment.`,
-          options: ["OK", "Retry", "Back", "\u2014"], correct: 0, explanation: "Please try again.",
-          subject: selectedSubject, chapter: "General", source: "empty",
-        });
+        // Nothing from AI or the bank — bounce back with the reason instead of
+        // showing a fake "No questions available" question as question 1.
+        setGenError(sawRateLimit
+          ? "You've hit the AI rate limit and the question bank is empty for this subject/class. Try again in a minute."
+          : `Couldn't get any ${selectedSubject} questions for Class ${selectedClass}. Check your connection and try again.`);
+        setStep("count");
+        return;
       }
 
-      if (cancelRef.current) return;
+      if (cancelled()) return;
       // Brief celebration so the mascot can land + confetti before the quiz.
       setGenDone(numQ);
       setGenProgress(100);
       setGenText("Questions ready!");
       await new Promise((resolve) => setTimeout(resolve, 800));
+      if (cancelled()) return; // cancelled during the celebration — don't swap into a dead quiz
 
-      setQuestions(pickRandom(generated.map(shuffleOptions), Math.min(numQ, generated.length)));
+      const served = Math.min(numQ, generated.length);
+      setShortfall(numQ - served);
+      setQuestions(pickRandom(generated.map(shuffleOptions), served));
       setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(QUESTION_SECONDS);
-      quizIdRef.current = null; // fresh result ID per quiz — Retry must not reuse the old one
       setStep("quiz");
-    } catch {
+    } catch (err) {
+      if (cancelled()) return;
+      console.error("[MCQPractice] startQuiz failed:", err?.code || err?.message || err);
+      setGenError("Something went wrong while writing your questions. Check your connection and try again.");
       setStep("count");
     }
   };
@@ -496,9 +563,9 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
 
   const persistResult = async (uid, finalScore, earnedPoints) => {
     setSaveStatus("saving");
-    
-    // Always generate fresh quizId at START of persistResult to prevent cross-call duplication
-    quizIdRef.current = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    // Fresh ID per persist call — a plain local beats the old ref: no state
+    // left behind between quizzes (Retry could reuse the previous result's ID).
+    const quizId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     
     for (let tries = 2; tries > 0; tries--) {
       try {
@@ -508,7 +575,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         const mainChapter = Object.entries(chapCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "General";
         // Streak fields are written inside saveQuizResult's transaction —
         // rules reject standalone streak updates (permission-denied).
-        await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints, mainChapter, quizIdRef.current);
+        await saveQuizResult(uid, selectedSubject, finalScore, questions.length, selectedClass, earnedPoints, mainChapter, quizId);
         // Refresh user profile so leaderboard points update immediately
         if (onUserUpdate) {
           try {
@@ -516,8 +583,6 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             if (fresh) onUserUpdate(fresh);
           } catch { /* ignore */ }
         }
-        // Clear quizId after successful save
-        quizIdRef.current = null;
         setSaveStatus("saved");
         return;
       } catch (err) {
@@ -526,8 +591,6 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         if (tries > 1) await new Promise((r) => setTimeout(r, 3000));
       }
     }
-    // Clear quizId on final failure too
-    quizIdRef.current = null;
     setSaveStatus("error");
   };
 
@@ -547,8 +610,8 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         const ptsPerQ = POINTS_PER_Q[selectedDifficulty] || 10;
         persistResult(user.uid, finalScore, finalScore * ptsPerQ);
       } else {
-        console.error("[MCQPractice] No user uid at quiz end");
-        setSaveStatus("error");
+        // Guest practice — nothing to save; not an error.
+        setSaveStatus("guest");
       }
     } else setCurrent((prev) => prev + 1);
   };
@@ -570,9 +633,11 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
 
   const reset = () => {
     if (pendingTimeRef.current) clearTimeout(pendingTimeRef.current);
+    runIdRef.current++; // invalidate any straggling generation run
     setStep("class"); setSelectedClass(null); setSelectedStream(null); setSelectedSubject(null);
     setSelectedDifficulty(null); setSelectedCount(null); setQuestions([]);
-    setCurrent(0); setSelected(null); setScore(0); setAnswers([]); setSaveStatus(null); quizIdRef.current = null;
+    setCurrent(0); setSelected(null); setScore(0); setAnswers([]); setSaveStatus(null);
+    setGenError(""); setShortfall(0);
   };
 
   const STEPS = needsStream ? ["Class", "Stream", "Subject", "Difficulty", "Questions"] : STEPS_BASE;
@@ -641,6 +706,13 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
               }
               return (
                 <div key={idx} onClick={() => handleAnswer(idx)}
+                  role="button" tabIndex={selected !== null ? -1 : 0}
+                  onKeyDown={(e) => {
+                    if (selected !== null) return;
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleAnswer(idx); }
+                    else if (e.key === "ArrowDown" || e.key === "ArrowRight") e.currentTarget.parentElement?.children[(idx + 1) % q.options.length]?.focus();
+                    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") e.currentTarget.parentElement?.children[(idx + q.options.length - 1) % q.options.length]?.focus();
+                  }}
                   style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 10, border: `1px solid ${border}`, background: bg, cursor: selected !== null ? "default" : "pointer", fontSize: 13.5, color, fontWeight: 500, transition: "all 0.15s" }}>
                   <div style={{ width: 24, height: 24, borderRadius: 6, border: `1px solid ${border}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
                     {selected !== null && isCorrect ? <IconCheck /> : selected !== null && isSelected ? <IconX /> : String.fromCharCode(65 + idx)}
@@ -699,6 +771,12 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>{selectedSubject} · {selectedClass}th · {selectedDifficulty} ({ptsPerQ} pts/q)</div>
           </div>
 
+          {shortfall > 0 && (
+            <div style={{ background: "#FFF8E1", border: "1px solid #F5E6B8", borderRadius: 10, padding: "10px 14px", marginBottom: 16, fontSize: 12, color: "#8A6D1A", textAlign: "center" }}>
+              The AI and your question bank only had {questions.length} of {selectedCount} questions for this selection — a shorter quiz, scored the same way.
+            </div>
+          )}
+
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 20 }}>
             {[
               { label: "Correct", value: score, color: "#22C77A", bg: "#EEFBF3" },
@@ -717,6 +795,8 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             <div>
               {saveStatus === "error" ? (
                 <div style={{ fontSize: 13, fontWeight: 600, color: "#F04A4A" }}>Couldn't save your result. Please try again.</div>
+              ) : saveStatus === "guest" ? (
+                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>Practice mode — sign in to save your score and points.</div>
               ) : saveStatus === "saving" ? (
                 <div style={{ fontSize: 13, fontWeight: 600, color: "#F5A623" }}>+{pts} points saving...</div>
               ) : (
@@ -748,7 +828,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             <div onClick={reset} style={{ padding: "10px 20px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--card)", color: "var(--text)", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
               Try another subject
             </div>
-            <div onClick={() => { setStep("generating"); startQuiz(); }} style={{ padding: "10px 20px", borderRadius: 8, background: G, color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+            <div onClick={() => startQuiz()} style={{ padding: "10px 20px", borderRadius: 8, background: G, color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
               Retry {selectedSubject}
             </div>
           </div>
@@ -969,6 +1049,11 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             {step === "count" && (
               <>
                 <div className="mcq-step-heading">Step {(needsStream ? 5 : 4)} — <strong>Number of questions</strong></div>
+                {genError && (
+                  <div style={{ background: "#FEF0EE", border: "1px solid #F5C6C0", borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: 12.5, fontWeight: 500, color: "#F04A4A" }}>
+                    {genError}
+                  </div>
+                )}
                 <div className="mcq-count-grid">
                   {QUESTION_COUNTS.map((n) => (
                     <div key={n} className="mcq-count-card"

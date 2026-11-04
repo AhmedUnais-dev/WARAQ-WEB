@@ -44,7 +44,7 @@ export default function MascotLoader({
 
   // Real progress from props; optional smooth override keeps the bar creeping
   // between slow AI questions (still capped at the true generated/total).
-  const realPct = Math.min(100, Math.round((generated / total) * 100));
+  const realPct = total > 0 ? Math.min(100, Math.round((generated / total) * 100)) : 0;
   const progressPct = Math.max(realPct, Math.min(100, Math.round(progressPercent ?? 0)));
 
   return (

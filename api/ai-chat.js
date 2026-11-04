@@ -38,20 +38,27 @@ export default async function handler(req, res) {
   if (!auth) return sendError(res, 401, "Unauthorized");
   if (!requireVerifiedEmail(auth, res)) return;
 
-  // In-memory burst guard (fast, cheap).
-  const burst = await rateLimitUser(auth.uid, { max: 30, windowMs: 60000 });
+  // In-memory burst guard (fast, cheap). Key namespaced so chat and MCQ
+  // generation don't share one counter with two different ceilings.
+  const burst = await rateLimitUser(`chat:${auth.uid}`, { max: 30, windowMs: 60000 });
   if (!burst.ok) {
     return res.status(429).json({ ok: false, error: "Rate limit exceeded. Slow down a bit." });
   }
 
   let body;
   try {
-    body = await readBody(req);
+    // 64KB: 16 turns of 1000-char user text + uncapped assistant replies can
+    // exceed the 16KB default, which permanently 413'd long chats.
+    body = await readBody(req, 64 * 1024);
   } catch {
     return sendError(res, 413, "Payload too large");
   }
 
-  const raw = Array.isArray(body.messages) ? body.messages.slice(-MAX_HISTORY_TURNS) : [];
+  // Drop null/non-object entries before mapping — `[null]` used to throw after
+  // quota had already been consumed (500 instead of 4xx).
+  const raw = (Array.isArray(body.messages) ? body.messages : [])
+    .filter((m) => m && typeof m === "object")
+    .slice(-MAX_HISTORY_TURNS);
   if (raw.length === 0) return sendError(res, 400, "No messages provided");
 
   const model = VALID_MODELS.includes(body.model) ? body.model : "apex";
@@ -110,9 +117,13 @@ export default async function handler(req, res) {
   }
 
   if (!reply) {
-    return res.status(200).json({
-      ok: true,
-      text: "I'm having trouble connecting right now. Please check your internet and try again.",
+    // Both providers failed — a server error, not a successful reply. The old
+    // 200/ok:true made the client render a canned apology as a real answer and
+    // hid the failure from any monitoring. Client already falls back to its
+    // own generic message when ok !== true.
+    return res.status(502).json({
+      ok: false,
+      error: "AI provider unavailable. Please try again in a moment.",
     });
   }
 

@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import "./AITutor.css";
 import { getAuthIdToken } from "./firebase";
+import { timeoutSignal } from "./timeoutSignal";
 
 const MAX_HISTORY_TURNS = 16;
 const MAX_CHATS = 10;
@@ -49,7 +50,7 @@ function BrandMark({ size = 22 }) {
   );
 }
 
-async function askAI(messages, user, model) {
+async function askAI(messages, user, model, signal) {
   const trimmed = messages.slice(-MAX_HISTORY_TURNS);
   const token = await getAuthIdToken();
   if (!token) return { text: "Sign in to chat with the AI Tutor." };
@@ -57,8 +58,16 @@ async function askAI(messages, user, model) {
     const res = await fetch("/api/ai-chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ messages: trimmed, user, model }),
-      signal: AbortSignal.timeout(20000),
+      // Only the fields /api/ai-chat reads (grade/stream) — never ship the
+      // whole profile (school, email, points, streaks) to the API.
+      body: JSON.stringify({
+        messages: trimmed,
+        user: user ? { grade: user.grade, stream: user.stream } : user,
+        model,
+      }),
+      // Caller owns the abort (20s timeout + unmount cancel); the helper is a
+      // fallback for old WebViews without AbortSignal.timeout.
+      signal: signal || timeoutSignal(20000),
     });
     const data = await res.json().catch(() => null);
     if (res.status === 429) {
@@ -70,11 +79,24 @@ async function askAI(messages, user, model) {
       }
       return { text: "You're sending too many messages. Please wait a moment." };
     }
+    // Specific statuses before the generic "check your internet" fallback —
+    // a dropped session is not a connectivity problem.
+    if (res.status === 401) {
+      return { text: "Your session has expired. Sign in again to keep chatting with the AI Tutor." };
+    }
+    if (res.status === 400) {
+      return { text: data?.error || "That message couldn't be processed. Try rephrasing your question." };
+    }
     if (data?.ok && data.text) {
       return { text: data.text, fallback: !!data.fallback, used: data.used || model };
     }
     return { text: "I'm having trouble connecting right now. Please check your internet and try again." };
   } catch {
+    if (signal?.aborted) {
+      // Our 20s controller fired (timeout) or the tutor unmounted — the
+      // caller decides whether to surface this.
+      return { text: "This is taking too long. Please try again.", timedOut: true };
+    }
     return { text: "I'm having trouble connecting right now. Please check your internet and try again." };
   }
 }
@@ -118,6 +140,17 @@ export default function AITutor({ user, onHome }) {
   const pillRef = useRef(null);
   const menuRef = useRef(null);
   const chatEnd = useRef(null);
+  // In-flight request: abort on unmount (don't waste the API call or touch
+  // state on a dead component) and enforce the 20s timeout from here.
+  const abortRef = useRef(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true; // StrictMode re-runs mount after cleanup
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
   const messages = activeChat?.messages || [];
@@ -180,17 +213,19 @@ export default function AITutor({ user, onHome }) {
       if (activeChatId) updateChat(activeChatId, (c) => ({ messages: [...c.messages, { role: "assistant", text: "Message too long. Please keep questions under 1000 characters." }] }));
       return;
     }
-    setInput("");
-    setMenuOpen(false);
 
     let chatId = activeChatId;
     if (!chatId || !chats.find((c) => c.id === chatId)) {
+      // Clear the input only AFTER this guard — the old order wiped the
+      // user's typed message without sending it when the chat cap was hit.
       if (chats.length >= MAX_CHATS) return;
       chatId = makeId();
       const chat = { id: chatId, title: "New chat", messages: [] };
       setChats((prev) => [chat, ...prev]);
       setActiveChatId(chatId);
     }
+    setInput("");
+    setMenuOpen(false);
 
     const userMsg = { role: "user", text: value };
     updateChat(chatId, (c) => ({
@@ -198,12 +233,18 @@ export default function AITutor({ user, onHome }) {
       title: c.messages.length === 0 ? chatTitle([userMsg]) : c.title,
     }));
     setLoading(true);
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
       const currentMsgs = chats.find((c) => c.id === chatId)?.messages || [];
-      const reply = await askAI([...currentMsgs, userMsg], user, selectedModel);
+      const reply = await askAI([...currentMsgs, userMsg], user, selectedModel, ctrl.signal);
+      if (!mountedRef.current) return;
       updateChat(chatId, (c) => ({ messages: [...c.messages, { role: "assistant", text: reply.text }] }));
     } finally {
-      setLoading(false);
+      clearTimeout(timer);
+      if (abortRef.current === ctrl) abortRef.current = null;
+      if (mountedRef.current) setLoading(false);
     }
   };
 
@@ -399,7 +440,7 @@ export default function AITutor({ user, onHome }) {
           </div>
         </div>
 
-        <div className="sb-newchat" onClick={newChat} disabled={chats.length >= MAX_CHATS}>
+        <div className="sb-newchat" onClick={newChat} disabled={chats.length >= MAX_CHATS} aria-disabled={chats.length >= MAX_CHATS}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M12 5v14M5 12h14" />
           </svg>

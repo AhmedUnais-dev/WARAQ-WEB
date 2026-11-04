@@ -42,7 +42,7 @@ export default function PrivacyPolicy({ onClose }) {
           <h3>4. Where Your Data Is Stored</h3>
           <ul>
             <li><strong>Firebase (cloud):</strong> your account, quiz results, and leaderboard profile</li>
-            <li><strong>Your browser (localStorage):</strong> chat history, AI model preference, streak cache, and anti-repeat lists</li>
+            <li><strong>Your browser (localStorage):</strong> chat history, AI model preference, question pool, anti-repeat lists, and app preferences (theme, onboarding)</li>
           </ul>
           <p>Clearing your browser data will remove local storage items but not your account or quiz history.</p>
 
@@ -50,7 +50,7 @@ export default function PrivacyPolicy({ onClose }) {
           <ul>
             <li>Firebase Security Rules ensure you can only read/write your own data</li>
             <li>Server-side data validation blocks stat tampering (bounded score & history writes)</li>
-            <li>Anti-cheat systems enforce fair play (immutable quiz history, server-authoritative stats)</li>
+            <li>Anti-cheat systems enforce fair play (immutable quiz history; stats only change together with a matching history record)</li>
             <li>AI endpoints are rate-limited to prevent abuse</li>
             <li>We never sell your data to anyone</li>
             <li>No ads, no trackers, no third-party analytics</li>

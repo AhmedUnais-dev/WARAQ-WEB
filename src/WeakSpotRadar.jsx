@@ -38,11 +38,15 @@ function analyzePerformance(history) {
   let hasChapterData = false;
 
   history.forEach((h) => {
+    // Legacy rows may carry missing/NaN score/total — coerce so one bad row
+    // can't turn the whole subject's accuracy into NaN.
+    const score = Number(h.score) || 0;
+    const total = Number(h.total) || 0;
     if (!subjects[h.subject]) {
       subjects[h.subject] = { correct: 0, total: 0, attempts: 0 };
     }
-    subjects[h.subject].correct += h.score;
-    subjects[h.subject].total += h.total;
+    subjects[h.subject].correct += score;
+    subjects[h.subject].total += total;
     subjects[h.subject].attempts += 1;
 
     // Chapter-level tracking
@@ -50,8 +54,8 @@ function analyzePerformance(history) {
       hasChapterData = true;
       const key = `${h.subject}::${h.chapter}`;
       if (!chapters[key]) chapters[key] = { subject: h.subject, chapter: h.chapter, correct: 0, total: 0, attempts: 0 };
-      chapters[key].correct += h.score;
-      chapters[key].total += h.total;
+      chapters[key].correct += score;
+      chapters[key].total += total;
       chapters[key].attempts += 1;
     }
   });
@@ -146,6 +150,9 @@ function SubjectRow({ subject, withButton, onPractice }) {
 
 export default function WeakSpotRadar({ user, onNavigate }) {
   const [history, setHistory] = useState([]);
+  // Distinguish "load failed" from "no quizzes yet" — otherwise a network
+  // error rendered the misleading "Take your first quiz" empty state.
+  const [loadError, setLoadError] = useState(false);
   // Starts in the loading state only when there is actually something to fetch;
   // the no-uid case renders the empty state immediately (no sync setState in an effect).
   const [loading, setLoading] = useState(() => !!user?.uid);
@@ -156,8 +163,8 @@ export default function WeakSpotRadar({ user, onNavigate }) {
     let active = true;
     if (user?.uid) {
       getQuizHistory(user.uid, 200)
-        .then((data) => { if (active) { setHistory(data); setLoading(false); } })
-        .catch(() => { if (active) { setHistory([]); setLoading(false); } });
+        .then((data) => { if (active) { setHistory(data); setLoadError(false); setLoading(false); } })
+        .catch(() => { if (active) { setHistory([]); setLoadError(true); setLoading(false); } });
     }
     return () => { active = false; };
   }, [user?.uid]);
@@ -212,16 +219,22 @@ export default function WeakSpotRadar({ user, onNavigate }) {
         <div className="wsr-header">
           <h1 className="wsr-title">📊 Weak Spot Radar</h1>
           <p className="wsr-subtitle">
-            {isEmpty
-              ? "Take quizzes to see your performance radar fill up with real data."
-              : "Based on your quiz history — here's exactly where you need more practice."}
+            {loadError
+              ? "Couldn't load your quiz history — check your connection and try again."
+              : isEmpty
+                ? "Take quizzes to see your performance radar fill up with real data."
+                : "Based on your quiz history — here's exactly where you need more practice."}
           </p>
         </div>
 
         {/* Radar card */}
         <div className="wsr-card">
           <h2 className="wsr-card-title">Performance Radar</h2>
-          {radarData.length >= 3 ? (
+          {/* Gate on QUIZZES taken, not axes: radarData is built from the
+              grade's subject list, so it always had ≥3 entries even for a
+              brand-new account — the chart rendered all-zero instead of the
+              "take 3 quizzes" hint. */}
+          {history.length >= 3 && radarData.length >= 3 ? (
             <div className="wsr-radar-wrap" style={{ width: "100%", height: mobile ? 300 : 440 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart
@@ -259,7 +272,7 @@ export default function WeakSpotRadar({ user, onNavigate }) {
               Take at least 3 quizzes to see your radar chart.
             </div>
           )}
-          {isEmpty && (
+          {isEmpty && !loadError && (
             <div className="wsr-empty-card" style={{ marginTop: 16 }}>
               <h3>Take your first quiz to see your radar fill up!</h3>
               <p>Each quiz updates this radar with your real performance per subject.</p>

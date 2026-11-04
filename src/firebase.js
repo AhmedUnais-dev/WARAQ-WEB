@@ -28,6 +28,7 @@ import {
   serverTimestamp,
   writeBatch,
 } from "firebase/firestore";
+import { timeoutSignal } from "./timeoutSignal";
 // App Check intentionally NOT used — reCAPTCHA Enterprise was removed. Firestore
 // is protected by the rules (bounded stat/history writes, own-doc reads,
 // bounded lists) and per-endpoint token auth + rate limiting on the APIs.
@@ -86,10 +87,15 @@ function cached(key, fetcher) {
         if ((_epoch.get(key) || 0) === epochAtStart) {
           _cache.set(key, { ts: Date.now(), value });
         }
-        _pending.delete(key);
+        // Only clear OUR in-flight entry — a write (invalidateCache) may have
+        // dropped this one and started a newer fetch under the same key.
+        if (_pending.get(key) === p) _pending.delete(key);
         return value;
       },
-      (err) => { _pending.delete(key); throw err; }
+      (err) => {
+        if (_pending.get(key) === p) _pending.delete(key);
+        throw err;
+      }
     );
   _pending.set(key, p);
   return p;
@@ -271,8 +277,11 @@ export async function logOut() {
  * docs we can drop into getFromPool as extra candidates.
  */
 export async function getSharedPool(subject, grade, difficulty) {
-  const key = [subject, String(grade), String(difficulty).toLowerCase()].join("::");
-  const q = query(collection(db, "mcqPool"), where("key", "==", key), limit(100));
+  // difficulty == null → relaxed mode: subject only (grade filtered by the
+  // caller). Used when a hard quiz found nothing in the strict key query.
+  const q = difficulty == null
+    ? query(collection(db, "mcqPool"), where("subject", "==", subject), limit(100))
+    : query(collection(db, "mcqPool"), where("key", "==", [subject, String(grade), String(difficulty).toLowerCase()].join("::")), limit(100));
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
@@ -289,12 +298,13 @@ export async function backfillSharedPool(items) {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ items: items.slice(0, 300) }),
-      signal: AbortSignal.timeout(30000),
+      signal: timeoutSignal(30000),
     });
     if (!res.ok) return 0;
     const data = await res.json();
     return data?.ok ? (data.saved || 0) : 0;
-  } catch {
+  } catch (err) {
+    console.debug("[WARAQ] pool backfill skipped:", err?.name || err?.code || err?.message || err);
     return 0;
   }
 }
@@ -306,7 +316,8 @@ export async function backfillSharedPool(items) {
 export async function getAuthIdToken() {
   try {
     return await auth.currentUser?.getIdToken(true) || null;
-  } catch {
+  } catch (err) {
+    console.warn("[WARAQ] getAuthIdToken failed:", err?.code || err?.message || err);
     return null;
   }
 }
@@ -525,7 +536,7 @@ export async function updateUserProfile(uid, data) {
  * Writes: /users/{uid} (stats), /users/{uid}/quizHistory (immutable record),
  * /public/{uid} (leaderboard mirror).
  */
-const VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English","Urdu","Islamiyat","Pakistan Studies","Computer Science","Economics","Statistics","Accounting","Commerce","Banking","Business Mathematics","Commercial Geography","Business Statistics"];
+const VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English","Urdu","Islamiyat","Pakistan Studies","Computer Science","Economics","Statistics","Accounting","Commerce","Banking","Business Mathematics","Commercial Geography","Business Statistics","Sindhi"];
 const VALID_GRADES = ["9","10","11","12"];
 
 /**
@@ -673,6 +684,11 @@ function fetchQuizHistoryRows(uid) {
     const snap = await getDocs(
       query(
         collection(db, "users", uid, "quizHistory"),
+        // Newest first so the limit(200) cap keeps the RECENT quizzes — without
+        // orderBy Firestore orders by doc id, which for older accounts meant
+        // stats/streak/radar were computed off an arbitrary (often oldest) 200.
+        // Single-field orderBy needs no composite index.
+        orderBy("createdAt", "desc"),
         limit(200)
       )
     );
@@ -682,11 +698,11 @@ function fetchQuizHistoryRows(uid) {
 
 /**
  * Get a user's recent quiz history.
- * No orderBy — sorts client-side to avoid composite index requirement.
+ * Rows arrive pre-sorted (createdAt desc) from fetchQuizHistoryRows.
  */
 export async function getQuizHistory(uid, max = 20) {
   const rows = await fetchQuizHistoryRows(uid);
-  return rows
+  return [...rows]
     .sort((a, b) => {
       const ta = a.createdAt?.toMillis?.() || 0;
       const tb = b.createdAt?.toMillis?.() || 0;
@@ -698,27 +714,27 @@ export async function getQuizHistory(uid, max = 20) {
 /**
  * Aggregate quiz stats directly from quizHistory (source of truth).
  * Accuracy = correct answers / total questions asked — never exceeds 100%.
- * No orderBy — sorts client-side to avoid composite index requirement.
+ * Sorts a COPY — rows is the shared session cache, never mutate it in place.
  */
 export async function getQuizStats(uid) {
   const rows = await fetchQuizHistoryRows(uid);
-  rows.sort((a, b) => {
+  const sorted = [...rows].sort((a, b) => {
     const ta = a.createdAt?.toMillis?.() || 0;
     const tb = b.createdAt?.toMillis?.() || 0;
     return tb - ta;
   });
   let totalQs = 0;
   let correctQs = 0;
-  rows.forEach((r) => {
+  sorted.forEach((r) => {
     totalQs += r.total || 0;
     correctQs += r.score || 0;
   });
   return {
-    totalQuizzes: rows.length,
+    totalQuizzes: sorted.length,
     totalQs,
     correctQs,
     accuracyPercent: totalQs > 0 ? Math.round((correctQs / totalQs) * 100) : 0,
-    recent: rows.slice(0, 5),
+    recent: sorted.slice(0, 5),
   };
 }
 

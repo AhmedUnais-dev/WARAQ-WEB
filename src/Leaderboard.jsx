@@ -206,14 +206,20 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
           userProfileRef.current = fresh;
           setUserProfile(fresh);
         }
-      });
+      }).catch((err) => console.warn("[Leaderboard] profile refresh failed:", err?.code || err?.message || err));
     }
   }, [user?.points, user?.uid]);
 
+  // Monotonic token: a slow response for a previous board filter must not
+  // overwrite the list after the user switches tabs.
+  const runIdRef = useRef(0);
+
   const loadLeaderboard = useCallback(async () => {
+    const runId = ++runIdRef.current;
     const boardFilter = filterBoard === "Global" ? "all" : filterBoard;
     try {
       const data = await getLeaderboard({ board: boardFilter });
+      if (runId !== runIdRef.current) return;
       const meInList = data.some((p) => p.uid === userProfileRef.current?.uid);
       if (!meInList && userProfileRef.current?.uid) {
         data.push({
@@ -232,6 +238,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
       setPlayers(data);
       setError(null);
     } catch (err) {
+      if (runId !== runIdRef.current) return;
       console.error("[Leaderboard] Failed to load:", err);
       setError(err?.message || "Failed to load leaderboard");
       if (userProfileRef.current?.uid) {
@@ -241,11 +248,17 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
           board: userProfileRef.current.board || "BSEK",
           grade: userProfileRef.current.grade || "9",
           points: userProfileRef.current.points || 0,
+          quizzesCompleted: userProfileRef.current.quizzesCompleted || 0,
+          correctAnswers: userProfileRef.current.correctAnswers || 0,
           isMe: true,
+          // Fetch failed — we don't know this player's real rank, so mark the
+          // placeholder the same way as the out-of-top-100 injection (shows
+          // "#100+" rather than a fake "#1").
+          isInjected: true,
         }]);
       }
     } finally {
-      setLoading(false);
+      if (runId === runIdRef.current) setLoading(false);
     }
   }, [filterBoard]);
 
@@ -276,7 +289,7 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   return (
     <div className="leaderboard-page">
       <div className="topbar">
-        <button className="back-btn" onClick={() => onHome?.() || onNavigate?.("home")} aria-label="Go back">
+        <button className="back-btn" onClick={() => (onHome ? onHome() : onNavigate?.("home"))} aria-label="Go back">
           ←
         </button>
         <h1>🏆 Leaderboard</h1>

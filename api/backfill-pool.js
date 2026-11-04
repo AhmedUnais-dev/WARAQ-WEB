@@ -34,10 +34,6 @@ export default async function handler(req, res) {
     return sendError(res, 403, "Backfill is disabled for this account.");
   }
 
-  // A user may backfill once per day (front-end gates it to a single shot).
-  const rl = await rateLimitUser(`backfill:${auth.uid}`, { max: 5, windowMs: 24 * 60 * 60 * 1000 });
-  if (!rl.ok) return sendError(res, 429, "Backfill rate limit exceeded. Try again tomorrow.");
-
   let body;
   try {
     body = await readBody(req, 512 * 1024);
@@ -47,6 +43,12 @@ export default async function handler(req, res) {
 
   const items = Array.isArray(body.items) ? body.items.slice(0, MAX_ITEMS) : [];
   if (items.length === 0) return sendError(res, 400, "No items provided");
+
+  // A user may backfill once per day (front-end gates it to a single shot).
+  // Charged AFTER body validation so an oversized/empty POST can't burn the
+  // small 5/day budget.
+  const rl = await rateLimitUser(`backfill:${auth.uid}`, { max: 5, windowMs: 24 * 60 * 60 * 1000 });
+  if (!rl.ok) return sendError(res, 429, "Backfill rate limit exceeded. Try again tomorrow.");
 
   let saved = 0;
   for (const item of items) {

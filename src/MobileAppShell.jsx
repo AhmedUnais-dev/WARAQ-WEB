@@ -111,7 +111,7 @@ function MobileHome({ user, stats, onGo }) {
   );
 }
 
-export default function MobileAppShell({ user, onLogout, onUserUpdate }) {
+export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate }) {
   const [screen, setScreen] = useState("home");
   const [stack, setStack] = useState([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -174,7 +174,9 @@ export default function MobileAppShell({ user, onLogout, onUserUpdate }) {
         });
     }
     return () => { active = false; };
-  }, [user?.uid, user?.currentStreak, user?.longestStreak]);
+    // quizzesCompleted moves on every save while streak fields often don't
+    // (same-day repeat) — without it, mobile home stats stayed stale.
+  }, [user?.uid, user?.currentStreak, user?.longestStreak, user?.quizzesCompleted]);
 
   const go = (next) => {
     if (next === screen) { setDrawerOpen(false); return; }
@@ -250,7 +252,9 @@ export default function MobileAppShell({ user, onLogout, onUserUpdate }) {
           <aside className="ms-drawer">
             <div className="ms-drawer-head">
               <div className="ms-logo">ورق</div>
-              <div className="ms-drawer-brand">WARAQ</div>
+              {/* Drawer brand = exit to the Landing page (mobile had no path
+                  there at all — only logout). Topbar logo stays in-app home. */}
+              <div className="ms-drawer-brand" onClick={() => { closeDrawer(); onGoHome?.(); }}>WARAQ</div>
               <div className="ms-drawer-close" onClick={closeDrawer}>✕</div>
             </div>
             <div className="ms-user-pill">

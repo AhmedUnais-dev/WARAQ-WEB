@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { doc, updateDoc } from "firebase/firestore";
-import { db, auth } from "./firebase";
+import { auth, updateUserProfile } from "./firebase";
 import "./AvatarPicker.css";
 
 // Microsoft Fluent Emoji — 3D style, MIT licensed, free for commercial use.
@@ -110,13 +109,13 @@ export default function AvatarPicker({ currentAvatarId, onSaved }) {
     setSaving(true);
     setError("");
     try {
-      await updateDoc(doc(db, "users", auth.currentUser.uid), {
+      // Route through updateUserProfile so the avatar write also invalidates
+      // the profile cache (direct updateDoc left stale avatars on every other
+      // screen for 30s) and mirrors to /public via the same guarded path —
+      // including creating a missing public doc instead of silently failing.
+      await updateUserProfile(auth.currentUser.uid, {
         avatar: selectedOption.id,
       });
-      // Also update public doc for leaderboard
-      await updateDoc(doc(db, "public", auth.currentUser.uid), {
-        avatar: selectedOption.id,
-      }).catch(() => {});
       onSaved?.(selectedOption.id);
     } catch {
       setError("Couldn't save your avatar. Please try again.");

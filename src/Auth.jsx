@@ -82,7 +82,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
     if (!email.trim()) e.email = "Enter your email";
     else if (email.trim().length > 254) e.email = "Email must be under 254 characters";
     if (!pass.trim()) e.pass = "Enter a password";
-    if (pass.length < 8) e.pass = "Password must be at least 8 characters";
+    else if (pass.length < 8) e.pass = "Password must be at least 8 characters";
     if (isSignUp && !school.trim()) e.school = "Enter your school name";
     else if (isSignUp && school.trim().length > 200) e.school = "School name must be under 200 characters";
     if (needsStream && !stream) e.stream = "Choose a stream";
@@ -94,7 +94,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
 
     try {
       if (isSignUp) {
-        const user = await signUp(email, pass, {
+        const user = await signUp(email.trim(), pass, {
           name: name.trim(),
           email: email.trim(),
           school: school.trim() || "Independent",
@@ -110,9 +110,9 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
           board,
           grade,
           stream: needsStream ? stream : "none",
-        });
+        }, { freshSignup: true });
       } else {
-        const user = await signIn(email, pass);
+        const user = await signIn(email.trim(), pass);
         onSubmit({ uid: user.uid, email: user.email });
       }
     } catch (err) {

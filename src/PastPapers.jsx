@@ -132,8 +132,10 @@ const PAST_PAPERS = [
 ];
 
 export default function PastPapers({ user, onNavigate, onHome }) {
-  const [board, setBoard] = useState("BSEK");
-  const [grade, setGrade] = useState("9");
+  const [board, setBoard] = useState(() => (user.board === "BIEK" ? "BIEK" : "BSEK"));
+  const [grade, setGrade] = useState(() =>
+    (["9", "10", "11", "12"].includes(String(user.grade)) ? String(user.grade) : "9")
+  );
   const [yearFilter, setYearFilter] = useState("All");
   const [subjectFilter, setSubjectFilter] = useState("All");
   const [openSubject, setOpenSubject] = useState(null);
@@ -194,7 +196,7 @@ export default function PastPapers({ user, onNavigate, onHome }) {
             </div>
           </div>
         </div>
-        <button className="pp-home-btn" onClick={() => onHome?.() || onNavigate?.("home")}>
+        <button className="pp-home-btn" onClick={() => (onHome ? onHome() : onNavigate?.("home"))}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>
@@ -209,7 +211,7 @@ export default function PastPapers({ user, onNavigate, onHome }) {
             <button
               key={b}
               className={`pp-board-tab${board === b ? " active" : ""}`}
-              onClick={() => { setBoard(b); setSubjectFilter("All"); }}
+              onClick={() => { setBoard(b); setSubjectFilter("All"); setYearFilter("All"); }}
             >
               {b}
             </button>
@@ -226,7 +228,7 @@ export default function PastPapers({ user, onNavigate, onHome }) {
         {["9", "10", "11", "12"].map((g) => (
           <button
             key={g}
-            onClick={() => { setGrade(g); setSubjectFilter("All"); }}
+            onClick={() => { setGrade(g); setSubjectFilter("All"); setYearFilter("All"); }}
             style={{
               padding: "6px 14px", borderRadius: 8, border: `1px solid ${grade === g ? "#5B4FE5" : "#ECEDF2"}`,
               background: grade === g ? "#EEF0FF" : "#fff", color: grade === g ? "#5B4FE5" : "#6B7280",

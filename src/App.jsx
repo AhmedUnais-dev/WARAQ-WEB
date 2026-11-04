@@ -10,14 +10,16 @@ import { setDarkTheme, useTheme } from "./theme";
 
 function needsOnboarding(profile) {
   if (!profile) return false;
-  if (profile.uid && localStorage.getItem(`waraq_onboarded_${profile.uid}`) === "true") return false;
+  // The onboarded flag only skips the screen when there IS a school to show —
+  // an empty school always needs (re)pairing, even for a previously-flagged user.
+  if (profile.school && profile.uid && localStorage.getItem(`waraq_onboarded_${profile.uid}`) === "true") return false;
   return !profile.school || profile.school === "";
 }
 
 const fallbackProfile = (fb) => ({
   uid: fb.uid,
   email: fb.email,
-  name: "Student",
+  name: fb.displayName || "Student",
   school: "",
   board: "BSEK",
   grade: "9",
@@ -96,8 +98,9 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
         return { ok: false };
       }
     ).finally(() => {
-      // Clean up after load completes
-      profileLoadRef.current.delete(uid);
+      // Clean up after load completes — but only OUR entry: a logout/login
+      // cycle may have started a newer load under the same UID by now.
+      if (profileLoadRef.current.get(uid) === promise) profileLoadRef.current.delete(uid);
     });
 
     profileLoadRef.current.set(uid, promise);
@@ -146,10 +149,23 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
   const goToDashboard = async () => {
     if (!user) return;
     setScreen("loading");
-    const res = await fetchProfileWithRetry(user.uid, 3);
-    if (!res) {
+    let res;
+    try {
+      res = await fetchProfileWithRetry(user.uid, 3);
+    } catch (err) {
+      // Reads failed entirely (offline/permission) — surface it instead of
+      // leaving the spinner to time out silently 8s later.
+      console.error("[WARAQ] goToDashboard failed:", err?.code || err?.message || err);
       setAuthNotice("Couldn't load your profile. Check your connection and try again.");
       setScreen("landing");
+      return;
+    }
+    if (!res) {
+      // Read succeeded but users/{uid} doesn't exist (legacy/broken account).
+      // The old error-on-Landing was a dead end — route to onboarding, whose
+      // submit recreates the doc via updateUserProfile's missing-doc path.
+      setAuthNotice("");
+      setScreen("onboarding");
       return;
     }
     setAuthNotice("");
@@ -157,7 +173,11 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
     setScreen(needsOnboarding(basis) ? "onboarding" : "dashboard");
   };
 
-  const handleAuthSubmit = async (profile) => {
+  const handleAuthSubmit = async (profile, opts) => {
+    // Email signup already persisted school/board/grade/stream inside signUp's
+    // batch — rewriting them here was redundant and could show a scary
+    // "Couldn't save your profile" notice after a successful signup.
+    if (opts?.freshSignup) return;
     if (profile && profile.uid && profile.board) {
       try {
         await updateUserProfile(profile.uid, {
@@ -187,7 +207,9 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
       grade: profile.grade,
       stream: profile.stream,
     });
-    localStorage.setItem(`waraq_onboarded_${profile.uid}`, "true");
+    try {
+      localStorage.setItem(`waraq_onboarded_${profile.uid}`, "true");
+    } catch { /* private mode/quota — re-prompting onboarding later is harmless */ }
     setUser((prev) => ({ ...prev, ...profile }));
     setScreen("dashboard");
   };

@@ -75,7 +75,9 @@ export function poolDocId(subject, questionText) {
   return hash.toString(36);
 }
 
-const POOL_VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English","Urdu","Islamiyat","Pakistan Studies","Computer Science","Economics","Statistics","Accounting","Commerce","Banking","Business Mathematics","Commercial Geography","Business Statistics"];
+// "Sindhi" is a real Class-10 (STBB) subject — without it here, Sindhi quizzes
+// silently never pooled and backfill dropped them (client whitelist matches).
+const POOL_VALID_SUBJECTS = ["Physics","Chemistry","Biology","Mathematics","English","Urdu","Sindhi","Islamiyat","Pakistan Studies","Computer Science","Economics","Statistics","Accounting","Commerce","Banking","Business Mathematics","Commercial Geography","Business Statistics"];
 const POOL_DIFFICULTY = ["easy", "medium", "hard"];
 
 // Validate + normalize a pool question. Returns the doc payload or null.
@@ -92,7 +94,7 @@ export function normalizePoolQuestion(q) {
   const subject = String(q.subject || "").slice(0, 50);
   if (!POOL_VALID_SUBJECTS.includes(subject)) return null;
   const difficulty = POOL_DIFFICULTY.includes(q.difficulty) ? q.difficulty : "medium";
-  const grades = Array.isArray(q.grades) ? q.grades.map(Number).filter((g) => Number.isInteger(g)) : [];
+  const grades = Array.isArray(q.grades) ? q.grades.map(Number).filter((g) => Number.isInteger(g) && g >= 9 && g <= 12) : [];
   if (grades.length === 0) return null;
   return {
     subject,
@@ -117,10 +119,13 @@ export async function savePoolQuestion(q) {
     const ref = db.collection("mcqPool").doc(poolDocId(norm.subject, norm.question));
     const grade = norm.grades[0];
     const key = [norm.subject, String(grade), norm.difficulty].join("::");
-    await ref.set({ ...norm, key, createdAt: new Date().toISOString() });
+    // create(), not set(): a docId hash collision between two DIFFERENT
+    // questions must not silently overwrite one, and "returns true if newly
+    // created" was a lie with set() (it re-wrote existing docs too).
+    await ref.create({ ...norm, key, createdAt: new Date().toISOString() });
     return true;
   } catch (err) {
-    if (err?.code === "already-exists") return false;
+    if (err?.code === "already-exists" || err?.code === 5) return false;
     console.error("[WARAQ] savePoolQuestion failed:", err?.code || err?.message);
     return false;
   }

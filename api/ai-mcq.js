@@ -20,7 +20,8 @@ export default async function handler(req, res) {
   if (!auth) return sendError(res, 401, "Unauthorized");
   if (!requireVerifiedEmail(auth, res)) return;
 
-  const rl = await rateLimitUser(auth.uid, { max: 60, windowMs: 60000 });
+  // Namespaced so MCQ generation and AI chat don't share one counter.
+  const rl = await rateLimitUser(`mcq:${auth.uid}`, { max: 60, windowMs: 60000 });
   if (!rl.ok) {
     return res.status(429).json({ ok: false, error: "Rate limit exceeded. Slow down a bit." });
   }
@@ -75,9 +76,8 @@ export default async function handler(req, res) {
 }
 
 function parseMcq(text, tags) {
-  try {
-    const cleaned = String(text).replace(/```json\n?/g, "").replace(/```/g, "").trim();
-    const parsed = JSON.parse(cleaned);
+  const cleaned = String(text).replace(/```json\n?/g, "").replace(/```/g, "").trim();
+  const build = (parsed) => {
     if (!parsed || typeof parsed !== "object") return null;
     return {
       subject: tags.subject,
@@ -89,7 +89,20 @@ function parseMcq(text, tags) {
       correct: parsed.correct,
       explanation: parsed.explanation,
     };
+  };
+  try {
+    return build(JSON.parse(cleaned));
   } catch {
-    return null;
+    // Salvage pass — models often wrap the JSON in a sentence or leave a
+    // trailing comma; losing the whole question here meant losing pool growth.
+    try {
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
+      if (start < 0 || end <= start) return null;
+      const slice = cleaned.slice(start, end + 1).replace(/,\s*([}\]])/g, "$1");
+      return build(JSON.parse(slice));
+    } catch {
+      return null;
+    }
   }
 }

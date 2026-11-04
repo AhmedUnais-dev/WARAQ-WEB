@@ -69,8 +69,11 @@ function Home({ user, onNavigate }) {
 
   const pts = user.points || 0;
   const quizzes = user.quizzesCompleted || 0;
-  const correct = user.correctAnswers || 0;
-  const wrong = Math.max(0, (stats?.totalQs || 0) - correct);
+  // Single source per row: stats (quiz history) when loaded, else the user doc.
+  // The old mix — totalQs from history minus correctAnswers from the profile —
+  // skewed the Wrong tile whenever the two drifted (history is capped at 200).
+  const correct = stats ? (stats.correctQs || 0) : (user.correctAnswers || 0);
+  const wrong = stats ? Math.max(0, stats.totalQs - (stats.correctQs || 0)) : 0;
   const totalQs = stats?.totalQs || 0;
   const accuracy = stats?.accuracyPercent
     ?? (totalQs > 0 ? Math.min(100, Math.round((correct / totalQs) * 100)) : 0);
@@ -183,6 +186,7 @@ export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
   const [schoolValue, setSchoolValue] = useState(user.school || "");
   const [gradeValue, setGradeValue] = useState(user.grade || "9");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const schoolEdited = user.schoolEdited === true;
   const avatarOpt = getAvatarOption(user.avatar);
@@ -198,30 +202,43 @@ export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
   const saveSchool = async () => {
     if (!schoolValue.trim() || schoolEdited) return;
     setSaving(true);
+    setSaveError("");
     try {
       const patch = { school: schoolValue.trim(), schoolEdited: true };
       await updateUserProfile(user.uid, patch);
       onUserUpdate?.(patch);
       setEditingSchool(false);
-    } catch {}
+    } catch (err) {
+      console.error("[WARAQ] saveSchool failed:", err?.code || err?.message || err);
+      setSaveError("Couldn't save — check your connection and try again.");
+    }
     setSaving(false);
   };
 
   const saveGrade = async () => {
     if (!gradeValue) return;
     setSaving(true);
+    setSaveError("");
     try {
       const patch = { grade: gradeValue };
       await updateUserProfile(user.uid, patch);
       onUserUpdate?.(patch);
       setEditingGrade(false);
-    } catch {}
+    } catch (err) {
+      console.error("[WARAQ] saveGrade failed:", err?.code || err?.message || err);
+      setSaveError("Couldn't save — check your connection and try again.");
+    }
     setSaving(false);
   };
 
   return (
     <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, padding: 24, maxWidth: 420, margin: "0 auto" }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 16 }}>Account details</div>
+      {saveError && (
+        <div style={{ fontSize: 12, color: "#F04A4A", background: "#FEF0EE", border: "1px solid #F5E6B8", borderRadius: 8, padding: "8px 10px", marginBottom: 12 }}>
+          {saveError}
+        </div>
+      )}
       
       {/* Avatar Section */}
       <div style={{ textAlign: "center", marginBottom: 20 }}>
@@ -397,9 +414,11 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   useEffect(() => { onUpdateRef.current = onUserUpdate; });
   useEffect(() => {
     if ((active === "home" || active === "account") && user?.uid) {
+      let alive = true;
       getUserProfile(user.uid).then((p) => {
-        if (p) { setFreshUser(p); onUpdateRef.current?.(p); }
+        if (alive && p) { setFreshUser(p); onUpdateRef.current?.(p); }
       }).catch(() => {});
+      return () => { alive = false; };
     }
   }, [active, user?.uid]);
 
@@ -437,7 +456,10 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
         });
     }
     return () => { active = false; };
-  }, [user?.uid, user?.currentStreak, user?.longestStreak]);
+    // quizzesCompleted moves on every save while streak fields often don't
+    // (same-day repeat) — without it the radar/streak card stayed stale after
+    // a quiz that didn't change the streak.
+  }, [user?.uid, user?.currentStreak, user?.longestStreak, user?.quizzesCompleted]);
 
   // Ensure public leaderboard profile exists (creates if missing).
   // Keyed on uid + the stats it mirrors, NOT the whole user object — the old
