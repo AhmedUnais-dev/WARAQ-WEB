@@ -89,12 +89,30 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
             }
             return fresh;
           });
-          if (profile) ensurePublicProfile(uid, profile).catch(() => {});
+          if (profile) {
+            ensurePublicProfile(uid, profile).catch(() => {});
+            setAuthNotice(""); // any earlier "couldn't load" notice is obsolete now
+            // Returning user: enter the app straight away. The old flow parked
+            // EVERY restored session on Landing (you had to click "Go to
+            // Dashboard" on each page open, and a flaky profile fetch left you
+            // stranded there with no sign you were still signed in — so you
+            // signed in all over again). Functional update: never yank away
+            // from a screen the user chose (auth/onboarding/dashboard).
+            setScreen((s) => {
+              if (s !== "loading" && s !== "landing") return s;
+              return needsOnboarding(fresh) ? "onboarding" : "dashboard";
+            });
+          }
         }
         return { ok: true, profile };
       },
       (err) => {
         console.error("[WARAQ] Profile load failed:", err);
+        // Still signed in — say so. The silent failure was what made users
+        // think the session had expired and re-do Google login.
+        if (expectedUidRef.current === uid) {
+          setAuthNotice("You're signed in, but your profile couldn't load. Check your connection, then tap Go to Dashboard to retry.");
+        }
         return { ok: false };
       }
     ).finally(() => {
@@ -113,6 +131,7 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
         expectedUidRef.current = null;
         profileLoadRef.current.clear();
         setUser(null);
+        setAuthNotice(""); // no stale "you're signed in" banner after logout
         forceLightTheme();
         setScreen("landing");
         return;
