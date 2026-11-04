@@ -55,6 +55,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authNotice, setAuthNotice] = useState("");
   const expectedUidRef = useRef(null);
+  const sessionEndingRef = useRef(false); // true only while an explicit logout runs
   const profileLoadRef = useRef(new Map()); // Track in-flight loads per UID
   const mobile = useIsMobile();
 
@@ -92,16 +93,8 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
           if (profile) {
             ensurePublicProfile(uid, profile).catch(() => {});
             setAuthNotice(""); // any earlier "couldn't load" notice is obsolete now
-            // Returning user: enter the app straight away. The old flow parked
-            // EVERY restored session on Landing (you had to click "Go to
-            // Dashboard" on each page open, and a flaky profile fetch left you
-            // stranded there with no sign you were still signed in — so you
-            // signed in all over again). Functional update: never yank away
-            // from a screen the user chose (auth/onboarding/dashboard).
-            setScreen((s) => {
-              if (s !== "loading" && s !== "landing") return s;
-              return needsOnboarding(fresh) ? "onboarding" : "dashboard";
-            });
+            // Deliberately NO auto-navigation: the flow is Landing → user
+            // clicks "Go to Dashboard" (by product choice).
           }
         }
         return { ok: true, profile };
@@ -128,16 +121,26 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
   useEffect(() => {
     const unsub = listenAuth((firebaseUser) => {
       if (!firebaseUser) {
+        const wasSignedIn = !!expectedUidRef.current;
+        const explicitLogout = sessionEndingRef.current;
+        sessionEndingRef.current = false;
         expectedUidRef.current = null;
         profileLoadRef.current.clear();
         setUser(null);
-        setAuthNotice(""); // no stale "you're signed in" banner after logout
+        // If we had a user and NOBODY clicked Log out, the session vanished on
+        // its own (browser cleared site data, another tab/device, or Google
+        // revoked the refresh token) — say so instead of silently landing on
+        // the Landing page looking like a random logout.
+        setAuthNotice(wasSignedIn && !explicitLogout
+          ? "You've been signed out — this browser cleared the session (or it expired). Sign in again to continue."
+          : "");
         forceLightTheme();
         setScreen("landing");
         return;
       }
       const uid = firebaseUser.uid;
       expectedUidRef.current = uid;
+      sessionEndingRef.current = false; // a fresh sign-in clears any stale logout flag
       setAuthNotice("");
       setUser(fallbackProfile(firebaseUser));
       forceLightTheme();
@@ -214,6 +217,7 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
 
   const handleLogout = async () => {
     forceLightTheme();
+    sessionEndingRef.current = true; // consumed+cleared by the auth listener below
     try { await logOut(); } catch { /* ignore */ }
   };
 

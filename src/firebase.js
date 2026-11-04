@@ -214,7 +214,16 @@ export async function signInWithGoogle() {
   if (!rateLimit("googleSignIn", 3000)) throw new Error("Too many attempts. Please wait.");
   try {
     const cred = await signInWithPopup(auth, googleProvider);
-    await ensureProfileForGoogleUser(cred.user);
+    // Profile creation is SECONDARY — the sign-in itself already succeeded.
+    // Letting this throw made the UI scream "Google sign-in failed" while the
+    // user WAS signed in, so they'd retry/re-login and perceive random
+    // logouts. A flaky write now just logs; the auth listener + onboarding
+    // path recreate the doc on the next load.
+    try {
+      await ensureProfileForGoogleUser(cred.user);
+    } catch (err) {
+      console.warn("[WARAQ] Google profile ensure failed (sign-in still OK):", err?.code || err?.message || err);
+    }
     return cred.user;
   } catch (err) {
     const code = err?.code || "";
