@@ -1,0 +1,26 @@
+# WARAQ
+
+> WARAQ is a free web app that helps Pakistan Board students (classes 9–12, BSEK and BIEK boards) prepare for board exams. It ranks syllabus chapters by how often they actually appear in past board papers, offers an AI tutor that explains concepts step by step, and runs a live leaderboard of students across Sindh. No credit card required.
+
+Key features:
+
+- **Past-paper chapter ranking**: chapters are scored by their frequency in real past board papers, so students study what is most likely to be asked.
+- **MCQ practice**: a large bank of MCQs plus AI-generated questions (models Apex/Flare) with instant explanations, per-grade and per-subject.
+- **AI tutor**: chat-based tutor (Gemini / Groq) that explains in plain language and shows its working.
+- **Live leaderboard**: points from practice, ranked against students across Sindh cities.
+- **Weak Spot Radar**: finds the chapters a student keeps getting wrong.
+- **Past papers**: searchable archive of board papers by year and subject.
+- **Works on any device**: runs in the browser on phones and laptops.
+
+Supported boards: BSEK (Sindh Board) and BIEK. Grades: 9, 10, 11, 12.
+Subjects: Physics, Chemistry, Maths, Biology, English, Urdu, Islamiyat, Computer Science.
+
+Pricing: free to start, no card needed.
+
+## Pages
+
+- [Home](https://waraq-web-ten.vercel.app/): landing page with features, MCQ drill, leaderboard and FAQ
+
+## Contact
+
+- Support: supportwaraq.app@gmail.com
