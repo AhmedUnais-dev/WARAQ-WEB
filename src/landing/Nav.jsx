@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useScrollTo } from './hooks';
 import { Logo } from './ui';
 
-/** Sticky top bar with a scroll-progress trail. Props: onStart */
-export default function Nav({ onStart }) {
+/** Sticky top bar with a scroll-progress trail. Props: onStart, onSignIn, onDashboard, signedIn */
+export default function Nav({ onStart, onSignIn, onDashboard, signedIn }) {
   const trail = useRef(null);
   const scrollTo = useScrollTo();
 
@@ -31,8 +31,16 @@ export default function Nav({ onStart }) {
             <a href="#about" onClick={scrollTo('about')}>About</a>
             <a href="#faq" onClick={scrollTo('faq')}>FAQ</a>
           </div>
-          {/* WIRE: onStart opens your sign-up / sign-in screen. If you also have a "Log in" screen, add a button here. */}
-          <button type="button" className="btn sm" onClick={onStart}>Start free</button>
+          {/* WIRE: onStart opens your sign-up / sign-in screen. "Sign in" goes to
+              the app's auth screen (signin mode); signed-in visitors get Dashboard. */}
+          {signedIn ? (
+            <button type="button" className="btn sm" onClick={onDashboard}>Dashboard</button>
+          ) : (
+            <>
+              <button type="button" className="btn sm ghost" onClick={onSignIn}>Sign in</button>
+              <button type="button" className="btn sm" onClick={onStart}>Start free</button>
+            </>
+          )}
         </nav>
       </div>
       <div className="trail" ref={trail} aria-hidden="true">

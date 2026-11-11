@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import Landing from "./Landing";
+import { MCQ_POOL } from "./mcqPool";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
 import MobileAppShell from "./MobileAppShell";
@@ -49,6 +50,34 @@ async function fetchProfileWithRetry(uid, attempts = 3) {
   if (readOkWithoutDoc) return null;
   throw lastErr || new Error("Profile fetch failed");
 }
+
+// ── Landing MCQ drill: real questions from our own bundled bank ──────────────
+// The landing's Drill expects { s, q, o: [4], a, why }; mcqPool stores
+// { subject, question, options, correct, explanation }. One question per
+// subject for variety, grade 9 only (the sample's level), first 6.
+// Arabic-script items are skipped: the drill card is left-to-right, so RTL
+// text would render backwards in it. mcqPool is already bundled by
+// MCQPractice, so this adds no page weight.
+const LANDING_QUESTIONS = (() => {
+  const seen = new Set();
+  const out = [];
+  for (const q of MCQ_POOL) {
+    if (!(q.grades || []).includes(9)) continue;
+    if (!q.question || !Array.isArray(q.options) || q.options.length !== 4) continue;
+    if (typeof q.correct !== "number" || !q.explanation) continue;
+    if (/[؀-ۿ]/.test(q.question)) continue;
+    if (seen.has(q.subject)) continue;
+    seen.add(q.subject);
+    out.push({ s: q.subject, q: q.question, o: q.options, a: q.correct, why: q.explanation });
+    if (out.length === 6) break;
+  }
+  return out;
+})();
+
+// Only pass what we actually have. The key must be OMITTED when empty —
+// spreading `questions: undefined` would blank the section instead of falling
+// back to Landing's sample.
+const LANDING_DATA = LANDING_QUESTIONS.length >= 4 ? { questions: LANDING_QUESTIONS } : {};
 
 export default function App() {
   const [screen, setScreen] = useState("loading");
@@ -258,15 +287,20 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
     view = mobile ? <MobileAppShell {...shellProps} /> : <Dashboard {...shellProps} />;
   } else view = (
     <Landing
-      // onGetStarted is required: nav, hero and bottom-banner "Start free"
-      // all call it. Guests go to sign-up (old behaviour); a signed-in visitor
-      // goes to the dashboard, exactly like the old Landing's buttons did.
+      // onGetStarted: nav, hero and bottom-banner "Start free" all call it.
+      // Guests go to sign-up (old behaviour); a signed-in visitor goes to the
+      // dashboard, exactly like the old Landing's buttons did.
       onGetStarted={user ? goToDashboard : goToSignUp}
-      // onSignIn is kept wired for a future "Log in" button in landing/Nav.jsx
-      // (its WIRE: comment). The new Landing doesn't declare it yet, so React
-      // just ignores it — harmless, and it keeps the handler ready.
+      // Auth: nav "Sign in" opens the auth screen in signin mode; signed-in
+      // visitors get a Dashboard button instead (the old landing did the same).
       onSignIn={goToSignIn}
+      onDashboard={goToDashboard}
+      user={user}
+      // Footer: /privacy opens the privacy modal. /terms, /help and /report
+      // have no page yet, so they are ignored instead of dead-navigating.
       onNavigate={handleLandingNavigate}
+      // Real questions from our own MCQ bank, shown in the landing's Drill.
+      data={LANDING_DATA}
     />
   );
 

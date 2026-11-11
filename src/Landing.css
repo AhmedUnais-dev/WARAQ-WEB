@@ -38,6 +38,8 @@
 .wql .btn.sm{height:44px;padding:0 22px;border-radius:12px;font-size:15px}
 .wql .btn.lg{height:56px;padding:0 30px;font-size:17px}
 .wql .btn.light{background:#fff;color:var(--deep)}
+.wql .btn.ghost{background:transparent;color:var(--deep);border:1px solid var(--line)}
+.wql .btn.ghost:hover{background:#EEF0FF}
 .wql .btn.light:hover{background:#F0EFFF}
 .wql .btn svg{width:18px;height:18px;transition:transform .2s}
 .wql .btn:hover svg{transform:translateX(3px)}
@@ -333,6 +335,11 @@
 }
 @media (max-width:720px){
   .wql .links{display:none}
+  /* The nav keeps two buttons (Sign in + Start free) once the text links hide,
+     so tighten them: the bar must still fit a 390px phone with no h-scroll. */
+  .wql .nav-in{gap:10px}
+  .wql .nav-r{gap:8px}
+  .wql .btn.sm{padding:0 14px;font-size:14px}
   .wql .desk{padding:26px 6px 30px 6px}
   .wql .ob-ruler, .wql .ob-square, .wql .ob-eraser, .wql .sticky{display:none}
   .wql .ob-pencil{right:-30px;top:-14px;width:380px;transform:rotate(-80deg)}

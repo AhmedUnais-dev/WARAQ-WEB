@@ -21,6 +21,9 @@ import { DEFAULT_DATA, TUTOR_NOTES } from './landing/data';
    Props (all optional except onGetStarted):
      onGetStarted   () => void      Every "Start free" button calls this.
                                     Open your Auth screen / route here.
+      onSignIn       () => void      Nav "Sign in" button -> your sign-in screen.
+      onDashboard    () => void      Nav "Dashboard" button (shown when `user` is set).
+      user           object|null    Signed-in user; truthy swaps the Nav button.
      onNavigate     (path) => void  Footer links (/terms, /privacy, /help, /report)
                                     call this. Leave it out and they behave as normal links.
      supportEmail   string          Shown in the FAQ and footer.
@@ -32,6 +35,9 @@ import { DEFAULT_DATA, TUTOR_NOTES } from './landing/data';
    ========================================================================== */
 export default function Landing({
   onGetStarted,
+  onSignIn,
+  onDashboard,
+  user,
   onNavigate,
   supportEmail = 'supportwaraq.app@gmail.com',
   studentsOnline = 12400,
@@ -47,7 +53,7 @@ export default function Landing({
 
   return (
     <div className="wql">
-      <Nav onStart={start} />
+      <Nav onStart={start} onSignIn={onSignIn} onDashboard={onDashboard} signedIn={!!user} />
       <main id="main">
         <Hero subjects={d.subjects} onStart={start} />
 
