@@ -5,6 +5,7 @@ import Dashboard from "./Dashboard";
 import MobileAppShell from "./MobileAppShell";
 import { useIsMobile } from "./useIsMobile";
 import Onboarding from "./Onboarding";
+import PrivacyPolicy from "./PrivacyPolicy";
 import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile, handleAuthRedirect } from "./firebase";
 import { setDarkTheme, useTheme } from "./theme";
 
@@ -54,6 +55,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState("signup");
   const [user, setUser] = useState(null);
   const [authNotice, setAuthNotice] = useState("");
+  const [showPrivacy, setShowPrivacy] = useState(false); // footer /privacy link
   const expectedUidRef = useRef(null);
   const sessionEndingRef = useRef(false); // true only while an explicit logout runs
   const profileLoadRef = useRef(new Map()); // Track in-flight loads per UID
@@ -168,6 +170,14 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
   const goToSignUp = () => { forceLightTheme(); setAuthMode("signup"); setScreen("auth"); };
   const goToSignIn = () => { forceLightTheme(); setAuthMode("signin"); setScreen("auth"); };
 
+  // Footer links from the redesigned landing (/terms, /privacy, /help, /report).
+  // Only /privacy exists in the app — the same modal Auth and Dashboard use.
+  // The other three have no page yet, so they are ignored (no dead navigation);
+  // building them would mean adding new screens, which is out of scope here.
+  const handleLandingNavigate = (path) => {
+    if (path === "/privacy") setShowPrivacy(true);
+  };
+
   const goToDashboard = async () => {
     if (!user) return;
     setScreen("loading");
@@ -246,7 +256,19 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
   else if (screen === "dashboard" && user) {
     const shellProps = { user, onLogout: handleLogout, onGoHome: () => { forceLightTheme(); setScreen("landing"); }, onUserUpdate: (p) => setUser((prev) => ({ ...prev, ...p })) };
     view = mobile ? <MobileAppShell {...shellProps} /> : <Dashboard {...shellProps} />;
-  } else view = <Landing user={user} onGetStarted={goToSignUp} onSignIn={goToSignIn} onDashboard={goToDashboard} />;
+  } else view = (
+    <Landing
+      // onGetStarted is required: nav, hero and bottom-banner "Start free"
+      // all call it. Guests go to sign-up (old behaviour); a signed-in visitor
+      // goes to the dashboard, exactly like the old Landing's buttons did.
+      onGetStarted={user ? goToDashboard : goToSignUp}
+      // onSignIn is kept wired for a future "Log in" button in landing/Nav.jsx
+      // (its WIRE: comment). The new Landing doesn't declare it yet, so React
+      // just ignores it — harmless, and it keeps the handler ready.
+      onSignIn={goToSignIn}
+      onNavigate={handleLandingNavigate}
+    />
+  );
 
   return (
     <>
@@ -260,6 +282,7 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
         </div>
       )}
       {view}
+      {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
     </>
   );
 }
