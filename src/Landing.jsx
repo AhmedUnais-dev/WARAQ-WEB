@@ -55,7 +55,7 @@ export default function Landing({
     <div className="wql">
       <Nav onStart={start} onSignIn={onSignIn} onDashboard={onDashboard} signedIn={!!user} />
       <main id="main">
-        <Hero subjects={d.subjects} onStart={start} />
+        <Hero subjects={d.subjects} onStart={start} signedIn={!!user} />
 
         <section className="feat-intro" id="features">
           <div className="wrap">
@@ -70,7 +70,7 @@ export default function Landing({
         <Constellation cities={d.cities} leaderboard={d.leaderboard} studentsOnline={studentsOnline} sample={sample} />
         <About studentsOnline={studentsOnline} />
         <Faq faq={d.faq} supportEmail={supportEmail} />
-        <Cta onStart={start} />
+        <Cta onStart={start} signedIn={!!user} />
       </main>
       <Footer supportEmail={supportEmail} studentsOnline={studentsOnline} onNavigate={onNavigate} />
     </div>

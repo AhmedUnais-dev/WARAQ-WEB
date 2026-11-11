@@ -75,7 +75,7 @@ function DeskObjects() {
  * Hero: headline, "Start free" button and the interactive contour map.
  * Props: subjects (map data), onStart (called by the Start free button)
  */
-export default function Hero({ subjects, onStart }) {
+export default function Hero({ subjects, onStart, signedIn }) {
   const scrollTo = useScrollTo();
   const reduce = useReducedMotion();
   const keys = Object.keys(subjects);
@@ -162,8 +162,9 @@ export default function Hero({ subjects, onStart }) {
           <h1>Pakistan’s board exam prep, <mark>done right.</mark></h1>
           <p className="lead">Chapters ranked by exam frequency, an AI tutor that actually explains things, and a live leaderboard against students across Sindh — all in one place.</p>
           <div className="cta-row">
-            {/* WIRE: onStart opens your sign-up / sign-in screen */}
-            <button type="button" className="btn lg" onClick={onStart}>Start free <ArrowRight /></button>
+            {/* WIRE: onStart opens your sign-up / sign-in screen. The label tracks
+                the nav so a signed-in visitor never sees "Start free" beside "Dashboard". */}
+            <button type="button" className="btn lg" onClick={onStart}>{signedIn ? 'Go to Dashboard' : 'Start free'} <ArrowRight /></button>
             <a className="link-u" href="#features" onClick={scrollTo('features')}>See how it works <ArrowDown /></a>
           </div>
           <ul className="checks">{CHECKS.map((t) => <li key={t}><Tick />{t}</li>)}</ul>

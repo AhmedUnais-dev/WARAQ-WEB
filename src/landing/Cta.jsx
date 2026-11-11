@@ -6,7 +6,7 @@ import { ArrowRight } from './ui';
 const PEAKS = [{ x: 0.84, y: 0.46, a: 1.05, s: 0.17 }, { x: 0.6, y: 0.8, a: 0.62, s: 0.15 }, { x: 0.95, y: 0.9, a: 0.5, s: 0.12 }, { x: 0.5, y: 0.12, a: 0.4, s: 0.14 }, { x: 0.72, y: 0.08, a: 0.5, s: 0.1 }];
 
 /** Closing call to action on a contour-line background. Props: onStart */
-export default function Cta({ onStart }) {
+export default function Cta({ onStart, signedIn }) {
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const flagRef = useRef(null);
@@ -33,8 +33,9 @@ export default function Cta({ onStart }) {
         <div className="cta-c">
           <h2>Start with the chapters that matter.</h2>
           <p>Free, no card needed. Open Waraq and see your syllabus ranked by exam frequency.</p>
-          {/* WIRE: onStart opens your sign-up / sign-in screen */}
-          <button type="button" className="btn lg light" onClick={onStart}>Start free <ArrowRight /></button>
+          {/* WIRE: onStart opens your sign-up / sign-in screen. Same label rule as
+              the nav and hero: signed-in visitors get "Go to Dashboard". */}
+          <button type="button" className="btn lg light" onClick={onStart}>{signedIn ? 'Go to Dashboard' : 'Start free'} <ArrowRight /></button>
           <small>BSEK &amp; BIEK · Grades 9–12</small>
         </div>
       </div>
