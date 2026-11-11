@@ -40,6 +40,21 @@ service cloud.firestore {
         return request.resource.data.diff(resource.data).affectedKeys();
       }
 
+      // Big #2 (rate cap): a stats save only counts if >= 10s passed since the
+      // PREVIOUS quiz save — measured against the history doc the user doc
+      // currently points at. First-ever save passes (no pointer / empty string);
+      // the || chain short-circuits so get() never runs on an empty id. A bot
+      // looping saveQuizResult() therefore tops out near 6 saves/minute, while
+      // real quizzes take 10s+ per save (5Q auto-advance + generation +
+      // celebration) and persistResult's one retry only fires when the first
+      // attempt rolled back (pointer still old → gap already satisfied).
+      function quizSaveGapOk() {
+        return !("lastQuizHistory" in resource.data)
+          || resource.data.lastQuizHistory == ""
+          || (request.time.toMillis()
+              - get(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(resource.data.lastQuizHistory)).data.createdAt.toMillis()) >= 10000;
+      }
+
       // Stats may only move in lockstep with a matching, freshly-created,
       // immutable quiz-history record written in the SAME transaction. The
       // update must name that record via lastQuizHistory; deltas must equal the
@@ -64,7 +79,8 @@ service cloud.firestore {
           ? getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/quizHistory/$(hid))
           : null;
         return !hasStats
-          || (hid != ""
+          || (quizSaveGapOk()
+              && hid != ""
               && histFresh
               && hist != null
               && hist.data.points is int
@@ -107,6 +123,11 @@ service cloud.firestore {
                     && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
                     && (!("schoolEdited" in request.resource.data) || request.resource.data.schoolEdited is bool)
                     && (!("lastQuizHistory" in request.resource.data) || request.resource.data.lastQuizHistory is string)
+                    // Big #2: the pointer may only move together with a stats
+                    // change. Alone it would rewind the 10s gap clock — repoint
+                    // it at an ancient history doc, then save again at once.
+                    && (!("lastQuizHistory" in changedKeys())
+                        || changedKeys().hasAny(["points", "quizzesCompleted", "correctAnswers"]))
                     // Stats: only change together with a matching history record
                     && validUserStatsUpdate()
                     // Streak fields (if present). currentStreak may climb by
@@ -156,7 +177,9 @@ service cloud.firestore {
                       && request.resource.data.score <= 100
                       && request.resource.data.total is int
                       && request.resource.data.total > 0
-                      && request.resource.data.total <= 100
+                      // Big #2: real quizzes max out at 20 questions (400 pts).
+                      // The old 100 cap let a bot bank 100-question "quizzes".
+                      && request.resource.data.total <= 20
                       && request.resource.data.score <= request.resource.data.total
                       && request.resource.data.grade is string
                       && request.resource.data.points is int

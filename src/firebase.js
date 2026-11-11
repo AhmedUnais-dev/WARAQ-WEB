@@ -569,9 +569,10 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
   if (!VALID_SUBJECTS.includes(subject)) throw new Error("Invalid subject: " + subject);
   if (!VALID_GRADES.includes(String(grade))) throw new Error("Invalid grade: " + grade);
   if (typeof score !== "number" || score < 0 || score > 100) throw new Error("Invalid score");
-  if (typeof total !== "number" || total <= 0 || total > 100) throw new Error("Invalid total");
+  if (typeof total !== "number" || total <= 0 || total > 20) throw new Error("Invalid total");
   if (score > total) throw new Error("Score exceeds total");
-  if (typeof earnedPoints !== "number" || earnedPoints < 0 || earnedPoints > 2000) throw new Error("Invalid points");
+  // Max legit = 20 questions (rules cap history points at score*20 → 400).
+  if (typeof earnedPoints !== "number" || earnedPoints < 0 || earnedPoints > 400) throw new Error("Invalid points");
   if (chapter && typeof chapter !== "string") throw new Error("Invalid chapter");
   const safeSubject = String(subject).slice(0, 50);
   const safeChapter = chapter ? String(chapter).slice(0, 100) : "";

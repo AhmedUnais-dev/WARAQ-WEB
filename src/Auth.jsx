@@ -252,18 +252,14 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
               setAuthError("Google sign-in timed out. Please try again.");
             }, 15000);
             try {
-              const user = await signInWithGoogle();
-              if (user) {
-                onSubmit({
-                  uid: user.uid,
-                  name: user.displayName || "Student",
-                  email: user.email,
-                  school: "",
-                  board: "BSEK",
-                  grade: "9",
-                  stream: "none",
-                });
-              }
+              // Big #1: do NOT submit hardcoded defaults here. The auth listener
+              // in App.jsx already reacts to the restored/created session, and
+              // first-time Google profiles are created by
+              // ensureProfileForGoogleUser() (existing users keep their real
+              // school/board/grade/stream). The old onSubmit() call overwrote a
+              // returning user's saved profile with class 9 / BSEK / no school
+              // on EVERY Google sign-in.
+              await signInWithGoogle();
             } catch (err) {
               const code = err.code || "";
               if (code.includes("popup-closed-by-user")) setAuthError("");
