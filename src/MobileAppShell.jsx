@@ -198,7 +198,7 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
   const initials = (freshUser.name || "Student").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <div className="ms-root" style={{ background: T.bg }}>
+    <div className={`ms-root${screen === "ai" ? " ms-ai" : ""}`} style={{ background: T.bg }}>
       {/* App bar */}
       <header className="ms-topbar">
         {back ? (
@@ -220,7 +220,7 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
           <MobileHome user={freshUser} stats={stats} onGo={go} />
         )}
         {screen === "subjects" && <div className="ms-screen"><Subjects user={freshUser} onNavigate={go} onHome={goBack} /></div>}
-        {screen === "ai" && <AITutor user={freshUser} onHome={goBack} />}
+        {screen === "ai" && <AITutor user={freshUser} onHome={goBack} theme={dark ? "dark" : "light"} />}
         {screen === "papers" && <div className="ms-screen"><PastPapers user={freshUser} onNavigate={go} onHome={goBack} /></div>}
         {screen === "mcq" && <div className="ms-screen"><MCQPractice user={freshUser} onNavigate={go} onHome={goBack} onUserUpdate={onUserUpdate} /></div>}
         {screen === "leaderboard" && <div className="ms-screen"><Leaderboard user={freshUser} onNavigate={go} onHome={goBack} /></div>}

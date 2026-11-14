@@ -520,7 +520,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
         )}
         {active==="home" && <Home user={freshUser} onNavigate={setActive} />}
         {active==="subjects" && <Subjects user={freshUser} onNavigate={setActive} onHome={goHome} />}
-        {active==="ai" && <AITutor user={freshUser} onHome={goHome} />}
+        {active==="ai" && <AITutor user={freshUser} onHome={goHome} theme={dark ? "dark" : "light"} />}
         {active==="papers" && <PastPapers user={freshUser} onNavigate={setActive} onHome={goHome} />}
         {active==="mcq" && <MCQPractice user={freshUser} onNavigate={setActive} onHome={goHome} onUserUpdate={onUserUpdate} />}
         {active==="leaderboard" && <Leaderboard user={freshUser} onNavigate={setActive} onHome={goHome} />}

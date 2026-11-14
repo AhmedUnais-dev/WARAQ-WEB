@@ -86,6 +86,19 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* AI Tutor screen: .wqt fills its parent (default 100dvh would sit under the
+   sticky app bar, since ms-root only has min-height). Pin the shell and let
+   the tutor take the exact remaining height + clear the home indicator. */
+.ms-root.ms-ai {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.ms-root.ms-ai .ms-main {
+  --wqt-h: 100%;
+  --wqt-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* ── Mobile Home ────────────────────────────────────────────────────────── */
 .ms-home {
   padding: 16px 18px calc(32px + env(safe-area-inset-bottom, 0px));
