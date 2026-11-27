@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { T, G, NAV, useTheme, setDarkTheme, IconHome, IconBook, IconAI, IconPaper, IconMCQ, IconTrophy, IconUser, IconRadar } from "./theme";
+import { T, G, useTheme, setDarkTheme, IconHome, IconAI, IconMCQ, IconTrophy, IconUser, IconRadar } from "./theme";
 import "./Dashboard.css";
 import "./dark.css";
 import Subjects from "./Subjects";
@@ -9,22 +9,37 @@ import PastPapers from "./PastPapers";
 import Leaderboard from "./Leaderboard";
 import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
-import { getAllQuizDates, getQuizStats, dayStr, getUserProfile, updateUserProfile, ensurePublicProfile } from "./firebase";
+import { getAllQuizDates, getQuizStats, getSubjectStats, dayStr, getUserProfile, updateUserProfile, ensurePublicProfile } from "./firebase";
 import { toShortDay, computeStreakData } from "./streakData";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import AvatarPicker from "./AvatarPicker";
 import { getAvatarOption } from "./avatarUtils";
 import PrivacyPolicy from "./PrivacyPolicy";
+import WaraqSidebar from "./WaraqSidebar";
 
-const ICONS = { home: IconHome, subjects: IconBook, ai: IconAI, papers: IconPaper, mcq: IconMCQ, leaderboard: IconTrophy, radar: IconRadar, streak: IconMCQ };
-
-function IconTheme({ active }) {
-  return (
-    <svg style={{ width: 16, height: 16, flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke={active ? "#fff" : "#9AA3B5"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-    </svg>
-  );
-}
+// The notebook sidebar addresses pages by display name; the Dashboard routes
+// on lowercase ids ("Weak Spots" is the radar page, etc.).
+const PAGE_IDS = {
+  Home: "home",
+  Subjects: "subjects",
+  "AI Tutor": "ai",
+  "Past Papers": "papers",
+  "MCQ Practice": "mcq",
+  "Weak Spots": "radar",
+  Leaderboard: "leaderboard",
+  "Daily Streak": "streak",
+};
+const PAGE_NAMES = Object.fromEntries(Object.entries(PAGE_IDS).map(([name, id]) => [id, name]));
+// Sidebar subject rows (colors from the zip). Scores are real per-subject
+// accuracy from getSubjectStats; subjects without quiz history show "–".
+const SIDEBAR_SUBJECTS = [
+  { name: "Mathematics", color: "#F59E0B" },
+  { name: "Physics", color: "#7C5CFF" },
+  { name: "Chemistry", color: "#16A34A" },
+  { name: "Biology", color: "#14B8A6" },
+  { name: "English", color: "#E5384D" },
+  { name: "Computer Science", color: "#3B82F6" },
+];
 
 function relativeTime(ts) {
   if (!ts) return "";
@@ -371,6 +386,7 @@ export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
 export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   const [active, setActive] = useState("home");
   const [streakData, setStreakData] = useState(null);
+  const [subjectStats, setSubjectStats] = useState(null);
   const [freshUser, setFreshUser] = useState(user);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [dark, setDark] = useState(() => {
@@ -380,6 +396,14 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   useTheme();
   const initials = (freshUser.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
   const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", radar:"Weak Spot Radar", account:"Account", streak:"Daily Streak" };
+
+  // Sidebar profile row + dashed class chip (the Account page shows the rest).
+  const sidebarSub = [freshUser.board || freshUser.school, freshUser.grade ? `Class ${freshUser.grade}` : ""].filter(Boolean).join(" · ") || "Waraq student";
+  const classLabel = [
+    freshUser.grade ? `Class ${freshUser.grade}` : "",
+    freshUser.board,
+    freshUser.stream && freshUser.stream !== "none" ? freshUser.stream : "",
+  ].filter(Boolean).join(" · ") || "My class";
 
   // Apply/persist the theme, and reset it on logout so Landing/Auth stay light.
   const applyDark = (v) => {
@@ -461,6 +485,18 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     // a quiz that didn't change the streak.
   }, [user?.uid, user?.currentStreak, user?.longestStreak, user?.quizzesCompleted]);
 
+  // Per-subject accuracy for the sidebar's subject rows. Reuses the same
+  // session-cached quizHistory rows as the streak effect (saveQuizResult
+  // invalidates the cache), and re-runs when a quiz moves quizzesCompleted.
+  useEffect(() => {
+    if (!user?.uid) return undefined;
+    let alive = true;
+    getSubjectStats(user.uid)
+      .then((stats) => { if (alive) setSubjectStats(stats); })
+      .catch(() => { /* sidebar simply shows "–" for every subject */ });
+    return () => { alive = false; };
+  }, [user?.uid, user?.quizzesCompleted]);
+
   // Ensure public leaderboard profile exists (creates if missing).
   // Keyed on uid + the stats it mirrors, NOT the whole user object — the old
   // [user] dep re-ran a Firestore read on every parent render (a new object
@@ -477,31 +513,23 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
 
   return (
     <div className="dash-layout" style={{ minHeight: "100vh", background: T.bg, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div className="dash-sidebar" style={{ width: 200, background: T.sidebar, borderRight: "1px solid rgba(255,255,255,0.06)", padding: "20px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 10px 22px" }}>
-          <img src="/favicon.svg" alt="WARAQ" width="28" height="28" />
-          <div style={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>WARAQ</div>
-        </div>
-        {NAV.map(n => {
-          const IconComp = ICONS[n.id];
-          const isActive = active === n.id;
-          return (
-            <div key={n.id} onClick={() => setActive(n.id)} style={{ padding: "9px 12px", borderRadius: 8, background: isActive ? "rgba(91,94,244,0.18)" : "transparent", color: isActive ? "#fff" : "#9AA3B5", fontSize: 13, fontWeight: isActive ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
-              {IconComp && <IconComp active={isActive} />}
-              {n.label}
-            </div>
-          );
-        })}
-        <div style={{ flex: 1 }} />
-        <div className="dash-side-row sep" onClick={toggleDark} style={{ color: "#9AA3B5" }}>
-          <IconTheme active={dark} />
-          Dark mode
-          <span className={`dash-theme-badge${dark ? " on" : ""}`}>{dark ? "ON" : "OFF"}</span>
-        </div>
-        <div onClick={() => setActive("account")} style={{ padding: "9px 12px", borderRadius: 8, background: active==="account" ? "rgba(91,94,244,0.18)" : "transparent", color: active==="account" ? "#fff" : "#9AA3B5", fontSize: 13, fontWeight: active==="account" ? 600 : 400, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
-          <IconUser active={active==="account"} />
-          Account
-        </div>
+      {/* Notebook sidebar. The wrapper keeps only .dash-sidebar (flex-shrink: 0
+          and the ≤768px display:none that hides it on phones, where the bottom
+          nav takes over) — all styling lives in WaraqSidebar.css. */}
+      <div className="dash-sidebar">
+        <WaraqSidebar
+          active={PAGE_NAMES[active] || ""}
+          activeSubject={null}
+          onNavigate={(page) => { const id = PAGE_IDS[page]; if (id) setActive(id); }}
+          subjects={SIDEBAR_SUBJECTS.map((s) => ({ ...s, score: subjectStats?.[s.name] ?? null }))}
+          badges={streakData?.streak > 0 ? { "Daily Streak": streakData.streak } : {}}
+          user={{ initials, name: freshUser.name || "Student", sub: sidebarSub }}
+          classLabel={classLabel}
+          onClassClick={() => setActive("account")}
+          onProfileClick={() => setActive("account")}
+          theme={dark ? "dark" : "light"}
+          onToggleTheme={toggleDark}
+        />
       </div>
       <div ref={mainRef} className="dash-main" style={{ flex: 1, padding: active === "ai" ? 0 : 22, overflowY: "auto", maxHeight: "100vh" }}>
         {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && active !== "mcq" && (

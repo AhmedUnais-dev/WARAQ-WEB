@@ -749,6 +749,31 @@ export async function getQuizStats(uid) {
 }
 
 /**
+ * Per-subject accuracy for the dashboard sidebar's subject rows.
+ * Reads the SAME session-cached quizHistory rows as getQuizStats /
+ * getAllQuizDates (saveQuizResult invalidates the cache), so it costs no
+ * extra query. Returns { [subject]: accuracyPercent } and omits subjects
+ * the user has never quizzed — the sidebar shows "–" for those.
+ */
+export async function getSubjectStats(uid) {
+  const rows = await fetchQuizHistoryRows(uid);
+  const agg = {};
+  rows.forEach((r) => {
+    if (!r.subject) return;
+    const a = agg[r.subject] || (agg[r.subject] = { total: 0, score: 0 });
+    a.total += r.total || 0;
+    a.score += r.score || 0;
+  });
+  const out = {};
+  Object.keys(agg).forEach((subject) => {
+    if (agg[subject].total > 0) {
+      out[subject] = Math.round((agg[subject].score / agg[subject].total) * 100);
+    }
+  });
+  return out;
+}
+
+/**
  * Get all unique quiz dates for a user (for streak computation).
  * Returns an array of "YYYY-MM-DD" strings, deduplicated, sorted ascending.
  * Also returns total quizzes this month.
