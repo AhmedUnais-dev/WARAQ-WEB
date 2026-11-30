@@ -1,8 +1,7 @@
 // oxlint-disable react/only-export-components -- design tokens, hooks and icon
 // components intentionally live in one module; splitting would touch every
 // import across the app (do as a dedicated refactor, not a lint fix).
-// src/theme.jsx — design tokens + reactive dark-mode theme
-import { useState, useEffect } from "react";
+// src/theme.jsx — design tokens (light-only: dark mode was removed from the app)
 
 const LIGHT = {
   bg: "#F7F8FA",
@@ -13,17 +12,6 @@ const LIGHT = {
   muted: "#9AA1AE",
   primary: "#5B5EF4",
   primaryDark: "#4548D6",
-};
-
-const DARK = {
-  bg: "#0E1116",
-  card: "#171A21",
-  border: "#262B33",
-  text: "#E9EBF0",
-  sub: "#9AA3B1",
-  muted: "#6E7480",
-  primary: "#7C80FF",
-  primaryDark: "#5B5EF4",
 };
 
 export const T = {
@@ -37,43 +25,8 @@ export const T = {
   sidebarActive: "rgba(91,94,244,0.18)",
 };
 
-let darkEnabled = false;
-const listeners = new Set();
-
-// Live gradient — reassigned by applyTheme so dark-mode screens re-render
-// with the dark primary colors (Dashboard subscribes via useTheme()).
-export let G = `linear-gradient(135deg,${LIGHT.primary},${LIGHT.primaryDark})`;
-
-function applyTheme() {
-  const src = darkEnabled ? DARK : LIGHT;
-  T.bg = src.bg;
-  T.card = src.card;
-  T.border = src.border;
-  T.text = src.text;
-  T.sub = src.sub;
-  T.muted = src.muted;
-  T.primary = src.primary;
-  T.primaryDark = src.primaryDark;
-  G = `linear-gradient(135deg,${src.primary},${src.primaryDark})`;
-  listeners.forEach((l) => l());
-}
-
-export function setDarkTheme(v) {
-  const next = v === true;
-  if (darkEnabled === next) return;
-  darkEnabled = next;
-  applyTheme();
-}
-
-// Re-render the calling component whenever the theme flips.
-export function useTheme() {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    listeners.add(setTick);
-    return () => listeners.delete(setTick);
-  }, []);
-  return darkEnabled;
-}
+// Static light gradient (dark mode removed, so it never changes).
+export const G = `linear-gradient(135deg,${LIGHT.primary},${LIGHT.primaryDark})`;
 
 export const STREAMS = ["Pre-Engineering", "Pre-Medical", "Computer Science", "Commerce"];
 

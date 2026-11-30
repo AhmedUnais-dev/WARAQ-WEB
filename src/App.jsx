@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Landing from "./Landing";
 import { MCQ_POOL } from "./mcqPool";
 import Auth from "./Auth";
@@ -8,7 +8,6 @@ import { useIsMobile } from "./useIsMobile";
 import Onboarding from "./Onboarding";
 import PrivacyPolicy from "./PrivacyPolicy";
 import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile, handleAuthRedirect } from "./firebase";
-import { setDarkTheme, useTheme } from "./theme";
 
 function needsOnboarding(profile) {
   if (!profile) return false;
@@ -28,11 +27,8 @@ const fallbackProfile = (fb) => ({
   stream: "none",
 });
 
-const forceLightTheme = () => {
-  setDarkTheme(false);
-  document.documentElement.classList.remove("dark-mode");
-  document.body.classList.remove("dark-mode");
-};
+// Dark mode has been removed from the app (light-only now): no theme
+// classes are ever set, and dark.css is not imported anywhere.
 
 async function fetchProfileWithRetry(uid, attempts = 3) {
   let readOkWithoutDoc = false;
@@ -165,7 +161,6 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
         setAuthNotice(wasSignedIn && !explicitLogout
           ? "You've been signed out — this browser cleared the session (or it expired). Sign in again to continue."
           : "");
-        forceLightTheme();
         setScreen("landing");
         return;
       }
@@ -174,7 +169,6 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
       sessionEndingRef.current = false; // a fresh sign-in clears any stale logout flag
       setAuthNotice("");
       setUser(fallbackProfile(firebaseUser));
-      forceLightTheme();
       setScreen("landing");
       beginProfileLoad(uid, firebaseUser);
     });
@@ -189,15 +183,8 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
     return () => clearTimeout(t);
   }, [screen]);
 
-  useTheme();
-  useLayoutEffect(() => {
-    if (screen === "landing" || screen === "auth" || screen === "onboarding") {
-      forceLightTheme();
-    }
-  }, [screen]);
-
-  const goToSignUp = () => { forceLightTheme(); setAuthMode("signup"); setScreen("auth"); };
-  const goToSignIn = () => { forceLightTheme(); setAuthMode("signin"); setScreen("auth"); };
+  const goToSignUp = () => { setAuthMode("signup"); setScreen("auth"); };
+  const goToSignIn = () => { setAuthMode("signin"); setScreen("auth"); };
 
   // Footer links from the redesigned landing (/terms, /privacy, /help, /report).
   // Only /privacy exists in the app — the same modal Auth and Dashboard use.
@@ -255,13 +242,11 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
   };
 
   const handleLogout = async () => {
-    forceLightTheme();
     sessionEndingRef.current = true; // consumed+cleared by the auth listener below
     try { await logOut(); } catch { /* ignore */ }
   };
 
   const handleOnboarding = async (profile) => {
-    forceLightTheme();
     await updateUserProfile(profile.uid, {
       name: profile.name,
       school: profile.school,
@@ -283,7 +268,7 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
   else if (screen === "auth") view = <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} onSwitchMode={switchAuthMode} />;
   else if (screen === "onboarding" && user) view = <Onboarding user={user} onSubmit={handleOnboarding} />;
   else if (screen === "dashboard" && user) {
-    const shellProps = { user, onLogout: handleLogout, onGoHome: () => { forceLightTheme(); setScreen("landing"); }, onUserUpdate: (p) => setUser((prev) => ({ ...prev, ...p })) };
+    const shellProps = { user, onLogout: handleLogout, onGoHome: () => setScreen("landing"), onUserUpdate: (p) => setUser((prev) => ({ ...prev, ...p })) };
     view = mobile ? <MobileAppShell {...shellProps} /> : <Dashboard {...shellProps} />;
   } else view = (
     <Landing

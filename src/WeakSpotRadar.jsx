@@ -1,31 +1,22 @@
-// src/WeakSpotRadar.jsx — Real quiz performance radar
+// src/WeakSpotRadar.jsx — Real quiz performance radar (Nov 28 redesign render).
+// Plain SVG radar + grouped subject lists; all numbers come from quiz history.
 import { useState, useEffect } from "react";
-import {
-  Radar,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  ResponsiveContainer,
-} from "recharts";
 import { getQuizHistory } from "./firebase";
 import { getSubjectsForUser } from "./curriculum";
-import { useTheme } from "./theme";
-import { useIsMobile } from "./useIsMobile";
-import "./weak-spot-radar.css";
 
 const SUBJECT_COLORS = {
-  "Physics": "#6c63ff",
-  "Chemistry": "#22b573",
-  "Biology": "#14b8a6",
-  "Mathematics": "#f59e0b",
-  "English": "#ef4453",
-  "Urdu": "#ec4899",
-  "Islamiyat": "#8b5cf6",
-  "Pakistan Studies": "#06b6d4",
-  "Computer Science": "#3b82f6",
-  "Economics": "#10b981",
-  "Statistics": "#f97316",
-  "Accounting": "#6366f1",
+  "Physics": "#7C5CFF",
+  "Chemistry": "#16A34A",
+  "Biology": "#14B8A6",
+  "Mathematics": "#F59E0B",
+  "English": "#E5384D",
+  "Urdu": "#EC4899",
+  "Islamiyat": "#8B5CF6",
+  "Pakistan Studies": "#06B6D4",
+  "Computer Science": "#3B82F6",
+  "Economics": "#10B981",
+  "Statistics": "#F97316",
+  "Accounting": "#6366F1",
 };
 
 const NEEDS_WORK_THRESHOLD = 65;
@@ -67,11 +58,10 @@ function analyzePerformance(history) {
       correct: data.correct,
       total: data.total,
       attempts: data.attempts,
-      color: SUBJECT_COLORS[name] || "#6c63ff",
+      color: SUBJECT_COLORS[name] || "#7C5CFF",
       chapters: [],
     };
 
-    // Attach chapter breakdowns if available
     if (hasChapterData) {
       result.chapters = Object.values(chapters)
         .filter((c) => c.subject === name)
@@ -91,60 +81,58 @@ function analyzePerformance(history) {
   return subjectResults;
 }
 
-function CustomTick({ payload, x, y, textAnchor, subjects, fallbackFill }) {
-  const subject = subjects.find((s) => s.name === payload.value);
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={textAnchor}
-      dominantBaseline="middle"
-      fontSize={12}
-      fontWeight={700}
-      fill={subject?.color || fallbackFill || "#565a6d"}
-    >
-      {payload.value}
-    </text>
-  );
-}
+const C = { x: 340, y: 278, R: 186 };
+const ang = (i, n) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+const pt = (i, n, r) => [C.x + r * Math.cos(ang(i, n)), C.y + r * Math.sin(ang(i, n))];
 
-function SubjectRow({ subject, withButton, onPractice }) {
-  const [expanded, setExpanded] = useState(false);
-  const hasChapters = subject.chapters && subject.chapters.length > 0;
-
+/** Plain-SVG radar from the redesign — p == null renders as "not started". */
+function Radar({ axes, k, hover, setHover }) {
+  const n = axes.length;
+  if (!n) return null;
+  const poly = axes
+    .map((s, i) => pt(i, n, C.R * ((s.p == null ? 0 : s.p) / 100) * k).join(","))
+    .join(" ");
   return (
-    <div className="wsr-row">
-      <div className="wsr-row-top" onClick={() => hasChapters && setExpanded(!expanded)} style={{ cursor: hasChapters ? "pointer" : "default" }}>
-        <span className="wsr-row-name">
-          {subject.name}
-          {hasChapters && <span className="wsr-expand-icon">{expanded ? "▾" : "▸"}</span>}
-        </span>
-        <span className="wsr-row-pct">{subject.value}%</span>
-      </div>
-      <div className="wsr-bar-track">
-        <div className="wsr-bar-fill" style={{ width: `${subject.value}%` }} />
-      </div>
-      {hasChapters && expanded && (
-        <div className="wsr-chapters">
-          {subject.chapters.map((ch) => (
-            <div className="wsr-chapter-row" key={ch.name}>
-              <div className="wsr-chapter-top">
-                <span className="wsr-chapter-name">{ch.name}</span>
-                <span className="wsr-chapter-pct" style={{ color: ch.value >= NEEDS_WORK_THRESHOLD ? "#22b573" : "#ef4453" }}>{ch.value}%</span>
-              </div>
-              <div className="wsr-chapter-bar-track">
-                <div className="wsr-chapter-bar-fill" style={{ width: `${ch.value}%`, background: ch.value >= NEEDS_WORK_THRESHOLD ? "#22b573" : "#ef4453" }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {withButton && (
-        <button className="wsr-practice-btn" onClick={() => onPractice?.(subject)}>
-          Practice {subject.name} →
-        </button>
-      )}
-    </div>
+    <svg viewBox="0 0 680 560" role="img" aria-label="Radar of your score in each subject" style={{ width: "100%", height: "auto", display: "block" }}>
+      {[25, 50, 75, 100].map((v) => (
+        <polygon
+          key={v}
+          points={axes.map((_, i) => pt(i, n, (C.R * v) / 100).join(",")).join(" ")}
+          fill="none"
+          stroke={v === 50 ? "var(--crim)" : "var(--line)"}
+          strokeWidth={v === 50 ? 1.6 : 1.3}
+          opacity={v === 50 ? 0.55 : undefined}
+        />
+      ))}
+      {axes.map((s, i) => {
+        const [x, y] = pt(i, n, C.R);
+        return (
+          <line
+            key={s.n}
+            x1={C.x} y1={C.y} x2={x} y2={y}
+            stroke={s.n === hover ? s.c : "var(--line)"}
+            strokeWidth={s.n === hover ? 3 : 1.2}
+          />
+        );
+      })}
+      <polygon points={poly} fill="rgba(79,70,229,.14)" stroke="#6C63FF" strokeWidth="3" strokeLinejoin="round" />
+      <g className="rl">
+        {axes.map((s, i) => {
+          const a = ang(i, n), c = Math.cos(a), sn = Math.sin(a);
+          const [lx, ly] = pt(i, n, C.R + 24);
+          const an = c > 0.3 ? "start" : c < -0.3 ? "end" : "middle";
+          const dy = sn > 0.5 ? 16 : sn < -0.5 ? -12 : 5;
+          return (
+            <g key={s.n} style={{ cursor: "pointer" }} onMouseEnter={() => setHover(s.n)} onMouseLeave={() => setHover(-1)}>
+              <text x={lx} y={ly + dy} textAnchor={an} fill={s.c} style={{ fontWeight: s.n === hover ? 800 : 700 }}>{s.n}</text>
+              <text x={lx} y={ly + dy + 16} textAnchor={an} fill="var(--mute)" style={{ font: "500 11.5px 'IBM Plex Mono', monospace", letterSpacing: ".04em" }}>
+                {s.p == null ? "not started" : s.p + "%"}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+    </svg>
   );
 }
 
@@ -156,8 +144,10 @@ export default function WeakSpotRadar({ user, onNavigate }) {
   // Starts in the loading state only when there is actually something to fetch;
   // the no-uid case renders the empty state immediately (no sync setState in an effect).
   const [loading, setLoading] = useState(() => !!user?.uid);
-  const mobile = useIsMobile(600);
-  const dark = useTheme();
+  const [k, setK] = useState(0);
+  const [hover, setHover] = useState(-1);
+  const [grow, setGrow] = useState(false);
+  const [open, setOpen] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -169,143 +159,135 @@ export default function WeakSpotRadar({ user, onNavigate }) {
     return () => { active = false; };
   }, [user?.uid]);
 
+  // Grow-in animation for the radar polygon + the little bars.
+  useEffect(() => {
+    const red = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf;
+    const t0 = globalThis.performance.now() + 150;
+    const f = (t) => {
+      const p = red ? 1 : Math.min(1, Math.max(0, (t - t0) / 1100));
+      setK(1 - Math.pow(1 - p, 3));
+      if (p < 1) raf = requestAnimationFrame(f);
+    };
+    raf = requestAnimationFrame(f);
+    const g = setTimeout(() => setGrow(true), 60);
+    return () => { cancelAnimationFrame(raf); clearTimeout(g); };
+  }, []);
+
   const performance = analyzePerformance(history);
   const isEmpty = performance.length === 0;
 
-  // Get all subjects for this user's grade (for radar axes)
   const allSubjects = getSubjectsForUser(user?.grade, user?.stream) || [];
   const allSubjectNames = allSubjects.map((s) => s.name || s);
 
-  // Build radar data: use real data if available, else 0 for all subjects
   const perfMap = {};
   performance.forEach((p) => { perfMap[p.name] = p; });
 
-  const radarData = allSubjectNames.map((name) => ({
-    name,
-    value: perfMap[name]?.value ?? 0,
-    color: SUBJECT_COLORS[name] || "#6c63ff",
+  // Radar axes: every subject of this grade, plus any historical subject
+  // outside the current grade list. p == null means "never quizzed".
+  const axes = allSubjectNames.map((name) => ({
+    n: name,
+    c: SUBJECT_COLORS[name] || "#7C5CFF",
+    p: perfMap[name] ? perfMap[name].value : null,
   }));
-
-  // If user has quiz data for subjects not in their grade, add them too
   performance.forEach((p) => {
-    if (!radarData.find((r) => r.name === p.name)) {
-      radarData.push({ name: p.name, value: p.value, color: p.color });
-    }
+    if (!axes.find((r) => r.n === p.name)) axes.push({ n: p.name, c: p.color, p: p.value });
   });
 
-  const needsWork = isEmpty
-    ? []
-    : performance.filter((s) => s.value < NEEDS_WORK_THRESHOLD);
-  const strongAreas = isEmpty
-    ? []
-    : performance.filter((s) => s.value >= NEEDS_WORK_THRESHOLD);
+  const attempted = axes.filter((a) => a.p != null);
+  const notStarted = axes.filter((a) => a.p == null);
+  const needsWork = attempted.filter((a) => a.p < NEEDS_WORK_THRESHOLD).sort((a, b) => a.p - b.p);
+  const doingWell = attempted.filter((a) => a.p >= NEEDS_WORK_THRESHOLD).sort((a, b) => b.p - a.p);
 
-  const handlePractice = () => {
-    onNavigate?.("mcq");
-  };
+  const handlePractice = () => onNavigate?.("mcq");
 
   if (loading) {
     return (
-      <div style={{ textAlign: "center", padding: 60 }}>
-        <div className="wsr-loading-title" style={{ fontSize: 14, fontWeight: 600, color: "#1c1d27" }}>Analyzing your performance...</div>
-        <div style={{ fontSize: 12, color: "#8a8d9f", marginTop: 6 }}>Crunching quiz data</div>
+      <div style={{ textAlign: "center", padding: "60px 20px" }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>Analyzing your performance...</div>
+        <div style={{ fontSize: 12, color: "var(--mute)", marginTop: 6 }}>Crunching quiz data</div>
       </div>
     );
   }
 
+  const group = (cls, title, list) =>
+    list.length === 0 ? null : (
+      <div className={"grp " + cls}>
+        <h4>{title} ({list.length})</h4>
+        {list.map((item) => {
+          const chapters = perfMap[item.n]?.chapters || [];
+          const expanded = open === item.n;
+          const toggle = () => { if (chapters.length) setOpen(expanded ? null : item.n); };
+          return (
+            <div
+              key={item.n}
+              className={"it2" + (hover === item.n ? " on" : "")}
+              style={{ "--c": item.c }}
+              tabIndex={0}
+              onClick={toggle}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}
+              onMouseEnter={() => setHover(item.n)}
+              onMouseLeave={() => setHover(-1)}
+              onFocus={() => setHover(item.n)}
+              onBlur={() => setHover(-1)}
+            >
+              <b>{item.n}{chapters.length > 0 && <span style={{ color: "var(--mute)", fontWeight: 500, fontSize: 12 }}> · {chapters.length} chapters</span>}</b>
+              <span className={"v" + (item.p == null ? " no" : "")}>{item.p == null ? "no quiz yet" : item.p + "%"}</span>
+              {item.p != null && <div className="mb"><i style={{ width: grow ? item.p + "%" : 0 }} /></div>}
+              <button
+                className="go2"
+                onClick={(e) => { e.stopPropagation(); handlePractice(); }}
+              >
+                {item.p == null ? "Take first quiz" : "Practice"} →
+              </button>
+              {expanded && chapters.length > 0 && (
+                <div className="chs" onClick={(e) => e.stopPropagation()}>
+                  {chapters.map((ch) => (
+                    <div className="ch3" key={ch.name}>
+                      <div className="ch3-top">
+                        <span>{ch.name}</span>
+                        <span style={{ color: ch.value >= NEEDS_WORK_THRESHOLD ? "var(--ok)" : "var(--crim)", fontWeight: 700 }}>
+                          {ch.value}%
+                        </span>
+                      </div>
+                      <div className="mb">
+                        <i style={{ width: grow ? ch.value + "%" : 0, background: ch.value >= NEEDS_WORK_THRESHOLD ? "var(--ok)" : "var(--crim)" }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+
   return (
-    <main className="wsr-main">
-      <div className="wsr-content">
-        <div className="wsr-header">
-          <h1 className="wsr-title">📊 Weak Spot Radar</h1>
-          <p className="wsr-subtitle">
-            {loadError
-              ? "Couldn't load your quiz history — check your connection and try again."
-              : isEmpty
-                ? "Take quizzes to see your performance radar fill up with real data."
-                : "Based on your quiz history — here's exactly where you need more practice."}
-          </p>
-        </div>
-
-        {/* Radar card */}
-        <div className="wsr-card">
-          <h2 className="wsr-card-title">Performance Radar</h2>
-          {/* Gate on QUIZZES taken, not axes: radarData is built from the
-              grade's subject list, so it always had ≥3 entries even for a
-              brand-new account — the chart rendered all-zero instead of the
-              "take 3 quizzes" hint. */}
-          {history.length >= 3 && radarData.length >= 3 ? (
-            <div className="wsr-radar-wrap" style={{ width: "100%", height: mobile ? 300 : 440 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <RadarChart
-                  cx="50%"
-                  cy="50%"
-                  outerRadius="72%"
-                  data={radarData}
-                  margin={mobile ? { top: 12, right: 12, bottom: 12, left: 12 } : { top: 20, right: 28, bottom: 20, left: 28 }}
-                >
-                  <PolarGrid stroke={dark ? "#262b33" : "#d7dae9"} />
-                  <PolarAngleAxis
-                    dataKey="name"
-                    tickLine={false}
-                    tick={(props) => (
-                      <CustomTick
-                        {...props}
-                        subjects={radarData}
-                        fallbackFill={dark ? "#8a8d9f" : "#565a6d"}
-                      />
-                    )}
-                  />
-                  <Radar
-                    dataKey="value"
-                    stroke="#6c63ff"
-                    strokeWidth={2.5}
-                    fill="#6c63ff"
-                    fillOpacity={0.2}
-                    dot={{ r: 5.5, strokeWidth: 2, stroke: "#fff" }}
-                  />
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div style={{ textAlign: "center", padding: 40, color: "#8a8d9f", fontSize: 13 }}>
-              Take at least 3 quizzes to see your radar chart.
-            </div>
-          )}
-          {isEmpty && !loadError && (
-            <div className="wsr-empty-card" style={{ marginTop: 16 }}>
-              <h3>Take your first quiz to see your radar fill up!</h3>
-              <p>Each quiz updates this radar with your real performance per subject.</p>
-            </div>
-          )}
-        </div>
-
-        {/* Needs Work */}
-        {needsWork.length > 0 && (
-          <div className="wsr-section-card needs">
-            <div className="wsr-section-heading">
-              <span className="wsr-dot needs" />
-              Needs Work ({needsWork.length})
-            </div>
-            {needsWork.map((s) => (
-              <SubjectRow key={s.name} subject={s} withButton onPractice={handlePractice} />
-            ))}
-          </div>
+    <div className="rgrid">
+      <div className="card rcard">
+        {loadError ? (
+          <div className="empty">Couldn't load your quiz history — check your connection and try again.</div>
+        ) : history.length >= 3 && axes.length >= 3 ? (
+          <Radar axes={axes} k={k} hover={hover} setHover={setHover} />
+        ) : (
+          <div className="empty">Take at least 3 quizzes to see your radar chart.</div>
         )}
-
-        {/* Strong Areas */}
-        {strongAreas.length > 0 && (
-          <div className="wsr-section-card strong">
-            <div className="wsr-section-heading">
-              <span className="wsr-dot strong" />
-              Strong Areas ({strongAreas.length})
-            </div>
-            {strongAreas.map((s) => (
-              <SubjectRow key={s.name} subject={s} />
-            ))}
-          </div>
+        {!loadError && history.length >= 3 && (
+          <div className="legend">Red ring = <b>50%</b>. Hover a subject to find it.</div>
+        )}
+        {isEmpty && !loadError && (
+          <div className="empty">Take your first quiz to see your radar fill up — each quiz updates it with your real performance per subject.</div>
         )}
       </div>
-    </main>
+      <div className="card wl">
+        {group("w", "Needs work", needsWork)}
+        {group("n", "Not started", notStarted)}
+        {group("s", "Doing well", doingWell)}
+        {!loadError && !isEmpty && needsWork.length === 0 && (
+          <div className="empty">Nothing needs work right now — keep the pace up.</div>
+        )}
+      </div>
+    </div>
   );
 }

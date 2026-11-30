@@ -1,9 +1,13 @@
+// src/DailyStreak.jsx — Nov 28 redesign streak page (ring, week, badges).
+// Accepts pre-computed props from Dashboard; rendering only.
+import { useEffect, useState } from "react";
+import { Arrow, Icon, useGrow } from "./WaraqShared";
 import "./DailyStreak.css";
 
-/**
- * DailyStreak — accepts pre-computed props from Dashboard.
- * Rendering only — all data computed by the parent.
- */
+const CIRC = 2 * Math.PI * 66;
+const NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const REWARDS = [["Bronze", 7, "#C27A3A"], ["Silver", 14, "#8A93A6"], ["Gold", 30, "#D49A0F"]];
+
 export default function DailyStreak({
   streak = 0,
   today = "Tue",
@@ -21,115 +25,85 @@ export default function DailyStreak({
   nextBadgeDays = 7,
   onStartQuiz = () => {},
 }) {
-  const RADIUS = 64;
-  const CIRC = 2 * Math.PI * RADIUS;
-  const progress = Math.min(streak / nextBadgeDays, 1);
-  const dashOffset = CIRC * (1 - progress);
+  const grow = useGrow();
+  const [arc, setArc] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setArc(true), 200);
+    return () => clearTimeout(t);
+  }, []);
 
-  const daysToNext = Math.max(nextBadgeDays - streak, 0);
+  const progress = Math.min(streak / (nextBadgeDays || 7), 1);
+  const daysToNext = Math.max((nextBadgeDays || 7) - streak, 0);
 
   return (
-    <div className="streak-page">
+    <>
       {/* ---------- Hero ---------- */}
-      <section className="streak-hero">
-        <div className="hero-left">
-          <div className="ring-wrap">
-            <svg width="150" height="150" viewBox="0 0 150 150">
-              <circle cx="75" cy="75" r={RADIUS} fill="none" stroke="#2a2b3a" strokeWidth="10" />
-              <circle
-                cx="75" cy="75" r={RADIUS}
-                fill="none" stroke="#ff7a45" strokeWidth="10"
-                strokeLinecap="round"
-                strokeDasharray={CIRC}
-                strokeDashoffset={dashOffset}
-                transform="rotate(-90 75 75)"
-              />
-            </svg>
-            <div className="ring-center">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="#ff7a45">
-                <path d="M12 2c-1 4-6 6.5-6 11.5A6 6 0 0012 20a6 6 0 006-6.5C18 9 15 8 14.5 4c-.6 2-2 3-2.5 5-.7-2-1-4.5 0-7z" />
-              </svg>
-              <div className="ring-number">{streak}</div>
-              <div className="ring-caption">day streak</div>
+      <section className="shero">
+        <div className="ring">
+          <svg viewBox="0 0 170 170">
+            <circle cx="85" cy="85" r="66" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="12" />
+            <circle
+              cx="85" cy="85" r="66" fill="none" stroke="#FF7A1A" strokeWidth="12" strokeLinecap="round"
+              strokeDasharray={`${arc ? CIRC * progress : 0} ${CIRC}`}
+              style={{ transition: "stroke-dasharray 1.2s cubic-bezier(.2,.8,.2,1)" }}
+            />
+          </svg>
+          <div className="ct"><Icon n="Daily Streak" /><b>{streak}</b><span>day streak</span></div>
+        </div>
+        <div>
+          <h2>
+            {streak === 0
+              ? `${today}'s streak is still unclaimed`
+              : `${streak} day${streak > 1 ? "s" : ""} strong — keep it going`}
+          </h2>
+          <p>
+            One quiz keeps the flame going.{" "}
+            {daysToNext > 0
+              ? `${daysToNext} more day${daysToNext !== 1 ? "s" : ""} unlocks your next badge.`
+              : "You've reached the next badge — keep going for the one after!"}
+          </p>
+          <button className="btn o" onClick={onStartQuiz}>
+            <Arrow /> Start today's quiz
+          </button>
+        </div>
+        <div className="sstats">
+          <div><b>{bestStreak}</b><span>Best streak</span></div>
+          <div><b>{quizzesThisMonth}</b><span>This month</span></div>
+          <div><b>{daysToNext}</b><span>Days to badge</span></div>
+        </div>
+      </section>
+
+      <h3 className="sh">This week</h3>
+      <section className="card week">
+        {week.map((d, i) => (
+          <div
+            className={
+              "dy" +
+              (d.label === today ? " t" : "") +
+              (d.done ? " done" : "")
+            }
+            key={d.label || i}
+          >
+            <div className="c1">
+              {d.label === today ? <Icon n="Daily Streak" /> : d.done ? "✓" : d.short}
             </div>
+            <small>{d.label || NAMES[i]}</small>
           </div>
-
-          <div className="hero-copy">
-            <h1>
-              {streak === 0
-                ? `${today}'s streak is still unclaimed`
-                : `${streak} day${streak > 1 ? "s" : ""} strong — keep it going`}
-            </h1>
-            <p>
-              One quiz keeps the flame going. {daysToNext > 0 ? `${daysToNext} more day${daysToNext !== 1 ? "s" : ""} unlocks your next badge.` : "You've reached the next badge — keep going for the one after!"}
-            </p>
-            <button className="cta" onClick={onStartQuiz}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M5 3l14 9-14 9V3z" />
-              </svg>
-              Start today's quiz
-            </button>
-          </div>
-        </div>
-
-        <div className="hero-right">
-          <div className="stat">
-            <span className="stat-value">{bestStreak}</span>
-            <span className="stat-label">Best streak</span>
-          </div>
-          <div className="stat-divider" />
-          <div className="stat">
-            <span className="stat-value">{quizzesThisMonth}</span>
-            <span className="stat-label">Quizzes this month</span>
-          </div>
-          <div className="stat-divider" />
-          <div className="stat">
-            <span className="stat-value">{daysToNext}</span>
-            <span className="stat-label">Days to next badge</span>
-          </div>
-        </div>
+        ))}
       </section>
 
-      {/* ---------- This week ---------- */}
-      <section>
-        <h2>This week</h2>
-        <div className="week-card">
-          <div className="week-track">
-            <div className="line" />
-            {week.map((d) => (
-              <div key={d.label} className={`day${d.label === today ? " today" : ""}${d.done ? " done" : ""}`}>
-                <div className="day-dot">{d.done ? "\u2713" : d.short}</div>
-                <span className="day-label">{d.label}</span>
-              </div>
-            ))}
+      <h3 className="sh">Badges</h3>
+      <section className="rw">
+        {REWARDS.map(([name, days, m]) => (
+          <div className="card rb" style={{ "--m": m }} key={name}>
+            <div className="rh">
+              <span className="med"><Icon n="star" /></span>
+              <div><b>{name}</b><span>{days} days · {Math.min(streak, days)} of {days}</span></div>
+            </div>
+            <div className="pb"><i style={{ width: grow ? `${Math.min((streak / days) * 100, 100)}%` : 0 }} /></div>
           </div>
-        </div>
+        ))}
       </section>
-
-      {/* ---------- Streak rewards ---------- */}
-      <section>
-        <h2>Streak rewards</h2>
-        <div className="badge-card">
-          <div className="badge-track">
-            <div className="line" />
-            <div className="fill" style={{ width: `${Math.min((streak / 30) * 100, 100)}%` }} />
-            <Milestone icon={String.fromCodePoint(0x1F949)} name="Bronze Badge" days={7} streak={streak} />
-            <Milestone icon={String.fromCodePoint(0x1F948)} name="Silver Badge" days={14} streak={streak} />
-            <Milestone icon={String.fromCodePoint(0x1F3C6)} name="Gold Badge" days={30} streak={streak} />
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function Milestone({ icon, name, days, streak }) {
-  const reached = streak >= days;
-  return (
-    <div className="milestone">
-      <div className={`milestone-dot${reached ? " reached" : ""}`}>{icon}</div>
-      <div className="milestone-name">{name}</div>
-      <div className="milestone-days">{days} days</div>
-    </div>
+    </>
   );
 }

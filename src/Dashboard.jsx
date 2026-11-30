@@ -1,7 +1,12 @@
 import { useState, useEffect, useRef } from "react";
-import { T, G, useTheme, setDarkTheme, IconHome, IconAI, IconMCQ, IconTrophy, IconUser, IconRadar } from "./theme";
+import { T, G, IconHome, IconAI, IconMCQ, IconTrophy, IconUser, IconRadar } from "./theme";
 import "./Dashboard.css";
-import "./dark.css";
+// Dark mode has been removed from the app (light-only now) — dark.css is
+// intentionally no longer imported, so its body.dark-mode rules never apply.
+// Redesign tokens/layout must load BEFORE the page stylesheets: its universal
+// .wqa* reset is single-class specificity, so a later import would zero every
+// padding/margin the page CSS sets (AvatarPicker, MCQ shell, ...).
+import "./WaraqApp.css";
 import Subjects from "./Subjects";
 import AITutor from "./AITutor";
 import MCQPractice from "./MCQPractice";
@@ -16,6 +21,7 @@ import AvatarPicker from "./AvatarPicker";
 import { getAvatarOption } from "./avatarUtils";
 import PrivacyPolicy from "./PrivacyPolicy";
 import WaraqSidebar from "./WaraqSidebar";
+import { Icon, Arrow, Count, useGrow, scoreColor } from "./WaraqShared";
 
 // The notebook sidebar addresses pages by display name; the Dashboard routes
 // on lowercase ids ("Weak Spots" is the radar page, etc.).
@@ -93,104 +99,103 @@ function Home({ user, onNavigate }) {
   const accuracy = stats?.accuracyPercent
     ?? (totalQs > 0 ? Math.min(100, Math.round((correct / totalQs) * 100)) : 0);
 
+  const grow = useGrow();
   const topics = hotTopics(user, 4);
   const recent = (stats?.recent || []).slice(0, 5);
+  const lastQuiz = (stats?.recent || [])[0];
+  // Share of a 5-point scale, so one colour helper can grade any quiz.
+  const grade5 = (a) => Math.max(0, Math.min(5, Math.round((a.score / (a.total || 1)) * 5)));
+  const sum = correct + wrong || 1;
 
   const subjectColors = {
-    Physics: "var(--teal, #0fb8a8)", Chemistry: "var(--gold, #eab308)",
-    Biology: "#22C77A", Mathematics: "var(--indigo, #5b4ef4)",
-    English: "var(--ember, #ff7a45)", Urdu: "#EC4899",
+    Physics: "#7C5CFF", Chemistry: "#16A34A",
+    Biology: "#14B8A6", Mathematics: "#F59E0B",
+    English: "#E5384D", Urdu: "#EC4899",
     "Pakistan Studies": "#06B6D4", Islamiyat: "#8B5CF6",
     "Computer Science": "#3B82F6", Economics: "#10B981", Statistics: "#F97316",
   };
+  const empty = { fontSize: 13.5, color: "var(--mute)", padding: "16px 0 18px", lineHeight: 1.5 };
 
   return (
-    <div className="dash-home">
+    <>
       {/* Hero */}
-      <div className="dh-hero">
-        <div className="dh-hero-copy">
-          <div className="dh-hero-eyebrow">Ready to practice?</div>
-          <h2>{pts > 0 ? `You have ${pts.toLocaleString()} points — keep climbing!` : "Pick a subject and start your first quiz"}</h2>
-          <button className="dh-hero-cta" onClick={() => onNavigate("mcq")}>
-            Start a quiz
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg>
+      <section className="card hero">
+        <div>
+          <span className="eb">Ready to practice?</span>
+          <h2>
+            {pts > 0 ? (
+              <>
+                You have <mark className="hl">{pts.toLocaleString()} points</mark> — keep climbing!
+              </>
+            ) : (
+              "Pick a subject and start your first quiz"
+            )}
+          </h2>
+          <p>
+            {lastQuiz
+              ? `Your last quiz was ${relativeTime(lastQuiz.createdAt)} — a short one today keeps things moving.`
+              : "No quizzes yet — your first one takes about five minutes."}
+          </p>
+          <button className="btn" onClick={() => onNavigate("mcq")}>
+            Start a quiz <Arrow />
           </button>
         </div>
-        <div className="dh-hero-stats">
-          <div className="dh-hstat"><span className="v pts">{pts.toLocaleString()}</span><span className="l">Points</span></div>
-          <div className="dh-hstat"><span className="v">{stats?.totalQuizzes ?? quizzes}</span><span className="l">Quizzes</span></div>
-          <div className="dh-hstat"><span className="v acc">{stats ? Math.min(100, accuracy) : accuracy}%</span><span className="l">Accuracy</span></div>
-          <div className="dh-hstat"><span className="v">{stats?.correctQs ?? correct}</span><span className="l">Correct</span></div>
-          <div className="dh-hstat"><span className="v wrong">{stats ? wrong : 0}</span><span className="l">Wrong</span></div>
+        <div>
+          <div className="stats">
+            <div className="sx"><b><Count n={stats?.totalQuizzes ?? quizzes} /></b><span>Quizzes</span></div>
+            <div className="sx"><b><Count n={Math.min(100, accuracy)} suffix="%" /></b><span>Accuracy</span></div>
+            <div className="sx"><b><Count n={totalQs || correct} /></b><span>Answered</span></div>
+          </div>
+          <div className="split">
+            <div className="bar">
+              <i style={{ width: grow ? `${(correct / sum) * 100}%` : 0, background: "var(--ok)" }} />
+              <i style={{ width: grow ? `${(wrong / sum) * 100}%` : 0, background: "var(--crim)" }} />
+            </div>
+            <div className="lg">
+              <span className="g">{correct} correct</span>
+              <span className="r">{wrong} wrong</span>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Quick actions */}
-      <div className="dh-actions">
-        <div className="dh-action-card" onClick={() => onNavigate("subjects")}>
-          <div className="dh-action-icon study">
-            <span style={{ fontSize: 18 }}>{String.fromCodePoint(0x1F4DA)}</span>
-          </div>
-          <div className="dh-action-title"><strong>Study</strong><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg></div>
-          <p className="dh-action-sub">Subjects, papers, MCQ practice</p>
-        </div>
-        <div className="dh-action-card" onClick={() => onNavigate("ai")}>
-          <div className="dh-action-icon tutor">
-            <span style={{ fontSize: 18 }}>{String.fromCodePoint(0x1F916)}</span>
-          </div>
-          <div className="dh-action-title"><strong>AI Tutor</strong><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg></div>
-          <p className="dh-action-sub">Ask anything, get explanations</p>
-        </div>
-        <div className="dh-action-card" onClick={() => onNavigate("leaderboard")}>
-          <div className="dh-action-icon compete">
-            <span style={{ fontSize: 18 }}>{String.fromCodePoint(0x1F3C6)}</span>
-          </div>
-          <div className="dh-action-title"><strong>Compete</strong><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg></div>
-          <p className="dh-action-sub">Leaderboard, your rank</p>
-        </div>
-      </div>
-
-      {/* Two column */}
-      <div className="dh-grid2">
-        <div className="dh-panel">
+      {/* Two columns */}
+      <section className="two">
+        <div className="card pad">
           <h3>Top topics to try</h3>
-          {topics.length > 0 ? topics.map((t) => (
-            <div className="dh-topic-row" key={t.name} onClick={() => onNavigate("mcq")}>
-              <div className="dh-topic-left">
-                <span className="dh-subject-dot" style={{ background: subjectColors[t.subject] || T.primary }} />
-                <div>
-                  <div className="dh-topic-name">{t.name}</div>
-                  <div className="dh-topic-subject">{t.subject}</div>
-                </div>
-              </div>
-              <span className="dh-topic-pct" style={{ color: t.freq >= 95 ? "#e85d2b" : undefined, background: t.freq >= 95 ? "#fff1e9" : undefined }}>{t.freq}% included</span>
-            </div>
-          )) : <p style={{ fontSize: 13, color: "#8a8d9f" }}>Pick a subject in MCQ Practice to see popular topics here.</p>}
-        </div>
-
-        <div className="dh-panel">
-          <h3>Recent activity</h3>
-          {recent.length === 0 ? (
-            <div className="dh-empty-activity">
-              <p>No activity yet — your finished quizzes and scores will show up here.</p>
-              <button className="dh-empty-cta" onClick={() => onNavigate("mcq")}>Take your first quiz</button>
-            </div>
+          {topics.length > 0 ? (
+            topics.map((t) => (
+              <button
+                className="row"
+                style={{ "--c": subjectColors[t.subject] || "var(--indigo)", width: "100%", textAlign: "left" }}
+                key={t.name}
+                onClick={() => onNavigate("mcq")}
+              >
+                <div><b>{t.name}</b><small>{t.subject}</small></div>
+                <span className="v">{t.freq}%</span>
+              </button>
+            ))
           ) : (
-            <ul className="dh-activity-list">
-              {recent.map((a, i) => (
-                <li key={i}>
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    <span className="dh-activity-dot" style={{ background: a.score / a.total >= 0.7 ? "#22C77A" : "#e85d2b" }} />
-                    <span>{a.subject} — {a.score}/{a.total}</span>
-                  </div>
-                  <span className="dh-activity-date">{relativeTime(a.createdAt)}</span>
-                </li>
-              ))}
-            </ul>
+            <p style={empty}>Pick a subject in MCQ Practice to see popular topics here.</p>
           )}
         </div>
-      </div>
-    </div>
+
+        <div className="card pad">
+          <h3>Recent activity</h3>
+          {recent.length > 0 ? (
+            recent.map((a, i) => (
+              <div className="row" style={{ "--c": scoreColor(grade5(a)) }} key={i}>
+                <div><b>{a.subject}</b></div>
+                <span className="ago">{relativeTime(a.createdAt)}</span>
+                <span className="sc2">{a.score}/{a.total}</span>
+              </div>
+            ))
+          ) : (
+            <p style={empty}>No activity yet — your finished quizzes and scores will show up here.</p>
+          )}
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -389,11 +394,7 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
   const [subjectStats, setSubjectStats] = useState(null);
   const [freshUser, setFreshUser] = useState(user);
   const [showPrivacy, setShowPrivacy] = useState(false);
-  const [dark, setDark] = useState(() => {
-    try { return localStorage.getItem("waraq_dark") === "1"; } catch { return false; }
-  });
   const mainRef = useRef(null);
-  useTheme();
   const initials = (freshUser.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
   const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", radar:"Weak Spot Radar", account:"Account", streak:"Daily Streak" };
 
@@ -404,24 +405,6 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     freshUser.board,
     freshUser.stream && freshUser.stream !== "none" ? freshUser.stream : "",
   ].filter(Boolean).join(" · ") || "My class";
-
-  // Apply/persist the theme, and reset it on logout so Landing/Auth stay light.
-  const applyDark = (v) => {
-    setDarkTheme(v);
-    document.documentElement.classList.toggle("dark-mode", v);
-    document.body.classList.toggle("dark-mode", v);
-  };
-  useEffect(() => {
-    applyDark(dark);
-    try { localStorage.setItem("waraq_dark", dark ? "1" : "0"); } catch { /* storage unavailable */ }
-  }, [dark]);
-  useEffect(() => () => {
-    setDarkTheme(false);
-    document.documentElement.classList.remove("dark-mode");
-    document.body.classList.remove("dark-mode");
-  }, []);
-  // Apply instantly on click (state effect above keeps the DOM in sync).
-  const toggleDark = () => { applyDark(!dark); setDark(!dark); };
 
   // Keep local copy in sync with the prop (profile edits/refetches from parent).
   // Adjust during render — React's documented alternative to setState-in-effect.
@@ -527,44 +510,63 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           classLabel={classLabel}
           onClassClick={() => setActive("account")}
           onProfileClick={() => setActive("account")}
-          theme={dark ? "dark" : "light"}
-          onToggleTheme={toggleDark}
         />
       </div>
-      <div ref={mainRef} className="dash-main" style={{ flex: 1, padding: active === "ai" ? 0 : 22, overflowY: "auto", maxHeight: "100vh" }}>
-        {active !== "ai" && active !== "subjects" && active !== "leaderboard" && active !== "papers" && active !== "mcq" && (
-        <div className="dash-topbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
-<div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 38, height: 38, borderRadius: "50%", background: dark ? "rgba(139,145,255,0.18)" : "#EEF0FF", color: dark ? "#B7BAFF" : T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{initials}</div>
-              <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>{titles[active]}</div>
-                <div style={{ fontSize: 11.5, color: T.sub }}>{freshUser.school} · {freshUser.board} · Class {freshUser.grade}{freshUser.stream!=="none" ? ` · ${freshUser.stream}` : ""}</div>
+      <div ref={mainRef} className="dash-main" style={{ flex: 1, padding: 0, overflowY: "auto", maxHeight: "100vh" }}>
+        {active === "ai" ? (
+          // AI Tutor keeps its own full-bleed shell (.wqt) outside .wqa so the
+          // redesign's universal reset can't touch its styles.
+          <AITutor user={freshUser} onHome={goHome} theme="light" />
+        ) : (
+        <div className="wqa">
+          <div className="main">
+            <div className="wrap">
+              {/* Redesign topbar: eyebrow + page title, real chips on the right */}
+              <div className="top">
+                <div>
+                  <div className="eb">
+                    {[freshUser.board, freshUser.grade ? `Class ${freshUser.grade}` : "",
+                      freshUser.stream && freshUser.stream !== "none" ? freshUser.stream : ""]
+                      .filter(Boolean).join(" · ") || "Waraq"}
+                  </div>
+                  <h1>{titles[active]}</h1>
+                </div>
+                <div className="tchips">
+                  <span className="tchip flame" title="Current streak">
+                    <Icon n="Daily Streak" /><b>{streakData?.streak ?? 0}</b>
+                  </span>
+                  <span className="tchip" title="Points">
+                    <Icon n="Leaderboard" /><b>{(freshUser.points || 0).toLocaleString()}</b> pts
+                  </span>
+                  <button className="tchip" onClick={goHome}>
+                    <Icon n="Home" /> Home
+                  </button>
+                </div>
+              </div>
+              <div className="page" key={active}>
+                {active==="home" && <Home user={freshUser} onNavigate={setActive} />}
+                {active==="subjects" && <Subjects user={freshUser} onNavigate={setActive} onHome={goHome} scores={subjectStats} />}
+                {active==="papers" && <PastPapers user={freshUser} onNavigate={setActive} onHome={goHome} />}
+                {active==="mcq" && <MCQPractice user={freshUser} onNavigate={setActive} onHome={goHome} onUserUpdate={onUserUpdate} />}
+                {active==="leaderboard" && <Leaderboard user={freshUser} onNavigate={setActive} onHome={goHome} />}
+                {active==="radar" && <WeakSpotRadar user={freshUser} onNavigate={setActive} />}
+                {active==="streak" && (
+                  <DailyStreak
+                    streak={streakData?.streak ?? 0}
+                    today={streakData?.today ?? toShortDay(dayStr())}
+                    week={streakData?.week}
+                    bestStreak={streakData?.bestStreak ?? 0}
+                    quizzesThisMonth={streakData?.quizzesThisMonth ?? 0}
+                    nextBadgeDays={streakData?.nextBadgeDays ?? 7}
+                    onStartQuiz={() => setActive("mcq")}
+                  />
+                )}
+                {active==="account" && <Account user={freshUser} onLogout={onLogout} onUserUpdate={onUserUpdate} onShowPrivacy={() => setShowPrivacy(true)} />}
               </div>
             </div>
-            <button onClick={goHome} className="dash-home-btn">
-              ← Home
-            </button>
+          </div>
         </div>
         )}
-        {active==="home" && <Home user={freshUser} onNavigate={setActive} />}
-        {active==="subjects" && <Subjects user={freshUser} onNavigate={setActive} onHome={goHome} />}
-        {active==="ai" && <AITutor user={freshUser} onHome={goHome} theme={dark ? "dark" : "light"} />}
-        {active==="papers" && <PastPapers user={freshUser} onNavigate={setActive} onHome={goHome} />}
-        {active==="mcq" && <MCQPractice user={freshUser} onNavigate={setActive} onHome={goHome} onUserUpdate={onUserUpdate} />}
-        {active==="leaderboard" && <Leaderboard user={freshUser} onNavigate={setActive} onHome={goHome} />}
-        {active==="radar" && <WeakSpotRadar user={freshUser} onNavigate={setActive} />}
-        {active==="streak" && (
-          <DailyStreak
-            streak={streakData?.streak ?? 0}
-            today={streakData?.today ?? toShortDay(dayStr())}
-            week={streakData?.week}
-            bestStreak={streakData?.bestStreak ?? 0}
-            quizzesThisMonth={streakData?.quizzesThisMonth ?? 0}
-            nextBadgeDays={streakData?.nextBadgeDays ?? 7}
-            onStartQuiz={() => setActive("mcq")}
-          />
-        )}
-        {active==="account" && <Account user={freshUser} onLogout={onLogout} onUserUpdate={onUserUpdate} onShowPrivacy={() => setShowPrivacy(true)} />}
       </div>
 
       {/* Mobile bottom nav — only visible on small screens */}

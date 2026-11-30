@@ -1,7 +1,7 @@
 // src/MobileAppShell.jsx — Mobile (≤768px) layout modeled on the Flutter app:
 // app bar + drawer navigation, points banner, stat cards, feature grid + tools.
 import { useState, useEffect } from "react";
-import { T, useTheme, setDarkTheme } from "./theme";
+import { T } from "./theme";
 import { Account } from "./Dashboard";
 import { computeStreakData, toShortDay } from "./streakData";
 import Subjects from "./Subjects";
@@ -119,10 +119,7 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
   const [stats, setStats] = useState(null);
   const [streakData, setStreakData] = useState(null);
   const [showPrivacy, setShowPrivacy] = useState(false);
-  const [dark, setDark] = useState(() => {
-    try { return localStorage.getItem("waraq_dark") === "1"; } catch { return false; }
-  });
-  useTheme();
+  // Dark mode has been removed from the app (light-only now).
 
   // Adjust during render — React's documented alternative to setState-in-effect.
   const [prevUser, setPrevUser] = useState(user);
@@ -130,22 +127,6 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
     setPrevUser(user);
     setFreshUser(user);
   }
-
-  const applyDark = (v) => {
-    setDarkTheme(v);
-    document.documentElement.classList.toggle("dark-mode", v);
-    document.body.classList.toggle("dark-mode", v);
-  };
-  useEffect(() => {
-    applyDark(dark);
-    try { localStorage.setItem("waraq_dark", dark ? "1" : "0"); } catch { /* storage unavailable */ }
-  }, [dark]);
-  useEffect(() => () => {
-    setDarkTheme(false);
-    document.documentElement.classList.remove("dark-mode");
-    document.body.classList.remove("dark-mode");
-  }, []);
-  const toggleDark = () => { applyDark(!dark); setDark(!dark); };
 
   useEffect(() => {
     let active = true;
@@ -220,7 +201,7 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
           <MobileHome user={freshUser} stats={stats} onGo={go} />
         )}
         {screen === "subjects" && <div className="ms-screen"><Subjects user={freshUser} onNavigate={go} onHome={goBack} /></div>}
-        {screen === "ai" && <AITutor user={freshUser} onHome={goBack} theme={dark ? "dark" : "light"} />}
+        {screen === "ai" && <AITutor user={freshUser} onHome={goBack} theme="light" />}
         {screen === "papers" && <div className="ms-screen"><PastPapers user={freshUser} onNavigate={go} onHome={goBack} /></div>}
         {screen === "mcq" && <div className="ms-screen"><MCQPractice user={freshUser} onNavigate={go} onHome={goBack} onUserUpdate={onUserUpdate} /></div>}
         {screen === "leaderboard" && <div className="ms-screen"><Leaderboard user={freshUser} onNavigate={go} onHome={goBack} /></div>}
@@ -276,11 +257,6 @@ export default function MobileAppShell({ user, onLogout, onGoHome, onUserUpdate 
                   {item.id === "account" && <span className="ms-badge" style={{ marginLeft: "auto", fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 999, background: "rgba(255,255,255,0.08)", color: "#8a8d9f" }}>{freshUser.stream && freshUser.stream !== "none" ? freshUser.stream : "General"}</span>}
                 </div>
               ))}
-              <div className="ms-drawer-theme" onClick={toggleDark}>
-                <span className="ms-item-emoji">{dark ? "🌙" : "☀️"}</span>
-                Dark mode
-                <span className={`ms-badge${dark ? " on" : ""}`}>{dark ? "ON" : "OFF"}</span>
-              </div>
             </div>
             <div className="ms-drawer-foot">
               <div className="ms-drawer-signout" onClick={onLogout}>↪ Log out</div>

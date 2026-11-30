@@ -6,7 +6,7 @@ import './WaraqSidebar.css';
  *  No dependencies besides React. All CSS is scoped under `.wqs`.
  *
  *  Wired in Dashboard.jsx: page names map to the Dashboard's lowercase
- *  ids, theme/onToggleTheme hook into the shell's dark-mode state, and
+ *  ids (dark mode has been removed from the app — light only), and
  *  the profile/class rows open the Account page.
  *
  *  The zip's phone parts (bottom dock + "More" sheet, ≤760px) were left
@@ -54,27 +54,6 @@ function Icon({ name }) {
   );
 }
 
-function Toggle() {
-  return (
-    <span className="wqs-tg" aria-hidden="true">
-      <span className="wqs-st">
-        <b />
-        <b />
-        <b />
-      </span>
-      <span className="wqs-kn">
-        <svg className="wqs-su" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-        </svg>
-        <svg className="wqs-mo" viewBox="0 0 24 24">
-          <path d={ICONS.Moon} />
-        </svg>
-      </span>
-    </span>
-  );
-}
-
 function readCollapsed(key) {
   if (!key) return false;
   try {
@@ -96,8 +75,6 @@ function readCollapsed(key) {
  *  classLabel        text of the dashed class chip
  *  onClassClick      click on the class chip (optional)
  *  onProfileClick    click on the profile row (optional)
- *  theme             'light' | 'dark'
- *  onToggleTheme     called when dark mode is switched
  *  collapsed / defaultCollapsed / onCollapsedChange   fold the bar to icons
  *  persistKey        localStorage key for the fold choice ('' to disable)
  */
@@ -112,8 +89,6 @@ export default function WaraqSidebar({
   classLabel = 'Class 10 · BSEK',
   onClassClick,
   onProfileClick,
-  theme,
-  onToggleTheme,
   collapsed: collapsedProp,
   defaultCollapsed,
   onCollapsedChange,
@@ -123,10 +98,8 @@ export default function WaraqSidebar({
   const [collapsedState, setCollapsedState] = useState(() =>
     defaultCollapsed !== undefined ? !!defaultCollapsed : readCollapsed(persistKey)
   );
-  const [themeState, setThemeState] = useState('light');
 
   const collapsed = collapsedProp !== undefined ? !!collapsedProp : collapsedState;
-  const dark = (theme ?? themeState) === 'dark';
 
   const go = useCallback(
     (page, subject = null) => {
@@ -146,11 +119,6 @@ export default function WaraqSidebar({
       }
     }
     if (onCollapsedChange) onCollapsedChange(next);
-  };
-
-  const toggleTheme = () => {
-    if (onToggleTheme) onToggleTheme();
-    else setThemeState(dark ? 'light' : 'dark');
   };
 
   const badgeFor = (name) => {
@@ -216,7 +184,7 @@ export default function WaraqSidebar({
   };
 
   return (
-    <div className={'wqs' + (dark ? ' wqs-dark' : '') + (collapsed ? ' wqs-c' : '')}>
+    <div className={'wqs' + (collapsed ? ' wqs-c' : '')}>
       <aside className="wqs-sb" aria-label="Sidebar">
         <div className="wqs-brand">
           <div className="wqs-lg">
@@ -254,18 +222,6 @@ export default function WaraqSidebar({
         </nav>
 
         <div className="wqs-ft">
-          <button
-            type="button"
-            className="wqs-it"
-            data-tip="Dark mode"
-            role="switch"
-            aria-checked={dark}
-            onClick={toggleTheme}
-          >
-            <Icon name="Moon" />
-            <span className="wqs-t">Dark mode</span>
-            <Toggle />
-          </button>
           <button type="button" className="wqs-me" data-tip="Your profile" onClick={onProfileClick}>
             <span className="wqs-av">{user.initials}</span>
             <div>

@@ -4,21 +4,14 @@ import { getAvatarOption } from "./avatarUtils";
 import "./Leaderboard.css";
 
 const TABS = ["Global", "BSEK", "BIEK"];
-const MEDALS = ["🥇", "🥈", "🥉"];
 const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const RANK_COLORS = ["#4F46E5", "#0EA5E9", "#F97316"];
 
 function getTierLabel(pts) {
   if (pts >= 5000) return "Expert";
   if (pts >= 2000) return "Intermediate";
   if (pts >= 500) return "Beginner";
   return "Newcomer";
-}
-
-function getTierIcon(pts) {
-  if (pts >= 5000) return "🏅";
-  if (pts >= 2000) return "🥉";
-  if (pts >= 500) return "🎯";
-  return "🌱";
 }
 
 /* Real avatar: fluentui-emoji 3D PNG with initial-letter fallback. */
@@ -43,49 +36,6 @@ function Avatar({ row, className }) {
       <span className="avatar-fallback" style={{ display: avatarOpt ? "none" : "block" }}>
         {(row.name || "S")[0]?.toUpperCase()}
       </span>
-    </div>
-  );
-}
-
-function PodiumCard({ player, rank, position, isMe }) {
-  if (!player) return <div className={`pod ${position}`} />;
-  return (
-    <div className={`pod ${position}`}>
-      <div className="medal">{MEDALS[rank - 1]}</div>
-      <Avatar row={player} className="avatar" />
-      <div className="pod-name">{isMe ? "You" : player.name}</div>
-      <div className="pod-meta">
-        {player.board} · Class {player.grade}
-      </div>
-      <div className="pod-pts">
-        {(player.points || 0).toLocaleString()}
-        <small> pts</small>
-      </div>
-    </div>
-  );
-}
-
-function PlayerRow({ player, rank, leaderPts, isMe }) {
-  const pct = Math.max(4, Math.round(((player.points || 0) / Math.max(leaderPts, 1)) * 100));
-  return (
-    <div className={`row${isMe ? " me" : ""}`}>
-      <div className="row-rank">{player.isInjected ? "#100+" : `#${rank}`}</div>
-      <Avatar row={player} className="row-avatar" />
-      <div className="row-body">
-        <div className="row-top">
-          <span className="row-name">{isMe ? "You" : player.name}</span>
-          <span className="row-pts">
-            {(player.points || 0).toLocaleString()}
-            <small> pts</small>
-          </span>
-        </div>
-        <div className="row-meta">
-          {player.board} · Class {player.grade}
-        </div>
-        <div className="row-bar">
-          <div className="row-bar-fill" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
     </div>
   );
 }
@@ -149,43 +99,34 @@ function WeekCard({ uid }) {
   const down = week.trend !== null && week.trend < 0;
 
   return (
-    <div className="lb-week-card">
-      <div className="week-top">
-        <div>
-          <p className="week-label">This week</p>
-          <div className="week-total">
-            +{week.total}
-            <span>pts</span>
-          </div>
-        </div>
-        {/* Trend only when there's something to compare — a -100% chip on an
-            empty week reads as "broken" rather than informative. */}
-        {week.trend !== null && week.total > 0 && (
-          <div className={`week-trend${down ? " down" : ""}`}>
-            {down ? "📉" : "📈"} {week.trend > 0 ? "+" : ""}
-            {week.trend}%
-          </div>
-        )}
-      </div>
-      <div className="week-bars">
+    <div className="card wk">
+      <small>This week</small>
+      <div className="n">+{week.total.toLocaleString()} <span>pts</span></div>
+      <div className="wb">
         {WEEK_DAYS.map((d, i) => {
           const pts = week.days[i];
-          const height = Math.max(6, Math.round((pts / maxPts) * 100));
+          const h = Math.max(4, Math.round((pts / maxPts) * 56));
           const isToday = i === week.todayIndex;
-          const barClass = isToday ? "today" : pts ? "filled" : "";
           return (
-            <div className="week-bar-col" key={d}>
-              <div className={`week-bar ${barClass}`} style={{ height: `${height}%` }} />
-              <span className="week-day">{d}</span>
+            <div key={d} className={isToday ? "t" : ""} title={`+${pts} pts`}>
+              <i style={{ height: `${h}px`, background: pts > 0 && !isToday ? "var(--indigo)" : undefined }} />
+              {d}
             </div>
           );
         })}
       </div>
+      {/* Trend only when there's something to compare — a -100% chip on an
+          empty week reads as "broken" rather than informative. */}
+      {week.trend !== null && week.total > 0 && (
+        <div className="wktr" style={{ color: down ? "var(--crim)" : "var(--ok)" }}>
+          {down ? "↓" : "↑"} {week.trend > 0 ? "+" : ""}{week.trend}% vs last week
+        </div>
+      )}
     </div>
   );
 }
 
-export default function Leaderboard({ user, onNavigate, onHome }) {
+export default function Leaderboard({ user }) {
   const [filterBoard, setFilterBoard] = useState("Global");
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -279,110 +220,98 @@ export default function Leaderboard({ user, onNavigate, onHome }) {
   const leaderPts = players[0]?.points || 1;
   // Podium visual order: 2nd, 1st, 3rd — only include players that exist
   const podiumOrder = [
-    top3[1] ? { player: top3[1], rank: 2, position: "second" } : null,
-    top3[0] ? { player: top3[0], rank: 1, position: "first" } : null,
-    top3[2] ? { player: top3[2], rank: 3, position: "third" } : null,
+    top3[1] ? { player: top3[1], rank: 2 } : null,
+    top3[0] ? { player: top3[0], rank: 1 } : null,
+    top3[2] ? { player: top3[2], rank: 3 } : null,
   ].filter(Boolean);
 
   const isMe = (p) => !!p && (p.uid === userProfile?.uid || p.isMe);
+  const displayName = (p) => (isMe(p) ? "You" : p.name || "Student");
 
   return (
-    <div className="leaderboard-page">
-      <div className="topbar">
-        <button className="back-btn" onClick={() => (onHome ? onHome() : onNavigate?.("home"))} aria-label="Go back">
-          ←
-        </button>
-        <h1>🏆 Leaderboard</h1>
-      </div>
-
-      <div className="hero">
+    <>
+      <section className="lbn">
         <div>
-          <p className="hero-label">Your ranking</p>
-          <p className="hero-name">{userProfileRef.current?.name || user?.name || "Student"}</p>
-          <p className="hero-meta">
-            {myPts.toLocaleString()} pts · {getTierLabel(myPts)} {getTierIcon(myPts)}
-          </p>
+          <small>Your ranking</small>
+          <b>{userProfileRef.current?.name || user?.name || "Student"}</b>
+          <small>{myPts.toLocaleString()} pts · {getTierLabel(myPts)}</small>
         </div>
-        <div className="hero-rank">
-          <div className="num">{myOutOfRange ? "#100+" : myRank >= 0 ? `#${myRank + 1}` : "—"}</div>
-          <div className="lbl">{myOutOfRange ? "Outside Top 100" : "RANK"}</div>
+        <div className="rk">
+          <b>{myOutOfRange ? "100+" : myRank >= 0 ? `#${myRank + 1}` : "—"}</b>
+          <small>{myOutOfRange ? "OUTSIDE TOP 100" : "RANK"}</small>
         </div>
-      </div>
+      </section>
 
-      <div className="layout">
-        <div className="lb-main">
-          <div className="tabs">
-            {TABS.map((tab) => (
+      <div className="lbg">
+        <div>
+          <div className="seg">
+            {TABS.map((t) => (
               <button
-                key={tab}
-                className={`tab${filterBoard === tab ? " active" : ""}`}
-                onClick={() => { setLoading(true); setFilterBoard(tab); }}
+                key={t}
+                className={t === filterBoard ? "on" : ""}
+                onClick={() => { setLoading(true); setFilterBoard(t); }}
               >
-                {tab}
+                {t}
               </button>
             ))}
           </div>
 
           {error && (
-            <div style={{ padding: 20, color: "#F04A4A", background: "#FEF0EE", border: "1px solid #F5E6B8", borderRadius: 10, marginBottom: 16 }}>
-              Error: {error}
-              <button onClick={loadLeaderboard} style={{ marginLeft: 10, padding: "4px 12px", borderRadius: 6, background: "#5B5EF4", color: "white", border: "none", cursor: "pointer" }}>Retry</button>
+            <div style={{ margin: "14px 0 0", padding: "14px 18px", borderRadius: 14, border: "1.5px solid color-mix(in srgb, var(--crim) 45%, var(--line))", background: "color-mix(in srgb, var(--crim) 8%, var(--card))", color: "var(--crim)", fontSize: 13.5, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <span>Couldn't load the leaderboard — {error}</span>
+              <button onClick={loadLeaderboard} style={{ marginLeft: "auto", padding: "7px 16px", borderRadius: 99, background: "var(--indigo)", color: "#fff", font: "700 13px var(--sans)", cursor: "pointer" }}>Retry</button>
             </div>
           )}
 
           {loading ? (
-            <div className="lb-loading">Loading leaderboard...</div>
+            <div className="empty">Loading leaderboard…</div>
           ) : players.length === 0 ? (
-            <div className="lb-empty">
-              <div className="lb-empty-icon">🏆</div>
-              <div className="lb-empty-text">No students yet</div>
-              <div className="lb-empty-sub">Be the first to take a quiz!</div>
-            </div>
+            <div className="empty">No students yet — be the first to take a quiz!</div>
           ) : (
             <>
-              <p className="section-title">Top 3</p>
-              <div className="podium">
-                {podiumOrder.map(({ player, rank, position }) => (
-                  <PodiumCard
-                    key={position}
-                    player={player}
-                    rank={rank}
-                    position={position}
-                    isMe={isMe(player)}
-                  />
+              <div className="pod">
+                {podiumOrder.map(({ player, rank }) => (
+                  <div
+                    key={player.uid || rank}
+                    className={"pc" + (rank === 1 ? " f" : "")}
+                    style={{ "--c": RANK_COLORS[rank - 1] }}
+                  >
+                    <span className="rnk">{rank}</span>
+                    <Avatar row={player} className="av3" />
+                    <b>{displayName(player)}</b>
+                    <small>{player.board} · Class {player.grade}</small>
+                    <div className="pt">{(player.points || 0).toLocaleString()} <span>pts</span></div>
+                  </div>
                 ))}
               </div>
 
               {rest.length > 0 && (
-                <>
-                  <p className="section-title">Everyone else</p>
-                  <div className="list-head">
-                    <span className="lh-rank">#</span>
-                    <span className="lh-av" aria-hidden="true" />
-                    <span className="lh-name">Name</span>
-                    <span className="lh-pts">Points</span>
-                  </div>
-                  <div className="list">
-                    {rest.map((player, i) => (
-                      <PlayerRow
-                        key={player.uid || i}
-                        player={player}
-                        rank={i + 4}
-                        leaderPts={leaderPts}
-                        isMe={isMe(player)}
-                      />
-                    ))}
-                  </div>
-                </>
+                <div className="lbl">
+                  <div className="hd"><span>#</span><span>Everyone else</span></div>
+                  {rest.map((player, i) => (
+                    <div className="lr" style={{ "--c": "#4F46E5" }} key={player.uid || i}>
+                      <span className="n">{player.isInjected ? "100+" : `#${i + 4}`}</span>
+                      <Avatar row={player} className="av3" />
+                      <div>
+                        <b>{displayName(player)}</b>
+                        <small>{player.board} · Class {player.grade}</small>
+                      </div>
+                      <div className="p">{(player.points || 0).toLocaleString()} <span>pts</span></div>
+                      <div className="bar2">
+                        <i style={{ width: `${Math.max(2, ((player.points || 0) / Math.max(leaderPts, 1)) * 100)}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </>
           )}
         </div>
 
-        <div className="lb-sidebar">
+        <div>
           {!loading && userProfileRef.current?.uid && <WeekCard uid={userProfileRef.current.uid} />}
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SubjectGlyph } from "./WaraqShared";
 import "./PastPapers.css";
 
 // Subject icons and colors
@@ -131,7 +132,7 @@ const PAST_PAPERS = [
   { subject: "Computer Science", year: 2024, session: "Annual", board: "BIEK", grade: "12", mcqs: 17, marks: 85 },
 ];
 
-export default function PastPapers({ user, onNavigate, onHome }) {
+export default function PastPapers({ user }) {
   const [board, setBoard] = useState(() => (user.board === "BIEK" ? "BIEK" : "BSEK"));
   const [grade, setGrade] = useState(() =>
     (["9", "10", "11", "12"].includes(String(user.grade)) ? String(user.grade) : "9")
@@ -153,8 +154,6 @@ export default function PastPapers({ user, onNavigate, onHome }) {
     const w = window.open(url, "_blank", "noopener,noreferrer");
     if (w) w.opener = null;
   };
-
-  const initials = (user.name || "Student").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
   // Filter papers
   const filtered = PAST_PAPERS.filter((p) => {
@@ -183,136 +182,94 @@ export default function PastPapers({ user, onNavigate, onHome }) {
   const subjectEntries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
 
   return (
-    <div className="pastpapers-page">
-      {/* Topbar */}
-      <header className="pp-topbar">
-        <div className="pp-identity">
-          <div className="pp-avatar">{initials}</div>
-          <div>
-            <div className="pp-page-title">Past Papers</div>
-            <div className="pp-pills">
-              <span className="pp-pill">{user.board}</span>
-              <span className="pp-pill">Class {user.grade}</span>
-            </div>
-          </div>
-        </div>
-        <button className="pp-home-btn" onClick={() => (onHome ? onHome() : onNavigate?.("home"))}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-          Home
-        </button>
-      </header>
-
-      {/* Board tabs + meta */}
-      <div className="pp-controls">
-        <div className="pp-board-tabs">
+    <>
+      {/* Board tabs + count */}
+      <div className="ppf">
+        <div className="seg">
           {["BSEK", "BIEK"].map((b) => (
             <button
               key={b}
-              className={`pp-board-tab${board === b ? " active" : ""}`}
-              onClick={() => { setBoard(b); setSubjectFilter("All"); setYearFilter("All"); }}
+              className={b === board ? "on" : ""}
+              onClick={() => { setBoard(b); setSubjectFilter("All"); setYearFilter("All"); setOpenSubject(null); }}
             >
               {b}
             </button>
           ))}
         </div>
-        <div className="pp-meta">
-          <span>Class {grade}th</span>
-          <span>{filtered.length} paper{filtered.length !== 1 ? "s" : ""}</span>
-        </div>
+        <span className="cnt">Class {grade} · {filtered.length} paper{filtered.length !== 1 ? "s" : ""}</span>
       </div>
 
-      {/* Grade selector */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+      {/* Grade + year/subject filters */}
+      <div className="ppf">
         {["9", "10", "11", "12"].map((g) => (
           <button
             key={g}
-            onClick={() => { setGrade(g); setSubjectFilter("All"); setYearFilter("All"); }}
-            style={{
-              padding: "6px 14px", borderRadius: 8, border: `1px solid ${grade === g ? "#5B4FE5" : "#ECEDF2"}`,
-              background: grade === g ? "#EEF0FF" : "#fff", color: grade === g ? "#5B4FE5" : "#6B7280",
-              fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
-            }}
+            className={"pill2" + (g === grade ? " on" : "")}
+            onClick={() => { setGrade(g); setSubjectFilter("All"); setYearFilter("All"); setOpenSubject(null); }}
           >
             {g}th
           </button>
         ))}
-      </div>
-
-      {/* Filters */}
-      <div className="pp-filters">
-        <select className="pp-filter" value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
+        <select
+          className="sel2"
+          value={yearFilter}
+          onChange={(e) => setYearFilter(e.target.value)}
+          aria-label="Year"
+        >
           <option value="All">All years</option>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
-        <select className="pp-filter" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
+        <select
+          className="sel2"
+          value={subjectFilter}
+          onChange={(e) => setSubjectFilter(e.target.value)}
+          aria-label="Subject"
+        >
           <option value="All">All subjects</option>
           {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
 
-      {/* Subject cards */}
+      {/* Subject accordions */}
       {subjectEntries.length === 0 ? (
-        <div className="pp-empty">
-          <div className="pp-empty-icon">{"\uD83D\uDCC4"}</div>
-          <div className="pp-empty-title">No papers found</div>
-          <div className="pp-empty-sub">Try changing the board, grade, or filters.</div>
-        </div>
+        <div className="card empty">No papers match these filters — try changing the board, grade, or year.</div>
       ) : (
-        subjectEntries.map(([subject, papers]) => {
-          const style = SUBJECT_STYLES[subject] || { icon: "\uD83D\uDCDA", bg: "#F1F2F6", fg: "#6B7280" };
-          const avgMarks = Math.round(papers.reduce((s, p) => s + p.marks, 0) / papers.length);
-          const avgMcqs = Math.round(papers.reduce((s, p) => s + p.mcqs, 0) / papers.length);
-          const isOpen = openSubject === subject;
+        <div className="pl">
+          {subjectEntries.map(([subject, papers]) => {
+            const style = SUBJECT_STYLES[subject] || { icon: "\uD83D\uDCDA", bg: "#F1F2F6", fg: "#6B7280" };
+            const avgMarks = Math.round(papers.reduce((s, p) => s + p.marks, 0) / papers.length);
+            const avgMcqs = Math.round(papers.reduce((s, p) => s + p.mcqs, 0) / papers.length);
+            const isOpen = openSubject === subject;
 
-          return (
-            <div className={`pp-subject-card${isOpen ? " open" : ""}`} key={subject}>
-              <div className="pp-subject-header" onClick={() => setOpenSubject(isOpen ? null : subject)}>
-                <div className="pp-subject-icon" style={{ background: style.bg }}>
-                  {String.fromCodePoint(subject === "Physics" ? 0x26A1 : subject === "Chemistry" ? 0x1F9EA : subject === "Biology" ? 0x1F9EC : subject === "Mathematics" ? 0x1F4D0 : subject === "English" ? 0x1F4D6 : subject === "Urdu" ? 0x270D : subject === "Islamiyat" ? 0x1F54C : subject === "Pakistan Studies" ? 0x1F1F5 : subject === "Computer Science" ? 0x1F4BB : 0x1F4DA)}
-                </div>
-                <div className="pp-subject-info">
-                  <div className="pp-subject-name">{subject}</div>
-                  <div className="pp-subject-meta">{avgMarks} marks · {avgMcqs} MCQs each</div>
-                </div>
-                <div className="pp-subject-count">{papers.length} paper{papers.length !== 1 ? "s" : ""}</div>
-                <svg className="pp-subject-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </div>
-
-              <div className="pp-papers">
-                {papers.map((p, i) => (
-                  <div className="pp-paper-row" key={i}>
-                    <div className="pp-paper-year">
-                      <div className="yr">{p.year}</div>
-                      <div className="session">{p.session === "Annual" ? "ANN" : "SUPP"}</div>
-                    </div>
-                    <div className="pp-paper-info">
-                      <div className="pp-paper-meta">{p.board} · {p.marks} marks</div>
-                      <div className="pp-paper-tags">
-                        <span className={`pp-tag ${p.session === "Annual" ? "annual" : "supp"}`}>
-                          {p.session}
-                        </span>
-                        {p.mcqs > 0 && (
-                          <span className="pp-tag mcqs">{p.mcqs} MCQs</span>
-                        )}
-                      </div>
-                    </div>
-                    <button 
-                      className="pp-practice-btn"
-                      onClick={() => handlePractice(p)}
-                    >
-                      Practice
-                    </button>
+            return (
+              <div className={"pp" + (isOpen ? " o" : "")} key={subject} style={{ "--c": style.fg }}>
+                <button onClick={() => setOpenSubject(isOpen ? null : subject)} aria-expanded={isOpen}>
+                  <span className="ic2"><SubjectGlyph name={subject} /></span>
+                  <div>
+                    <b>{subject}</b>
+                    <small>{avgMarks} marks · {avgMcqs} MCQs each</small>
                   </div>
-                ))}
+                  <span className="ct">{papers.length} paper{papers.length !== 1 ? "s" : ""}</span>
+                  <svg className="chev2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+                <div className="pr">
+                  {papers.map((p) => (
+                    <div key={`${p.year}-${p.session}`}>
+                      <b>{p.year}</b>
+                      <small>{p.board} · {p.session} · {p.marks} marks</small>
+                      {p.mcqs > 0 ? (
+                        <button className="btn" onClick={() => handlePractice(p)}>Practice MCQs</button>
+                      ) : (
+                        <em>paper only</em>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          );
-        })
+            );
+          })}
+        </div>
       )}
-    </div>
+    </>
   );
 }

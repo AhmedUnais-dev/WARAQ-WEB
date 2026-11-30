@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { G, STREAMS as THEME_STREAMS, IconClock, IconCheck, IconX, IconArrowLeft } from "./theme";
+import { G, STREAMS as THEME_STREAMS, IconClock, IconCheck, IconX } from "./theme";
+import { Arrow, Icon } from "./WaraqShared";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import { saveQuizResult, getAuthIdToken, getSharedPool, backfillSharedPool, getUserProfile } from "./firebase";
 import { timeoutSignal } from "./timeoutSignal";
@@ -32,6 +33,18 @@ const SUBJECT_ICONS = {
   "Accounting": "\uD83D\uDCB0", "Commerce": "\uD83C\uDFEA", "Banking": "\uD83C\uDFE6",
   "Business Mathematics": "\uD83D\uDCCA", "Commercial Geography": "\uD83D\uDDFA\uFE0F", "Business Statistics": "\uD83D\uDCCA",
   "Sindhi": "\uD83D\uDCD9",
+};
+
+// Subject accent colors for the step buttons (mirrors Subjects.jsx palette);
+// the redesign styles .op.sm b with color:var(--c).
+const SUBJECT_COLORS = {
+  "Mathematics": "#F59E0B", "Physics": "#7C5CFF", "Chemistry": "#16A34A",
+  "Biology": "#14B8A6", "English": "#E5384D", "Urdu": "#EC4899",
+  "Islamiyat": "#8B5CF6", "Pakistan Studies": "#06B6D4", "Sindhi": "#0F9D8A",
+  "Computer Science": "#3B82F6", "Economics": "#10B981", "Statistics": "#F97316",
+  "Accounting": "#6366F1", "Commerce": "#F59E0B", "Banking": "#0EA5E9",
+  "Business Mathematics": "#F97316", "Commercial Geography": "#14B8A6",
+  "Business Statistics": "#6366F1",
 };
 
 const DIFFICULTY_OPTIONS = [
@@ -643,6 +656,10 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
   const STEPS = needsStream ? ["Class", "Stream", "Subject", "Difficulty", "Questions"] : STEPS_BASE;
   const stepNum = { class: 1, stream: 2, subject: needsStream ? 3 : 2, difficulty: needsStream ? 4 : 3, count: needsStream ? 5 : 4, generating: needsStream ? 5 : 4, quiz: needsStream ? 5 : 4, result: needsStream ? 5 : 4 };
   const currentStepNum = stepNum[step] || 1;
+  // Stepper label → step id (clicking a finished step jumps back to it), and
+  // the step id each step's "Back" button returns to.
+  const STEP_ID = { Class: "class", Stream: "stream", Subject: "subject", Difficulty: "difficulty", Questions: "count" };
+  const STEP_BACK = { stream: "class", subject: needsStream ? "stream" : "class", difficulty: "subject", count: "difficulty" };
 
   // Summary data
   const summaryItems = [
@@ -860,58 +877,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
   const SUBJECT_CHIPS = subjects.map(s => ({ name: s.name || s, icon: SUBJECT_ICONS[s.name || s] || "\uD83D\uDCDA" }));
 
   return (
-    <>
-      <div className="mcq-model-bar">
-        <div className="mcq-mb-left">
-          <div className="mcq-mb-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2l2.5 5.5L20 9l-4.5 4 1 6-4.5-3-4.5 3 1-6L4 9l5.5-1.5z" />
-            </svg>
-          </div>
-          <div>
-            <div className="mcq-mb-title">Generate MCQs with</div>
-            <div className="mcq-mb-sub">Choose which AI writes your questions</div>
-          </div>
-        </div>
-        <div className="mcq-picker-wrap">
-          <div
-            className={`mcq-model-pill${modelMenuOpen ? " mcq-open" : ""}`}
-            ref={modelPillRef}
-            onClick={() => setModelMenuOpen((v) => !v)}
-          >
-            <span className="mcq-glyph" style={{ color: MCQ_MODELS[selectedModel].color }}>
-              {MCQ_MODELS[selectedModel].icon}
-            </span>
-            <span>{MCQ_MODELS[selectedModel].name}</span>
-            <span className="mcq-chev">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </span>
-          </div>
-          <div className={`mcq-model-menu${modelMenuOpen ? " mcq-visible" : ""}`} ref={modelMenuRef}>
-            {Object.entries(MCQ_MODELS).map(([key, m]) => (
-              <div
-                key={key}
-                className={`mcq-model-option${selectedModel === key ? " mcq-selected" : ""}`}
-                onClick={() => chooseModel(key)}
-              >
-                <span className={`mcq-glyph-wrap mcq-${key}`}>{m.icon}</span>
-                <div className="mcq-copy">
-                  <span className="mcq-name">{m.name}</span>
-                  <span className="mcq-desc">{m.desc}</span>
-                </div>
-                <span className="mcq-check">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 6L9 17l-5-5" />
-                  </svg>
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    <div className="mcq-card">
+    <div className="mcq-card" style={{ "--ac": MCQ_MODELS[selectedModel].color }}>
       {/* Top strip */}
       <div className="mcq-top-strip">
         <span className="mcq-strip-label">SUBJECTS COVERED</span>
@@ -924,165 +890,199 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         </div>
       </div>
 
-      <div className="mcq-content">
-        {/* Topbar */}
-        <div className="mcq-topbar">
-          <div className="mcq-identity">
-            <div className="mcq-avatar">{initials}</div>
-            <div>
-              <h1>MCQ Practice</h1>
-              <div className="mcq-tag-row">
-                <span className="mcq-tag">{user.board}</span>
-                <span className="mcq-tag">Class {user.grade}</span>
-              </div>
+      <div className="mhead">
+        <h2>Build your quiz</h2>
+        <div className="by">
+          Questions by
+          <div className="dd" ref={modelPillRef}>
+            <button
+              type="button"
+              onClick={() => setModelMenuOpen((v) => !v)}
+              aria-haspopup="listbox"
+              aria-expanded={modelMenuOpen}
+            >
+              {MCQ_MODELS[selectedModel].name}
+              <Icon n="chev" />
+            </button>
+            <div className={`menu${modelMenuOpen ? " o" : ""}`} ref={modelMenuRef} role="listbox">
+              {Object.entries(MCQ_MODELS).map(([key, m]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={selectedModel === key ? "on" : ""}
+                  onClick={() => chooseModel(key)}
+                >
+                  <span style={{ color: m.color }}>{m.name}</span>
+                  <small>{m.desc}</small>
+                </button>
+              ))}
             </div>
           </div>
-          <button className="mcq-home-btn" onClick={() => onHome ? onHome() : (onNavigate?.("home") || reset())}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
-            Home
-          </button>
+        </div>
+      </div>
+
+      {/* Stepper */}
+      <div className="stp" data-n={STEPS.length}>
+        {STEPS.map((label, i) => {
+          const num = i + 1;
+          const isActive = num === currentStepNum;
+          const isDone = num < currentStepNum;
+          return (
+            <div
+              className={`sp${isActive ? " on" : ""}${isDone ? " dn" : ""}`}
+              key={label}
+              onClick={isDone ? () => setStep(STEP_ID[label]) : undefined}
+            >
+              <i>{isDone ? "\u2713" : num}</i>
+              <span>{label}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mbody">
+        <div className="q">
+          {/* Step 1: Class */}
+          {step === "class" && (
+            <>
+              <h3>Step 1 — <b>Select your class</b></h3>
+              <div className="opts">
+                {["9", "10", "11", "12"].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    className={`op${selectedClass === g ? " on" : ""}`}
+                    onClick={() => { setSelectedClass(g); setSelectedStream(null); setSelectedSubject(null); setStep(parseInt(g) >= 11 ? "stream" : "subject"); }}
+                  >
+                    <div>
+                      <b>{g}th</b>
+                      <span>{g === user.grade ? "Your current class" : `Grade ${g}`}</span>
+                    </div>
+                    <span className="ar"><Arrow /></span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Step 2 (11/12 only): Stream */}
+          {step === "stream" && (
+            <>
+              <h3>Step 2 — <b>Select your stream</b></h3>
+              <div className="opts">
+                {STREAMS.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    className={`op${selectedStream === st.id ? " on" : ""}`}
+                    onClick={() => { setSelectedStream(st.id); setStep("subject"); }}
+                  >
+                    <div>
+                      <b>{st.label}</b>
+                      <span>{st.emoji} {st.desc}</span>
+                    </div>
+                    <span className="ar"><Arrow /></span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Step 3: Subject */}
+          {step === "subject" && (
+            <>
+              <h3>Step {(needsStream ? 3 : 2)} — <b>Select subject</b></h3>
+              <div className="opts s3">
+                {subjects.map((s) => {
+                  const name = s.name || s;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className={`op sm${selectedSubject === name ? " on" : ""}`}
+                      style={{ "--c": SUBJECT_COLORS[name] || "#7C5CFF" }}
+                      onClick={() => { setSelectedSubject(name); setStep("difficulty"); }}
+                    >
+                      <b>{name}</b>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {/* Step 4 (or 3): Difficulty */}
+          {step === "difficulty" && (
+            <>
+              <h3>Step {(needsStream ? 4 : 3)} — <b>Select difficulty</b></h3>
+              <div className="opts s3">
+                {DIFFICULTY_OPTIONS.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={`op${selectedDifficulty === d.id ? " on" : ""}`}
+                    onClick={() => { setSelectedDifficulty(d.id); setStep("count"); }}
+                  >
+                    <div>
+                      <b style={{ color: d.color }}>{d.label}</b>
+                      <span>{d.desc}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Step 5 (or 4): Count */}
+          {step === "count" && (
+            <>
+              <h3>Step {(needsStream ? 5 : 4)} — <b>Number of questions</b></h3>
+              {genError && (
+                <div style={{ background: "#FEF0EE", border: "1px solid #F5C6C0", borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: 12.5, fontWeight: 500, color: "#F04A4A" }}>
+                  {genError}
+                </div>
+              )}
+              <div className="opts s4">
+                {QUESTION_COUNTS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`op${selectedCount === n ? " on" : ""}`}
+                    onClick={() => { setSelectedCount(n); startQuiz(n); }}
+                  >
+                    <div>
+                      <b>{n}</b>
+                      <span>questions</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {step !== "class" && (
+            <button type="button" className="back" onClick={() => setStep(STEP_BACK[step] || "class")}>
+              ← Back
+            </button>
+          )}
         </div>
 
-        {/* Stepper */}
-        <div className="mcq-stepper">
-          {STEPS.map((label, i) => {
-            const num = i + 1;
-            const isActive = num === currentStepNum;
-            const isDone = num < currentStepNum;
-            return (
-              <div className={`mcq-step${isActive ? " active" : ""}${isDone ? " done" : ""}`} key={label}>
-                <div className="mcq-step-line" />
-                <div className="mcq-step-circle">{isDone ? "\u2713" : num}</div>
-                <span className="mcq-step-label">{label}</span>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mcq-body">
-          <div>
-            {/* Step 1: Class */}
-            {step === "class" && (
-              <>
-                <div className="mcq-step-heading">Step 1 — <strong>Select your class</strong></div>
-                <div className="mcq-class-grid">
-                  {["9", "10", "11", "12"].map((g) => (
-                    <div key={g} className={`mcq-class-card${g === user.grade ? " current" : ""}`}
-                      onClick={() => { setSelectedClass(g); setSelectedStream(null); setSelectedSubject(null); setStep(parseInt(g) >= 11 ? "stream" : "subject"); }}>
-                      <div className="mcq-class-info">
-                        <span className="mcq-class-grade">{g}th</span>
-                        <span className="mcq-class-sub">{g === user.grade ? "Your current class" : `Grade ${g}`}</span>
-                      </div>
-                      <div className="mcq-class-arrow">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" /></svg>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {/* Step 2 (11/12 only): Stream */}
-            {step === "stream" && (
-              <>
-                <div className="mcq-step-heading">Step 2 — <strong>Select your stream</strong></div>
-                <div className="mcq-subject-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
-                  {STREAMS.map((st) => (
-                    <div key={st.id} className="mcq-subject-card"
-                      style={{ cursor: "pointer" }}
-                      onClick={() => { setSelectedStream(st.id); setStep("subject"); }}>
-                      <div className="mcq-subject-icon" style={{ fontSize: 28 }}>{st.emoji}</div>
-                      <div className="mcq-subject-name">{st.label}</div>
-                      <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>{st.desc}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mcq-back" onClick={() => setStep("class")}>
-                  <IconArrowLeft /> Back
-                </div>
-              </>
-            )}
-
-            {/* Step 3: Subject */}
-            {step === "subject" && (
-              <>
-                <div className="mcq-step-heading">Step {(needsStream ? 3 : 2)} — <strong>Select subject</strong></div>
-                <div className="mcq-subject-grid">
-                  {subjects.map((s) => {
-                    const name = s.name || s;
-                    return (
-                      <div key={name} className="mcq-subject-card"
-                        onClick={() => { setSelectedSubject(name); setStep("difficulty"); }}>
-                        <div className="mcq-subject-icon">{SUBJECT_ICONS[name] || "\uD83D\uDCDA"}</div>
-                        <div className="mcq-subject-name">{name}</div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="mcq-back" onClick={() => setStep(needsStream ? "stream" : "class")}>
-                  <IconArrowLeft /> Back
-                </div>
-              </>
-            )}
-
-            {/* Step 4 (or 3): Difficulty */}
-            {step === "difficulty" && (
-              <>
-                <div className="mcq-step-heading">Step {(needsStream ? 4 : 3)} — <strong>Select difficulty</strong></div>
-                <div className="mcq-diff-grid">
-                  {DIFFICULTY_OPTIONS.map((d) => (
-                    <div key={d.id} className="mcq-diff-card"
-                      onClick={() => { setSelectedDifficulty(d.id); setStep("count"); }}>
-                      <div className="mcq-diff-dot" style={{ background: d.color }} />
-                      <div className="mcq-diff-label">{d.label}</div>
-                      <div className="mcq-diff-desc">{d.desc}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mcq-back" onClick={() => setStep("subject")}>
-                  <IconArrowLeft /> Back
-                </div>
-              </>
-            )}
-
-            {/* Step 5 (or 4): Count */}
-            {step === "count" && (
-              <>
-                <div className="mcq-step-heading">Step {(needsStream ? 5 : 4)} — <strong>Number of questions</strong></div>
-                {genError && (
-                  <div style={{ background: "#FEF0EE", border: "1px solid #F5C6C0", borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: 12.5, fontWeight: 500, color: "#F04A4A" }}>
-                    {genError}
-                  </div>
-                )}
-                <div className="mcq-count-grid">
-                  {QUESTION_COUNTS.map((n) => (
-                    <div key={n} className="mcq-count-card"
-                      onClick={() => { setSelectedCount(n); startQuiz(n); }}>
-                      <div className="mcq-count-num">{n}</div>
-                      <div className="mcq-count-label">questions</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mcq-back" onClick={() => setStep("difficulty")}>
-                  <IconArrowLeft /> Back
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Live summary */}
-          <div className="mcq-summary">
-            <h4>Your quiz so far</h4>
-            {summaryItems.map((s) => (
-              <div className="mcq-sum-row" key={s.label}>
-                <span className="mcq-sum-label">{s.label}</span>
-                <span className={`mcq-sum-value${s.value ? "" : " pending"}`}>{s.value || "Not set"}</span>
-              </div>
-            ))}
-            <p className="mcq-sum-note">
-              {selectedClass ? "Great, pick a subject next!" : "Pick a class to continue — each choice fills in here as you go."}
-            </p>
-          </div>
+        {/* Live summary */}
+        <div className="sumy">
+          <h4>Your quiz so far</h4>
+          {summaryItems.map((s) => (
+            <div className="sr" key={s.label}>
+              <span>{s.label}</span>
+              <b className={s.value ? "" : "no"}>{s.value || "Not set"}</b>
+            </div>
+          ))}
+          <p>
+            {selectedClass && selectedSubject && selectedDifficulty && selectedCount
+              ? "All set — your quiz starts as soon as you pick a question count."
+              : selectedClass
+                ? "Great, pick a subject next!"
+                : "Pick a class to continue — each choice fills in here as you go."}
+          </p>
         </div>
       </div>
 
@@ -1099,6 +1099,5 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         </div>
       </div>
     </div>
-    </>
   );
 }
