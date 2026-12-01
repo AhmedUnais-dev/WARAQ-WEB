@@ -310,7 +310,7 @@ export async function geminiText(prompt, { temperature, maxOutputTokens }) {
   if (!key) return null;
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-2.5-flash"}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.8-flash"}:generateContent`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -323,7 +323,9 @@ export async function geminiText(prompt, { temperature, maxOutputTokens }) {
     );
     if (!res.ok) return null;
     const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    // Gemini 3.x can prepend thought parts — take the first non-thought text.
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const text = parts.find((p) => p && p.thought !== true && typeof p.text === "string")?.text;
     return typeof text === "string" && text.trim() ? text : null;
   } catch (err) {
     console.error("[WARAQ] geminiText error:", err?.name === "AbortError" ? "timeout (8s)" : err?.message || err);
