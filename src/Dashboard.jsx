@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { T, G, IconHome, IconAI, IconMCQ, IconTrophy, IconUser, IconRadar } from "./theme";
 import "./Dashboard.css";
 // Dark mode has been removed from the app (light-only now) — dark.css is
@@ -15,6 +15,8 @@ import Leaderboard from "./Leaderboard";
 import WeakSpotRadar from "./WeakSpotRadar";
 import DailyStreak from "./DailyStreak";
 import { getAllQuizDates, getQuizStats, getSubjectStats, dayStr, getUserProfile, updateUserProfile, ensurePublicProfile } from "./firebase";
+import { touchLastActive } from "./lastActive";
+import { setEmailReminders } from "./reminders-prefs";
 import { toShortDay, computeStreakData } from "./streakData";
 import { getSubjectsForUser, getChaptersForSubject } from "./curriculum";
 import AvatarPicker from "./AvatarPicker";
@@ -29,6 +31,7 @@ const PAGE_IDS = {
   Home: "home",
   Subjects: "subjects",
   "AI Tutor": "ai",
+  "Exam Coach": "coach",
   "Past Papers": "papers",
   "MCQ Practice": "mcq",
   "Weak Spots": "radar",
@@ -36,6 +39,9 @@ const PAGE_IDS = {
   "Daily Streak": "streak",
 };
 const PAGE_NAMES = Object.fromEntries(Object.entries(PAGE_IDS).map(([name, id]) => [id, name]));
+// Exam Coach is a lazy chunk: the syllabus JSON (130 KB) + component only
+// download when the student opens the page.
+const CoachPage = lazy(() => import("./exam-coach/CoachPage.jsx"));
 // Sidebar subject rows (colors from the zip). Scores are real per-subject
 // accuracy from getSubjectStats; subjects without quiz history show "–".
 const SIDEBAR_SUBJECTS = [
@@ -207,6 +213,8 @@ export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
   const [gradeValue, setGradeValue] = useState(user.grade || "9");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  // Reminder emails default ON; only an explicit `false` opts out (store.js rule).
+  const [emailOn, setEmailOn] = useState(user.emailReminders !== false);
 
   const schoolEdited = user.schoolEdited === true;
   const avatarOpt = getAvatarOption(user.avatar);
@@ -249,6 +257,21 @@ export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
       setSaveError("Couldn't save — check your connection and try again.");
     }
     setSaving(false);
+  };
+
+  // Exam reminder emails: optimistic toggle, rolled back if the write fails.
+  const toggleEmail = async () => {
+    const next = !emailOn;
+    setEmailOn(next);
+    setSaveError("");
+    try {
+      await setEmailReminders(user.uid, next);
+      onUserUpdate?.({ emailReminders: next });
+    } catch (err) {
+      setEmailOn(!next);
+      console.error("[WARAQ] emailReminders failed:", err?.code || err?.message || err);
+      setSaveError("Couldn't save that change — check your connection and try again.");
+    }
   };
 
   return (
@@ -362,6 +385,20 @@ export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
           <span style={{ color: T.sub }}>Stream</span><span style={{ color: T.text, fontWeight: 500 }}>{user.stream}</span>
         </div>
       )}
+
+      {/* Exam reminder emails — off only when the student explicitly opted out */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${T.border}`, fontSize: 13 }}>
+        <span style={{ color: T.sub }}>Reminder emails</span>
+        <button type="button" role="switch" aria-checked={emailOn} aria-label="Reminder emails" onClick={toggleEmail}
+          style={{
+            border: `1px solid ${emailOn ? G : T.border}`, background: emailOn ? G : T.card,
+            color: emailOn ? "#fff" : T.sub, borderRadius: 999, padding: "4px 12px",
+            fontSize: 11, fontWeight: 600, cursor: "pointer",
+          }}>
+          {emailOn ? "On" : "Off"}
+        </button>
+      </div>
+      <div style={{ fontSize: 10, color: T.muted, marginTop: 2 }}>Study-plan nudges when you have been away</div>
       {earned.length > 0 && (
         <div style={{ marginTop: 20 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 10 }}>🏆 Earned Badges</div>
@@ -389,14 +426,18 @@ export function Account({ user, onLogout, onUserUpdate, onShowPrivacy }) {
 }
 
 export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
-  const [active, setActive] = useState("home");
+  // Reminder emails point at /coach (vercel.json rewrites it to index.html):
+  // land straight on the Exam Coach page when the URL says so.
+  const [active, setActive] = useState(() =>
+    typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "") === "/coach" ? "coach" : "home"
+  );
   const [streakData, setStreakData] = useState(null);
   const [subjectStats, setSubjectStats] = useState(null);
   const [freshUser, setFreshUser] = useState(user);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const mainRef = useRef(null);
   const initials = (freshUser.name || "Student").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
-  const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", radar:"Weak Spot Radar", account:"Account", streak:"Daily Streak" };
+  const titles = { home:"Home", subjects:"Subjects", ai:"AI Tutor", coach:"Exam Coach", papers:"Past Papers", mcq:"MCQ Practice", leaderboard:"Leaderboard", radar:"Weak Spot Radar", account:"Account", streak:"Daily Streak" };
 
   // Sidebar profile row + dashed class chip (the Account page shows the rest).
   const sidebarSub = [freshUser.board || freshUser.school, freshUser.grade ? `Class ${freshUser.grade}` : ""].filter(Boolean).join(" · ") || "Waraq student";
@@ -480,6 +521,12 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
     return () => { alive = false; };
   }, [user?.uid, user?.quizzesCompleted]);
 
+  // Reminder signal: mark the student active when the dashboard opens — at
+  // most once per hour per device (see lastActive.js).
+  useEffect(() => {
+    if (user?.uid) touchLastActive(user.uid);
+  }, [user?.uid]);
+
   // Ensure public leaderboard profile exists (creates if missing).
   // Keyed on uid + the stats it mirrors, NOT the whole user object — the old
   // [user] dep re-ran a Firestore read on every parent render (a new object
@@ -505,7 +552,10 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
           activeSubject={null}
           onNavigate={(page) => { const id = PAGE_IDS[page]; if (id) setActive(id); }}
           subjects={SIDEBAR_SUBJECTS.map((s) => ({ ...s, score: subjectStats?.[s.name] ?? null }))}
-          badges={streakData?.streak > 0 ? { "Daily Streak": streakData.streak } : {}}
+          badges={{
+            ...(streakData?.streak > 0 ? { "Daily Streak": streakData.streak } : {}),
+            "Exam Coach": { count: "new" },
+          }}
           user={{ initials, name: freshUser.name || "Student", sub: sidebarSub }}
           classLabel={classLabel}
           onClassClick={() => setActive("account")}
@@ -550,6 +600,11 @@ export default function Dashboard({ user, onLogout, onGoHome, onUserUpdate }) {
                 {active==="mcq" && <MCQPractice user={freshUser} onNavigate={setActive} onHome={goHome} onUserUpdate={onUserUpdate} />}
                 {active==="leaderboard" && <Leaderboard user={freshUser} onNavigate={setActive} onHome={goHome} />}
                 {active==="radar" && <WeakSpotRadar user={freshUser} onNavigate={setActive} />}
+                {active==="coach" && (
+                  <Suspense fallback={<div style={{ fontSize: 13.5, color: "var(--mute)", padding: "18px 0" }}>Loading the coach…</div>}>
+                    <CoachPage user={freshUser} stats={subjectStats} />
+                  </Suspense>
+                )}
                 {active==="streak" && (
                   <DailyStreak
                     streak={streakData?.streak ?? 0}

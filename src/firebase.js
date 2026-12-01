@@ -627,6 +627,9 @@ export async function saveQuizResult(uid, subject, score, total, grade, points =
       quizzesCompleted: increment(1),
       correctAnswers: increment(score),
       lastQuizHistory: histId,
+      // Reminder signal: a finished quiz is activity (store.js reads it as a
+      // ms timestamp). The ≤1h cap applies to page-open, not to real quizzes.
+      lastActiveAt: Date.now(),
       ...computeStreakPatch(user),
     });
 

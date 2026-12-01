@@ -18,6 +18,7 @@ const ICONS = {
   Home: 'M3 11l9-8 9 8v9a1 1 0 0 1-1-1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   Subjects: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6',
   'AI Tutor': 'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01',
+  'Exam Coach': 'M9 4h6v3H9zM7 5H5v15h14V5h-2M9 14l2 2 4-4',
   'Past Papers': 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
   'MCQ Practice':
     'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 17h.01',
@@ -29,7 +30,7 @@ const ICONS = {
 };
 
 const DEFAULT_GROUPS = [
-  { label: 'study', items: ['Home', 'Subjects', 'AI Tutor'] },
+  { label: 'study', items: ['Home', 'Subjects', 'AI Tutor', 'Exam Coach'] },
   { label: 'practise', items: ['Past Papers', 'MCQ Practice', 'Weak Spots'] },
   { label: 'compete', items: ['Leaderboard', 'Daily Streak'] },
 ];

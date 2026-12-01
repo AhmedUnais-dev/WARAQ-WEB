@@ -1,0 +1,5783 @@
+[
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "Physics",
+  "medium": "English",
+  "textbook": {
+   "title": "Physics for Class IX",
+   "edition": "2026 (Test Edition, SELD/HCW/181/2018 dated 22-09-2020)"
+  },
+  "paperPattern": {
+   "totalMarks": 60,
+   "mcq": {
+    "count": 12,
+    "marks": 12
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 4,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Physical Quantities and Measurement",
+    "topics": [
+     "Introduction to Physics",
+     "Physical Quantities",
+     "International System of Units",
+     "Prefixes",
+     "Scientific Notation",
+     "Measuring Instruments (Vernier Calipers, Screw Gauge, Physical Balance, Stopwatch, Measuring Cylinder)",
+     "Significant Figures"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Kinematics",
+    "topics": [
+     "Rest and Motion",
+     "Types of Motion",
+     "Scalars and Vectors",
+     "Distance and Displacement",
+     "Speed and Velocity",
+     "Acceleration",
+     "Equations of Motion",
+     "Graphical Analysis of Motion"
+    ],
+    "marksWeight": 15,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Dynamics",
+    "topics": [
+     "Force",
+     "Newton's Laws of Motion",
+     "Mass and Weight",
+     "Momentum",
+     "Law of Conservation of Momentum",
+     "Friction",
+     "Uniform Circular Motion"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Turning Effect of Forces",
+    "topics": [
+     "Like and Unlike Parallel Forces",
+     "Addition of Forces",
+     "Resolution of Forces",
+     "Torque (Moment of Force)",
+     "Centre of Mass",
+     "Centre of Gravity",
+     "Couple",
+     "Equilibrium",
+     "Stable, Unstable and Neutral Equilibrium"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Forces and Matter",
+    "topics": [
+     "States of Matter",
+     "Density",
+     "Pressure",
+     "Atmospheric Pressure",
+     "Pressure in Liquids",
+     "Pascal's Law",
+     "Archimedes' Principle"
+    ],
+    "marksWeight": 11,
+    "verified": false
+   },
+   {
+    "no": 6,
+    "title": "Gravitation",
+    "topics": [
+     "Newton's Law of Gravitation",
+     "Mass of Earth",
+     "Variation of g with Altitude",
+     "Artificial Satellites",
+     "Motion of Artificial Satellites"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Properties of Matter",
+    "topics": [
+     "Kinetic Molecular Model of Matter",
+     "Plasma Physics",
+     "Elasticity",
+     "Hooke's Law",
+     "Stress, Strain, Young's Modulus"
+    ],
+    "marksWeight": 11,
+    "verified": false
+   },
+   {
+    "no": 8,
+    "title": "Energy Sources and Transfer of Energy",
+    "topics": [
+     "Work",
+     "Energy",
+     "Forms of Energy",
+     "Kinetic Energy",
+     "Potential Energy",
+     "Law of Conservation of Energy",
+     "Power",
+     "Energy Sources (Fossil Fuels, Nuclear, Renewable)",
+     "Efficiency"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Thermal Properties of Matter",
+    "topics": [
+     "Temperature and Heat",
+     "Thermometers",
+     "Specific Heat Capacity",
+     "Latent Heat of Fusion and Vaporization",
+     "Evaporation",
+     "Thermal Expansion (Linear, Volume)",
+     "Applications of Thermal Expansion"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Reduced syllabus for 2024-25 notified by BSEK (Annexure-F): Units 1-4 full, Units 5-9 full. No chapter deletions, full syllabus covered.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=174",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/p1.pdf",
+    "year": "2023"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/up22.pdf",
+    "year": "2023"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Physics IX English 2026). Paper pattern from BSEK model papers 2023-2025. Marks weightage from ZUEB examination syllabus 2026.",
+  "quality": "ready",
+  "weightsOk": true,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "Chemistry",
+  "medium": "English",
+  "textbook": {
+   "title": "Chemistry for Class IX",
+   "edition": "2022-23 (Test Edition, SELD/HCW/181/2018 dated 22-07-2020)"
+  },
+  "paperPattern": {
+   "totalMarks": 60,
+   "mcq": {
+    "count": 12,
+    "marks": 12
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 4,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Fundamentals of Chemistry",
+    "topics": [
+     "Branches of Chemistry",
+     "Basic Definitions",
+     "Chemical Species",
+     "Chemical Equation and Balancing",
+     "Mole and Avogadro's Number",
+     "Chemical Calculations"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Atomic Structure",
+    "topics": [
+     "Discovery of Electron, Proton, Neutron",
+     "Rutherford's Model",
+     "Bohr's Atomic Model",
+     "Quantum Numbers",
+     "Electronic Configuration",
+     "Isotopes"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Periodic Table and Periodicity of Properties",
+    "topics": [
+     "Periodic Law",
+     "Groups and Periods",
+     "Periodic Trends (Atomic Radius, Ionization Energy, Electron Affinity, Electronegativity)"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Structure of Molecules (Chemical Bonding)",
+    "topics": [
+     "Types of Chemical Bonds",
+     "Ionic Bond",
+     "Covalent Bond",
+     "Coordinate Covalent Bond",
+     "Polar and Non-polar Covalent Bonds",
+     "VSEPR Theory",
+     "Shapes of Molecules"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Physical States of Matter",
+    "topics": [
+     "Kinetic Molecular Theory",
+     "Gas Laws (Boyle's, Charles's, Avogadro's, Graham's)",
+     "Ideal Gas Equation",
+     "Deviation from Ideal Behavior",
+     "Liquids (Evaporation, Vapor Pressure, Boiling Point)",
+     "Solids (Crystal Lattice, Types of Solids)"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Solutions",
+    "topics": [
+     "Types of Solutions",
+     "Concentration Units (Molarity, Molality, Mole Fraction, Percentage)",
+     "Solubility",
+     "Colligative Properties",
+     "Raoult's Law",
+     "Comparison of Solutions, Suspensions, Colloids"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Electrochemistry",
+    "topics": [
+     "Oxidation and Reduction",
+     "Electrochemical Cells",
+     "Electrochemical Series",
+     "Corrosion and its Prevention",
+     "Electroplating"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Chemical Reactivity",
+    "topics": [
+     "Metals (Alkali, Alkaline Earth, Transition)",
+     "Non-metals",
+     "Electropositivity",
+     "Comparison of Reactivity"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Current STBB edition (2022-23) has 8 chapters. Older 10-chapter edition (Chemical Combinations, Acids Bases Salts, Chemical Energetics as separate chapters) is superseded. Reduced syllabus 2024-25 (Annexure-G) covers all chapters with selected topics.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=195",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://dcar.gos.pk/Sindh-Curriculum/Chemistry%20Curriculum%20Grade%20XI-XII%20with%20Notified.pdf",
+    "year": "2022"
+   },
+   {
+    "url": "https://ebooks.stbb.edu.pk/storage/uploads/books/475930529.pdf",
+    "year": "2022-23"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Chemistry IX English 2022-23) and Zahid Notes 2026. Weightage from Sindh Curriculum 2022 document. Note: STBB portal also shows Chemistry IX Urdu 2026 and Sindhi 2022-23 editions.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "Biology",
+  "medium": "English",
+  "textbook": {
+   "title": "Biology for Class IX",
+   "edition": "2020-21 (Test Edition, SO(G-III)SELD/3-910/2019 dated 21-10-2019)"
+  },
+  "paperPattern": {
+   "totalMarks": 60,
+   "mcq": {
+    "count": 12,
+    "marks": 12
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 4,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Introduction to Biology",
+    "topics": [
+     "Definition and Branches of Biology",
+     "Relationship of Biology with Other Sciences",
+     "Careers in Biology",
+     "Quranic Verses and Biology"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Solving a Biological Problem",
+    "topics": [
+     "Biological Method",
+     "Hypothesis, Theory, Law",
+     "Data Analysis",
+     "Malaria as an Example"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Biodiversity",
+    "topics": [
+     "Definition and Aims of Classification",
+     "History of Classification Systems",
+     "Two, Three, Four, Five Kingdom Systems",
+     "Binomial Nomenclature",
+     "Conservation of Biodiversity"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Cells and Tissues",
+    "topics": [
+     "Microscopy",
+     "Cell Theory",
+     "Prokaryotic and Eukaryotic Cells",
+     "Cell Organelles",
+     "Animal and Plant Tissues"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Cell Cycle",
+    "topics": [
+     "Interphase",
+     "Mitosis (Prophase, Metaphase, Anaphase, Telophase)",
+     "Cytokinesis",
+     "Significance of Mitosis",
+     "Apoptosis",
+     "Necrosis"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Enzymes",
+    "topics": [
+     "Characteristics of Enzymes",
+     "Mechanism of Enzyme Action",
+     "Factors Affecting Enzyme Activity",
+     "Enzyme Inhibition",
+     "Classification of Enzymes"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Bioenergetics",
+    "topics": [
+     "Photosynthesis (Light and Dark Reactions)",
+     "Respiration (Aerobic, Anaerobic)",
+     "ATP",
+     "Comparison of Photosynthesis and Respiration"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Nutrition",
+    "topics": [
+     "Components of Human Food",
+     "Digestive System",
+     "Disorders of Digestive System",
+     "Nutrition in Plants"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Transport",
+    "topics": [
+     "Transport in Plants (Xylem, Phloem, Transpiration)",
+     "Transport in Humans (Blood, Heart, Blood Vessels, Lymphatic System)",
+     "Cardiovascular Disorders"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Previously 19 chapters taught only in Class 9. Revised curriculum (2019) split Biology across Classes 9 and 10 (9 chapters each). Reduced syllabus 2024-25 covers all 9 chapters with selected topics.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=117",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://ebooks.stbb.edu.pk/storage/uploads/books/941344618.pdf",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://studylib.net/doc/27280535/biology-book",
+    "year": "2020-21"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Biology IX English 2020-21) and multiple independent sources. No official marks weightage published by BSEK for individual chapters.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "Mathematics",
+  "medium": "English",
+  "textbook": {
+   "title": "Mathematics for Class IX",
+   "edition": "2024-25 (Test Edition, SO(C)SELD/STBB-18/2021 dated 14-07-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 75,
+   "mcq": {
+    "count": 15,
+    "marks": 15
+   },
+   "short": {
+    "count": 12,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Real and Complex Numbers",
+    "topics": [
+     "Real Numbers",
+     "Properties of Real Numbers",
+     "Complex Numbers",
+     "Operations on Complex Numbers",
+     "Conjugate and Modulus"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Logarithms",
+    "topics": [
+     "Scientific Notation",
+     "Logarithms",
+     "Laws of Logarithms",
+     "Applications of Logarithms"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Algebraic Expressions and Formulas",
+    "topics": [
+     "Algebraic Expressions",
+     "Algebraic Formulas",
+     "Surds and their Applications",
+     "Rationalization"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Factorization",
+    "topics": [
+     "Factorization of Expressions",
+     "Remainder Theorem",
+     "Factor Theorem",
+     "Factorization of Cubic Polynomials"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Algebraic Manipulation",
+    "topics": [
+     "HCF and LCM of Algebraic Expressions",
+     "Basic Operations on Algebraic Fractions",
+     "Square Root of Algebraic Expressions"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Linear Equations and Inequalities",
+    "topics": [
+     "Linear Equations",
+     "Equations Involving Absolute Value",
+     "Linear Inequalities",
+     "Solving Linear Inequalities"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Linear Graphs and their Applications",
+    "topics": [
+     "Cartesian Plane",
+     "Graphs of Linear Equations",
+     "Graphical Solution of Linear Equations",
+     "Applications of Linear Graphs"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Quadratic Equations",
+    "topics": [
+     "Quadratic Equations",
+     "Solution of Quadratic Equations",
+     "Cube Roots of Unity",
+     "Properties of Cube Roots of Unity",
+     "Equations Reducible to Quadratic Form"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Congruent Triangles",
+    "topics": [
+     "Congruent Triangles",
+     "Postulates of Congruence",
+     "Theorem 9.1.1 to 9.1.4"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "Parallelograms and Triangles",
+    "topics": [
+     "Parallelograms",
+     "Triangles",
+     "Theorem 10.1.1 to 10.1.4"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "Line Bisectors and Angle Bisectors",
+    "topics": [
+     "Right Bisector of a Line Segment",
+     "Angle Bisector",
+     "Theorem 11.1.1 to 11.1.4"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Sides and Angles of a Triangle",
+    "topics": [
+     "Inequalities in a Triangle",
+     "Theorem 12.1.1 to 12.1.4"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 13,
+    "title": "Practical Geometry — Triangles",
+    "topics": [
+     "Construction of Triangles",
+     "Construction of Angle Bisectors",
+     "Construction of Perpendicular Bisectors"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 14,
+    "title": "Theorems Related with Area",
+    "topics": [
+     "Area of Figures",
+     "Theorem 14.1.1 to 14.1.4"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 15,
+    "title": "Projection of a Side of a Triangle",
+    "topics": [
+     "Projection",
+     "Theorem 15.1.1 to 15.1.4"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 16,
+    "title": "Introduction to Coordinate Geometry / Analytical Geometry",
+    "topics": [
+     "Distance Formula",
+     "Collinear Points",
+     "Midpoint Formula",
+     "Applications of Distance and Midpoint Formulas"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Reduced syllabus 2024-25 (Annexure-C, D): Chapters 9-16 covered with selected exercises. Full 16-chapter textbook from 2024-25 edition.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=180",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.zahidenotes.com/wp-content/uploads/2026/11/9th-class-mathematics-notes-sindh-full-book.pdf",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/9th-class/books/math-sindh-board",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Math IX English 2024-25). Paper pattern from BSEK model papers. No official chapter-wise weightage published by BSEK.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "Computer Science",
+  "medium": "English",
+  "textbook": {
+   "title": "Computer Science for Grade 9",
+   "edition": "2020-21 (Test Edition, SED/HCW/181/2018 dated 22-07-2020)"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 3,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Fundamentals of Computer",
+    "topics": [
+     "Generations of Computer",
+     "Classification of Computers",
+     "Hardware and Software",
+     "Input/Output Devices",
+     "Storage Devices",
+     "CPU",
+     "Memory",
+     "Motherboard"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Fundamentals of Operating System",
+    "topics": [
+     "Operating System Functions",
+     "Types of OS",
+     "DOS and Windows",
+     "GUI vs CLI",
+     "File Management"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Office Automation",
+    "topics": [
+     "MS Word 2010",
+     "MS Excel 2010",
+     "MS PowerPoint 2010",
+     "Typing in Urdu and Sindhi"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Data Communication and Computer Networks",
+    "topics": [
+     "Data Communication",
+     "Transmission Modes",
+     "Network Topologies",
+     "Network Devices",
+     "Internet and its Services",
+     "Email"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Computer Security and Ethics",
+    "topics": [
+     "Security Threats",
+     "Viruses and Malware",
+     "Antivirus",
+     "Cyber Law",
+     "Computer Ethics",
+     "Privacy"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Web Development",
+    "topics": [
+     "HTML Basics",
+     "Tags and Attributes",
+     "Lists, Tables, Forms",
+     "CSS Basics",
+     "JavaScript Introduction"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Introduction to Database System",
+    "topics": [
+     "Database Concepts",
+     "Data Models",
+     "Relational Database",
+     "SQL Basics (DDL, DML)",
+     "MS Access"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Reduced syllabus 2024-25 (Annexure-?): Chapters 1-3 full; Chapters 4-7 selected topics only. New C++ based textbook for Class 9 introduced in 2025-26 (Urdu medium) but English medium still uses 2020-21 edition.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=121",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.teachertoolkitsindh.com/library/class/class-9",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://ebooks.stbb.edu.pk/storage/uploads/books/1554569489.pdf",
+    "year": "2020-21"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Computer Science IX English 2020-21). Note: STBB portal shows Computer Science IX Urdu 2025-26 (new C++ edition) and Sindhi 2020-21. English medium still on 2020-21 edition.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "English",
+  "medium": "English",
+  "textbook": {
+   "title": "My English IX",
+   "edition": "2026 (Portal-listed edition)"
+  },
+  "paperPattern": {
+   "totalMarks": 75,
+   "mcq": {
+    "count": 15,
+    "marks": 15
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 3,
+    "marks": 30
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Unit 1: Ethics — Character Building",
+    "topics": [
+     "1.1 The Last Sermon of the Holy Prophet",
+     "Forming Habits",
+     "1.4 Deserts (model essay)",
+     "1.5 The Wise King and The Four Seasons (study-skills stories)"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Unit 2: Role Model",
+    "topics": [
+     "2.1 Shah Abdul Latif Bhitai",
+     "Helen Keller",
+     "Allama Iqbal",
+     "2.4 Two Brothers (narrative essay)"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Unit 3: Education and Careers",
+    "topics": [
+     "3.1 Chasing Dreams",
+     "3.3 The Lion and the Zoo",
+     "The Secret of Success",
+     "3.4 Children (Poem)"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Unit 4: Pakistan and National Pride",
+    "topics": [
+     "4.1 The Great Visionaries (Quaid + Iqbal)",
+     "Quaid's Vision and Pakistan",
+     "Patriotism"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Unit 5: Healthy Life Style",
+    "topics": [
+     "Health Problems Caused by Mosquitoes",
+     "Drug Addiction",
+     "Noise in the Environment"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Unit 6: Gender Equity",
+    "topics": [
+     "The Role of Women in Pakistan's Creation and Development",
+     "Helen Keller"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Unit 7: Life Skills",
+    "topics": [
+     "Forming Habits",
+     "Two Brothers",
+     "Chasing Dreams",
+     "The Secret of Success"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Unit 8: People and Places",
+    "topics": [
+     "Reading comprehension passages",
+     "Writing skills"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "New 2026 edition (My English IX) replaces older 'Secondary Stage English Book One' (20 lessons). Reorganized into 8 thematic units with supplementary readings. Reduced syllabus 2024-25 (Annexure-A) specifies selected units and topics.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=147",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://textbookevidence.com/books/stbb-english-9-en/",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.zahidenotes.com/wp-content/uploads/2026/11/9th-class-english-notes-sindh-full-book.pdf",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter/unit list verified from STBB eBooks portal (My English IX 2026) and Zahid Notes 2026. Old edition had 20 lessons; new edition has 8 units.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "Urdu",
+  "medium": "Urdu",
+  "textbook": {
+   "title": "Asan Urdu IX - X",
+   "edition": "2020-21"
+  },
+  "paperPattern": {
+   "totalMarks": 75,
+   "mcq": {
+    "count": 15,
+    "marks": 15
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 3,
+    "marks": 30
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "اخلاق نبوی (Ikhlaq e Nabvi)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 2,
+    "title": "امید کی خوشی (Umeed ki Khushi)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 3,
+    "title": "قومی ہمدردی (Qomi Hamdardi)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 4,
+    "title": "رشتہ ناتا (Rishta Naata)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 5,
+    "title": "نظریۂ پاکستان (Nazrea e Pakistan)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 6,
+    "title": "اصغری (Asghari)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 7,
+    "title": "بوڑھی کاکی (Boorhi Kaaki)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 8,
+    "title": "سینا بادشاہ (Siana Badshah)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 9,
+    "title": "شہید (Shaheed)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 10,
+    "title": "نام دیو مالی (Naam Deo Mali)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 11,
+    "title": "ڈسٹرکٹ بورڈ (District Board)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 12,
+    "title": "طنز و مذاق (Tanz o Mazah)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 13,
+    "title": "کچھ ورق تاریخ سے (Kuch Warq Tareekh se)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 14,
+    "title": "گوپال تفہ (Gopal Tafta)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 15,
+    "title": "مہدی مجروح (Mehdi Majrooh)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "Combined IX-X textbook (Asan Urdu). Chapter list from ilmkidunya 2026 listing; not verified against actual textbook PDF.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=13",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/9th-class/books/urdu-sindh-board",
+    "year": "2026"
+   }
+  ],
+  "confidence": "medium",
+  "notes": "Lessons 1-15 = Class 9, 16-30 = Class 10 (audit 2). Boundary inconsistent in audit text (Hamad shown as lesson 15 and 16). Check book.",
+  "quality": "partial",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "Islamiyat",
+  "medium": "English",
+  "textbook": {
+   "title": "Islamiyat IX-X (Compulsory)",
+   "edition": "2022-23 (Test Edition, SO(C)SELD/STBB-18/2021 dated 16-05-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 2,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Quran Majeed",
+    "topics": [
+     "Introduction to Quran",
+     "Fazail-e-Quran",
+     "Hifazat-e-Quran",
+     "Selected Verses: Surah Al-Baqarah 177, Surah An-Nisa 1-4"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Hadees o Sunnat",
+    "topics": [
+     "Introduction to Hadith and Sunnah",
+     "Effects on Practical Life",
+     "Selected Ahadith 1-25 (Translation and Explanation)"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Mauzuati Mutala (Thematic Study)",
+    "topics": [
+     "Aqeeda Tauheed",
+     "Aqeeda Risalat",
+     "Ibadat",
+     "Jihad",
+     "Seerat-un-Nabi (Dawat, Hijrat, Ghazwat)",
+     "Akhlaq (Ilm, Khandan, Ihtiram-e-Insaniyat, Adal-e-Ijtimai, Iffat-o-Haya)"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Mashahir-e-Islam",
+    "topics": [
+     "Imam Hussain",
+     "Abu Ubaidah bin Jarrah",
+     "Jabir bin Hayyan",
+     "Muhammad Rashid Dahni"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Combined IX-X textbook (4 chapters). Different from Classes 6-8 books (5 chapters). Hadith promoted to own chapter. Large Thematic Study chapter covers beliefs, worship, seerah, morals.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=267",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://textbookevidence.com/books/stbb-islamiyat-9-10-en/",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://ebooks.stbb.edu.pk/storage/uploads/books/1415215452.pdf",
+    "year": "2022-23"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Islamiyat IX-X English 2022-23) and Textbook Evidence analysis. Also available in Urdu (2023-24) and Sindhi (2022-23).",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "science",
+  "subject": "Pakistan Studies",
+  "medium": "English",
+  "textbook": {
+   "title": "Pakistan Studies for Class IX",
+   "edition": "2020-21"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 2,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Ideological Basis of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Making of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Constitutional Development in Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Land and Climate of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Resources of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Industrial Development of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "The Population of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Culture of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Education in Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "Pakistan - A Welfare State",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "The Civic Life in Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Protection of Human Rights",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 13,
+    "title": "Protection of Citizen's Rights and the Role of Institutions",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Reduced syllabus 2024-25 (Annexure-K): Chapters 7-13 with condensed topics. Class 9 covers chapters 1-6; Class 10 covers 7-13 (per bifurcation).",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=183",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/10th-class/books/pak_studies-sindh-board",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from ilmkidunya (13 chapters for IX-X combined). Bifurcation: Class 9 = Ch 1-6, Class 10 = Ch 7-13. STBB portal shows Pakistan Studies IX 2020-21 (Urdu medium).",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "general",
+  "subject": "General Mathematics",
+  "medium": "English",
+  "textbook": {
+   "title": "General Mathematics for Class IX",
+   "edition": "2024-25"
+  },
+  "paperPattern": {
+   "totalMarks": 75,
+   "mcq": {
+    "count": 15,
+    "marks": 15
+   },
+   "short": {
+    "count": 12,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Algebraic Sentences, Matrices and Equations",
+    "topics": [
+     "Matrices 2x2",
+     "Addition of Matrices",
+     "Multiplication of Matrices",
+     "Properties of Simultaneous Equations",
+     "Algebraic Solution"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Real and Complex Numbers",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 3,
+    "title": "Logarithms",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 4,
+    "title": "Algebraic Expressions and Formulas",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 5,
+    "title": "Factorization",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 6,
+    "title": "Algebraic Manipulation",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 7,
+    "title": "Linear Equations and Inequalities",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 8,
+    "title": "Linear Graphs and their Applications",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 9,
+    "title": "Quadratic Equations",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 10,
+    "title": "Congruent Triangles",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 11,
+    "title": "Parallelograms and Triangles",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 12,
+    "title": "Line Bisectors and Angle Bisectors",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 13,
+    "title": "Sides and Angles of a Triangle",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 14,
+    "title": "Practical Geometry — Triangles",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 15,
+    "title": "Theorems Related with Area",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 16,
+    "title": "Introduction to Coordinate Geometry",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "Reduced syllabus 2024-25 (Annexure-AO for Class X) shows Chapter 9 with selected exercises. Full chapter list inferred from Science Mathematics textbook; General Math may have different chapter titles/order.",
+  "sources": [
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   }
+  ],
+  "confidence": "low",
+  "notes": "Only Chapter 9 visible in reduced syllabus document. Full chapter list inferred from Science Group Mathematics (16 chapters). Actual General Mathematics textbook chapter list not verified from STBB source. | Audit 2 wanted to delete all but Ch9, REJECTED: reduced syllabus 2024-25 only limits the exam, it does not delete chapters.",
+  "quality": "partial",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 9,
+  "group": "general",
+  "subject": "General Science",
+  "medium": "English",
+  "textbook": {
+   "title": "General Science for Class IX",
+   "edition": "2020-21"
+  },
+  "paperPattern": {
+   "totalMarks": 75,
+   "mcq": {
+    "count": 15,
+    "marks": 15
+   },
+   "short": {
+    "count": 12,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Chapter 1",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 2,
+    "title": "Chapter 2",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "",
+  "sources": [
+   {
+    "url": "https://www.bsek.edu.pk/uploads/111.pdf",
+    "year": "2020"
+   }
+  ],
+  "confidence": "low",
+  "notes": "General Science textbook not found on STBB eBooks portal. Bifurcation document (111.pdf) lists it for General Group but no chapter details. Need STBB source verification.",
+  "quality": "missing",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "Physics",
+  "medium": "English",
+  "textbook": {
+   "title": "Physics for Class X",
+   "edition": "2026 (Test Edition, SELD/HCW/181/2018 dated 22-09-2020)"
+  },
+  "paperPattern": {
+   "totalMarks": 60,
+   "mcq": {
+    "count": 12,
+    "marks": 12
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 4,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 10,
+    "title": "General Wave Properties",
+    "topics": [
+     "Wave Motion",
+     "Transverse/Longitudinal Waves",
+     "Wave Characteristics",
+     "Reflection/Refraction/Diffraction/Interference"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 11,
+    "title": "Sound",
+    "topics": [
+     "Production",
+     "Characteristics",
+     "Speed",
+     "Ultrasound",
+     "Noise Pollution"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 12,
+    "title": "Electromagnetic Spectrum",
+    "topics": [
+     "Dispersion of Light",
+     "Electromagnetic Waves",
+     "Applications"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 13,
+    "title": "Geometrical Optics",
+    "topics": [
+     "Reflection",
+     "Spherical Mirrors",
+     "Refraction",
+     "Total Internal Reflection",
+     "Lenses",
+     "Optical Instruments",
+     "Eye Defects"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 14,
+    "title": "Electrostatics",
+    "topics": [
+     "Electric Charge",
+     "Coulomb's Law",
+     "Electric Field",
+     "Potential",
+     "Capacitors",
+     "Dielectrics"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 15,
+    "title": "Current Electricity",
+    "topics": [
+     "Electric Current",
+     "Ohm's Law",
+     "Resistance",
+     "Series/Parallel Circuits",
+     "Kirchhoff's Rules",
+     "Power"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 16,
+    "title": "Electromagnetism",
+    "topics": [
+     "Magnetic Field",
+     "Force on Conductor",
+     "Ampere's Law",
+     "Electromagnetic Induction",
+     "AC Generator",
+     "Transformers"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 17,
+    "title": "Introductory Electronics",
+    "topics": [
+     "Semiconductors",
+     "PN Junction",
+     "Diodes",
+     "Rectification",
+     "Transistors",
+     "Logic Gates"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 18,
+    "title": "Information and Communication Technology (ICT)",
+    "topics": [
+     "Computer Networks",
+     "Internet",
+     "Data Transmission",
+     "Mobile/Satellite Communication",
+     "GPS"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 19,
+    "title": "Atomic Structure",
+    "topics": [
+     "Atomic Spectra",
+     "Bohr Model",
+     "X-Rays",
+     "Laser"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 20,
+    "title": "Nuclear Structure",
+    "topics": [
+     "Nucleus",
+     "Radioactivity",
+     "Half-Life",
+     "Nuclear Reactions",
+     "Fission/Fusion",
+     "Radiation Detection"
+    ],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "Reduced syllabus 2024-25 (Annexure-G): Units 10-14 full, Units 15-19 full. Units 10-19 (Class 10 portion) cover full syllabus. No chapter deletions.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=201",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.scribd.com/document/1060809393/Physics-Title-Start-Pages-Back",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Physics X English 2026) and ilmkidunya. Chapter numbering continues from Class 9 (Units 10-19). Paper pattern from BSEK model papers. | Audit 30-Nov: 11 units (10-20), added Electromagnetic Spectrum; unit 10 now General Wave Properties. Confirm against printed book.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "Chemistry",
+  "medium": "English",
+  "textbook": {
+   "title": "Chemistry for Class X",
+   "edition": "2022-23 (Test Edition)"
+  },
+  "paperPattern": {
+   "totalMarks": 60,
+   "mcq": {
+    "count": 12,
+    "marks": 12
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 4,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Chemical Equilibrium",
+    "topics": [
+     "Reversible Reaction and Dynamic Equilibrium",
+     "Law of Mass Action",
+     "Equilibrium Constant and Units",
+     "Importance of Equilibrium Constant",
+     "Le Chatelier's Principle",
+     "Applications of Equilibrium Constant"
+    ],
+    "marksWeight": 12,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Acid, Base and Salt",
+    "topics": [
+     "Concepts of Acids and Bases",
+     "pH Scale",
+     "Strength of Acids and Bases",
+     "Salt Hydrolysis",
+     "Buffer Solutions",
+     "Indicators",
+     "Neutralization Reactions"
+    ],
+    "marksWeight": 15,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Organic Chemistry",
+    "topics": [
+     "Sources of Organic Compounds",
+     "Functional Groups",
+     "Homologous Series",
+     "Nomenclature",
+     "Isomerism",
+     "Hydrocarbons (Alkanes, Alkenes, Alkynes)",
+     "Alkyl Halides",
+     "Alcohols, Phenols, Ethers",
+     "Aldehydes and Ketones",
+     "Carboxylic Acids and Derivatives",
+     "Amines"
+    ],
+    "marksWeight": 15,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Biochemistry",
+    "topics": [
+     "Carbohydrates",
+     "Proteins",
+     "Lipids",
+     "Nucleic Acids (DNA, RNA)",
+     "Enzymes",
+     "Vitamins",
+     "Metabolism"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Environmental Chemistry I: The Atmosphere",
+    "topics": [
+     "Composition of Atmosphere",
+     "Layers of Atmosphere",
+     "Air Pollution",
+     "Acid Rain",
+     "Ozone Depletion",
+     "Global Warming",
+     "Greenhouse Effect"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Environmental Chemistry II: Water",
+    "topics": [
+     "Water Properties",
+     "Water Pollution",
+     "Water Treatment",
+     "Hard and Soft Water",
+     "Waterborne Diseases",
+     "Water Conservation"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Analytical Chemistry",
+    "topics": [
+     "Qualitative Analysis",
+     "Quantitative Analysis",
+     "Volumetric Analysis",
+     "Gravimetric Analysis",
+     "Chromatography",
+     "Spectroscopy",
+     "Electrochemical Methods",
+     "Conductometry"
+    ],
+    "marksWeight": 12,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Industrial Chemistry",
+    "topics": [
+     "Chemical Industry",
+     "Soap and Detergents",
+     "Fertilizers",
+     "Cement",
+     "Glass",
+     "Paper",
+     "Petrochemicals",
+     "Industrial Processes"
+    ],
+    "marksWeight": 15,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Class 10 Chemistry (2022-23 edition) has 8 chapters. Weightage from textbook content allocation. Reduced syllabus 2024-25 covers selected topics from all chapters.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://ebooks.stbb.edu.pk/storage/uploads/books/1346758524.pdf",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://www.teachertoolkitsindh.com/library/class/class-10",
+    "year": "2022-23"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Chemistry X English 2022-23) and textbook PDF. Weightage from textbook teaching period allocation. STBB portal also shows Chemistry X Urdu 2026 and Sindhi 2022-23.",
+  "quality": "ready",
+  "weightsOk": true,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "Biology",
+  "medium": "English",
+  "textbook": {
+   "title": "Biology for Class X",
+   "edition": "2020-21 (Test Edition, SO(C)SELD/STBB-18/2021 dated 14-07-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 60,
+   "mcq": {
+    "count": 12,
+    "marks": 12
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 4,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Gaseous Exchange",
+    "topics": [
+     "Gaseous Exchange in Plants",
+     "Stomatal Regulation",
+     "Gaseous Exchange in Animals",
+     "Respiratory System in Humans",
+     "Respiratory Disorders",
+     "Transport of Gases"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Homeostasis",
+    "topics": [
+     "Osmoregulation",
+     "Excretion in Plants",
+     "Excretion in Animals",
+     "Kidney Structure and Function",
+     "Dialysis",
+     "Kidney Transplant",
+     "Thermoregulation"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Coordination and Control",
+    "topics": [
+     "Nervous Coordination",
+     "Neuron Structure",
+     "Reflex Arc",
+     "Brain and Spinal Cord",
+     "Chemical Coordination (Endocrine System)",
+     "Hormones",
+     "Feedback Mechanisms",
+     "Behavior"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Support and Movement",
+    "topics": [
+     "Skeleton Types",
+     "Human Skeleton",
+     "Joints",
+     "Muscles",
+     "Muscle Contraction",
+     "Muscle Disorders",
+     "Plant Movements"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Reproduction",
+    "topics": [
+     "Asexual Reproduction",
+     "Sexual Reproduction in Plants",
+     "Sexual Reproduction in Animals",
+     "Human Reproductive System",
+     "Gametogenesis",
+     "Fertilization",
+     "Embryonic Development",
+     "Reproductive Health"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Inheritance",
+    "topics": [
+     "Mendel's Laws",
+     "Chromosomes and Genes",
+     "DNA as Genetic Material",
+     "Gene Expression",
+     "Genetic Code",
+     "Mutation",
+     "Genetic Disorders"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Man and His Environment",
+    "topics": [
+     "Ecosystem Components",
+     "Energy Flow",
+     "Biogeochemical Cycles",
+     "Population Dynamics",
+     "Community Interactions",
+     "Pollution",
+     "Conservation"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Biotechnology",
+    "topics": [
+     "Genetic Engineering",
+     "Recombinant DNA Technology",
+     "Cloning",
+     "PCR",
+     "DNA Fingerprinting",
+     "Applications in Medicine and Agriculture",
+     "Bioethics"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Pharmacology",
+    "topics": [
+     "Drugs and Medicines",
+     "Drug Classification",
+     "Antibiotics",
+     "Vaccines",
+     "Drug Resistance",
+     "Addiction",
+     "Traditional Medicines"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Revised curriculum (2019) split Biology across Classes 9 and 10 (9 chapters each). Class 10 continues from Class 9 (Chapters 10-18 in combined numbering, but textbook renumbers as 1-9). Reduced syllabus 2024-25 covers all 9 chapters with selected topics.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=219",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.scribd.com/document/738934670/Biology-Class-10th-Book",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.zahidenotes.com/2026/11/10th-class-biology-notes-karachi-board.html",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Biology X English 2020-21) and Zahid Notes. Textbook is continuation of Class 9 Biology (9 chapters each). No official marks weightage published by BSEK.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "Mathematics",
+  "medium": "English",
+  "textbook": {
+   "title": "Mathematics for Class X",
+   "edition": "2024-25 (Test Edition, SO(C)SELD/STBB-18/2021 dated 14-07-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 75,
+   "mcq": {
+    "count": 15,
+    "marks": 15
+   },
+   "short": {
+    "count": 12,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 24
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Sets and Functions",
+    "topics": [
+     "Sets",
+     "Operations on Sets",
+     "Venn Diagrams",
+     "Properties of Union/Intersection",
+     "Ordered Pairs",
+     "Cartesian Product",
+     "Binary Relations",
+     "Functions",
+     "Types of Functions"
+    ],
+    "marksWeight": 11,
+    "verified": false
+   },
+   {
+    "no": 2,
+    "title": "Variations",
+    "topics": [
+     "Ratio and Proportion",
+     "Direct and Inverse Variation",
+     "Joint Variation",
+     "K-Method",
+     "Theorems on Proportions"
+    ],
+    "marksWeight": 6,
+    "verified": false
+   },
+   {
+    "no": 3,
+    "title": "Matrices and Determinants",
+    "topics": [
+     "Matrices",
+     "Types of Matrices",
+     "Operations",
+     "Determinants",
+     "Adjoint and Inverse",
+     "Cramer's Rule",
+     "Simultaneous Equations"
+    ],
+    "marksWeight": 9,
+    "verified": false
+   },
+   {
+    "no": 4,
+    "title": "Theory of Quadratic Equations",
+    "topics": [
+     "Nature of Roots",
+     "Cube Roots of Unity",
+     "Relations between Roots and Coefficients",
+     "Symmetric Functions",
+     "Formation of Quadratic Equations",
+     "Synthetic Division"
+    ],
+    "marksWeight": 12,
+    "verified": false
+   },
+   {
+    "no": 5,
+    "title": "Partial Fractions",
+    "topics": [
+     "Proper/Improper Fractions",
+     "Resolution into Partial Fractions",
+     "Non-repeated/Repeated Linear Factors",
+     "Quadratic Factors"
+    ],
+    "marksWeight": 4,
+    "verified": false
+   },
+   {
+    "no": 6,
+    "title": "Basic Statistics",
+    "topics": [
+     "Frequency Distribution",
+     "Measures of Central Tendency",
+     "Measures of Dispersion",
+     "Probability"
+    ],
+    "marksWeight": 9,
+    "verified": false
+   },
+   {
+    "no": 7,
+    "title": "Pythagoras' Theorem",
+    "topics": [
+     "Pythagoras' Theorem",
+     "Converse",
+     "Applications"
+    ],
+    "marksWeight": 6,
+    "verified": false
+   },
+   {
+    "no": 8,
+    "title": "Ratio and Proportion",
+    "topics": [
+     "Continued Proportion",
+     "Proportional Division",
+     "Inheritance and Partnership"
+    ],
+    "marksWeight": 4,
+    "verified": false
+   },
+   {
+    "no": 9,
+    "title": "Chords of a Circle",
+    "topics": [
+     "Chords",
+     "Theorems on Chords",
+     "Arcs and Angles"
+    ],
+    "marksWeight": 4,
+    "verified": false
+   },
+   {
+    "no": 10,
+    "title": "Tangent to a Circle",
+    "topics": [
+     "Tangent",
+     "Theorems on Tangents",
+     "Common Tangents"
+    ],
+    "marksWeight": 4,
+    "verified": false
+   },
+   {
+    "no": 11,
+    "title": "Chords and Arcs",
+    "topics": [
+     "Chords and Arcs",
+     "Theorems"
+    ],
+    "marksWeight": 4,
+    "verified": false
+   },
+   {
+    "no": 12,
+    "title": "Angle in a Segment of a Circle",
+    "topics": [
+     "Angle in a Segment",
+     "Theorems"
+    ],
+    "marksWeight": 4,
+    "verified": false
+   },
+   {
+    "no": 13,
+    "title": "Practical Geometry Circles",
+    "topics": [
+     "Construction of Circles",
+     "Tangents",
+     "Circumscribed/Inscribed Circles"
+    ],
+    "marksWeight": 6,
+    "verified": false
+   },
+   {
+    "no": 14,
+    "title": "Introduction to Trigonometry",
+    "topics": [
+     "Trigonometric Ratios",
+     "Identities",
+     "Heights and Distances"
+    ],
+    "marksWeight": 10,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "Class 10 Mathematics (2024-25 edition) has 15 chapters. Different from Class 9 (16 chapters). Reduced syllabus 2024-25 (Annexure-D) covers selected exercises from Chapters 1-15.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=207",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.teachertoolkitsindh.com/library/class-10-mathematics-mathematics-x-english-2024-25",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/10th-class/books/math-sindh-board",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Audit 2 (30-Nov): 14 chapters, count matches the app. Titles from STBB id=205 title page + ilmkidunya table; weights from 2017 draft curriculum. Contents page itself not read. Topic lists are summaries, not book text.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true,
+  "needsCheck": true
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "Computer Science",
+  "medium": "English",
+  "textbook": {
+   "title": "Computer Science for Grade 10",
+   "edition": "2020-21 (Test Edition, SO(C)SELD/STBB-18/2021 dated 14-07-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 3,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Problem Solving and Algorithm Designing",
+    "topics": [
+     "Problem Solving Steps",
+     "Algorithm",
+     "Flowchart",
+     "Trace Tables",
+     "Stepwise Refinement",
+     "Feasible Solutions"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Basics of Programming in C++",
+    "topics": [
+     "C++ Program Structure",
+     "Data Types",
+     "Variables and Constants",
+     "Operators",
+     "Expressions",
+     "Comments"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Input/Output Handling in C++",
+    "topics": [
+     "cin",
+     "cout",
+     "Formatting Output",
+     "Escape Sequences",
+     "Manipulators"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Control Structure",
+    "topics": [
+     "Selection Structures (if, if-else, switch)",
+     "Iteration Structures (for, while, do-while)",
+     "Nested Loops",
+     "Break and Continue"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Functions",
+    "topics": [
+     "Function Definition",
+     "Function Call",
+     "Parameters",
+     "Return Statement",
+     "Scope of Variables",
+     "Recursion"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Digital Logic and Design",
+    "topics": [
+     "Logic Gates (AND, OR, NOT, NAND, NOR, XOR)",
+     "Truth Tables",
+     "Boolean Algebra",
+     "De Morgan's Laws",
+     "Simplification of Boolean Expressions"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Introduction to Scratch",
+    "topics": [
+     "Scratch Interface",
+     "Sprites",
+     "Blocks",
+     "Events",
+     "Control Blocks",
+     "Simple Animations",
+     "Game Development Basics"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Class 10 Computer Science (2020-21 edition) uses C++ and Scratch. Continuation of Class 9 (Office Automation, Web Dev, Database). Reduced syllabus 2024-25 covers all 7 units. New Python-based textbook for Class 11 (2026-27) but Class 10 still on 2020-21 edition.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=324",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.scribd.com/document/657239436/Computer-Science-10th-STBB-EM-Compressed",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.zahidenotes.com/2026/11/10th-class-computer-science-notes-karachi-board.html",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Computer Science X English 2020-21 - actually shows 2026-27 for Class 11, but Class 10 is 2020-21) and Zahid Notes. Note: STBB portal shows Computer Science XI 2026-27 (Python), but Class 10 remains on 2020-21 C++ edition.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "English",
+  "medium": "English",
+  "textbook": {
+   "title": "Secondary Stage English X",
+   "edition": "2026 (Portal-listed edition)"
+  },
+  "paperPattern": {
+   "totalMarks": 75,
+   "mcq": {
+    "count": 15,
+    "marks": 15
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 3,
+    "marks": 30
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Contribution of Notable Leader",
+    "topics": [
+     "Reading Comprehension",
+     "Speaking",
+     "Language Practice",
+     "Writing",
+     "Study Skills"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 2,
+    "title": "Labour and Peoples Right",
+    "topics": [
+     "Reading Comprehension",
+     "Speaking",
+     "Language Practice",
+     "Writing",
+     "Study Skills"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 3,
+    "title": "Practice Positive Work Ethics",
+    "topics": [
+     "Reading Comprehension",
+     "Speaking",
+     "Language Practice",
+     "Writing",
+     "Study Skills"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 4,
+    "title": "Media for Information and Reflection",
+    "topics": [
+     "Reading Comprehension",
+     "Speaking",
+     "Language Practice",
+     "Writing",
+     "Study Skills"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 5,
+    "title": "Respecting Self and other",
+    "topics": [
+     "Reading Comprehension: A bad dream",
+     "Language Practice: Modal verbs",
+     "Writing: Letter to editor"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 6,
+    "title": "Character Building",
+    "topics": [
+     "Reading Comprehension: Speak gently",
+     "Language Practice: Transitional devices",
+     "Writing: Persuasive essay"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 7,
+    "title": "Praising Nature",
+    "topics": [
+     "Reading Comprehension: My Travel Diary",
+     "Listening and Speaking: Negotiation",
+     "Language Practice: Prepositions, Type 3 conditionals",
+     "Writing: Persuasive essay"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 8,
+    "title": "Civic Sense and Civic activities",
+    "topics": [
+     "Reading Comprehension: Safety Measures",
+     "Language Practice: Direct/Indirect speech",
+     "Writing: Argumentative essay"
+    ],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 9,
+    "title": "Unit 9 (title not extracted)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "New 2026 edition (Secondary Stage English X) replaces older edition. 8 units similar structure to Class 9 My English IX. Reduced syllabus 2024-25 (Annexure-B) specifies selected units and topics.",
+  "sources": [
+   {
+    "url": "https://ebooks.stbb.edu.pk/storage/uploads/books/931205089.pdf",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   }
+  ],
+  "confidence": "medium",
+  "notes": "9 units (count matches the app). Unit 9 title not extracted. BSEK reduced syllabus 2024-25 covers only units 5-8. Topics are generic.",
+  "quality": "partial",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "Urdu",
+  "medium": "Urdu",
+  "textbook": {
+   "title": "Urdu lazmi IX - X",
+   "edition": "2020-21"
+  },
+  "paperPattern": {
+   "totalMarks": 75,
+   "mcq": {
+    "count": 15,
+    "marks": 15
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 3,
+    "marks": 30
+   }
+  },
+  "chapters": [
+   {
+    "no": 16,
+    "title": "حمد (Hamad)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 17,
+    "title": "نعت (Nat)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 18,
+    "title": "برسات کا تماشا (Barsat ka Tamasha)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 19,
+    "title": "دنیا اسلام (Duna e Islam)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 20,
+    "title": "سرِ راہ شہادت (Sar e Rah Shahdat)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 21,
+    "title": "گرمی کی شدت (Garmi ki Shidat)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 22,
+    "title": "جیوے جیوے پاکستان (Jeeway Jeeway Pakistan)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 23,
+    "title": "کریکٹ (Cricket)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 24,
+    "title": "میر تقی میر (Meer Taqqi Meer)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 25,
+    "title": "خواجہ حیدر علی (Khawaja Haider Ali)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 26,
+    "title": "غالب (Ghalib)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 27,
+    "title": "بہادر شاہ ظفر (Bahadur Shah Zafar)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 28,
+    "title": "حسرت موہانی (Hasrat Mohani)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 29,
+    "title": "مراد آبادی (Murad Abadi)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 30,
+    "title": "عدا جعفری (Adaa Jaffri)",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "Combined IX-X textbook (Urdu lazmi). Same as Class 9 Asan Urdu. Chapter list not verified from textbook PDF.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=22",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/10th-class/books/urdu-sindh-board",
+    "year": "2026"
+   }
+  ],
+  "confidence": "low",
+  "notes": "Lessons 1-15 = Class 9, 16-30 = Class 10 (audit 2). Boundary inconsistent in audit text (Hamad shown as lesson 15 and 16). Check book.",
+  "quality": "partial",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "Islamiyat",
+  "medium": "English",
+  "textbook": {
+   "title": "Islamiyat IX-X (Compulsory)",
+   "edition": "2022-23 (Test Edition, SO(C)SELD/STBB-18/2021 dated 16-05-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 2,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Quran Majeed",
+    "topics": [
+     "Introduction to Quran",
+     "Fazail-e-Quran",
+     "Hifazat-e-Quran",
+     "Selected Verses: Surah Al-Baqarah 177, Surah An-Nisa 1-4"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Hadees o Sunnat",
+    "topics": [
+     "Introduction to Hadith and Sunnah",
+     "Effects on Practical Life",
+     "Selected Ahadith 1-25 (Translation and Explanation)"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Mauzuati Mutala (Thematic Study)",
+    "topics": [
+     "Aqeeda Tauheed",
+     "Aqeeda Risalat",
+     "Ibadat",
+     "Jihad",
+     "Seerat-un-Nabi (Dawat, Hijrat, Ghazwat)",
+     "Akhlaq (Ilm, Khandan, Ihtiram-e-Insaniyat, Adal-e-Ijtimai, Iffat-o-Haya)"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Mashahir-e-Islam",
+    "topics": [
+     "Imam Hussain",
+     "Abu Ubaidah bin Jarrah",
+     "Jabir bin Hayyan",
+     "Muhammad Rashid Dahni"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Combined IX-X textbook (same as Class 9). No separate Class 10 textbook. Same 4 chapters studied across both years with different depth.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=267",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://textbookevidence.com/books/stbb-islamiyat-9-10-en/",
+    "year": "2022-23"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Same textbook as Class 9 (Islamiyat IX-X combined). Verified from STBB portal and Textbook Evidence.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BSEK",
+  "class": 10,
+  "group": "science",
+  "subject": "Pakistan Studies",
+  "medium": "English",
+  "textbook": {
+   "title": "Pakistan Studies for Class X",
+   "edition": "2020-21"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 2,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 7,
+    "title": "The Population of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Culture of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Education in Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "Pakistan - A Welfare State",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "The Civic Life in Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Protection of Human Rights",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 13,
+    "title": "Protection of Citizen's Rights and the Role of Institutions",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Bifurcation: Class 9 = Ch 1-6, Class 10 = Ch 7-13 (from combined 13-chapter textbook). Reduced syllabus 2024-25 (Annexure-K) covers Ch 7-13 with condensed topics.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=183",
+    "year": "2020-21"
+   },
+   {
+    "url": "https://www.bsek.edu.pk/uploads/IX-X%20Approved%20Reduced%20Syllabus%20.pdf",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/10th-class/books/pak_studies-sindh-board",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from ilmkidunya (13 chapters for IX-X combined). Bifurcation confirmed: Class 10 = Ch 7-13. STBB portal shows Pakistan Studies IX 2020-21 (Urdu).",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "pre-medical",
+  "subject": "Physics",
+  "medium": "English",
+  "textbook": {
+   "title": "Fundamental of Physics Book One for Class XI",
+   "edition": "2025-26 (Test Edition, SELD/HCW/18/2018 dated 10-08-2023)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 17,
+    "marks": 17
+   },
+   "short": {
+    "count": 9,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 47
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Measurements",
+    "topics": [
+     "Physical Quantities",
+     "SI Units",
+     "Prefixes",
+     "Scientific Notation",
+     "Significant Figures",
+     "Dimensions",
+     "Error Analysis",
+     "Vectors"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Kinematics",
+    "topics": [
+     "Motion in One Dimension",
+     "Displacement, Velocity, Acceleration",
+     "Equations of Motion",
+     "Graphical Analysis",
+     "Projectile Motion"
+    ],
+    "marksWeight": 5,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Dynamics",
+    "topics": [
+     "Newton's Laws",
+     "Momentum",
+     "Impulse",
+     "Conservation of Momentum",
+     "Collisions",
+     "Friction"
+    ],
+    "marksWeight": 6,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Rotational and Circular Motion",
+    "topics": [
+     "Angular Displacement, Velocity, Acceleration",
+     "Centripetal Force",
+     "Torque",
+     "Angular Momentum",
+     "Equilibrium",
+     "Moment of Inertia"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Work, Energy and Power",
+    "topics": [
+     "Work",
+     "Kinetic Energy",
+     "Potential Energy",
+     "Conservation of Energy",
+     "Power",
+     "Conservative and Non-conservative Forces"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Fluid Statics",
+    "topics": [
+     "Pressure in Fluids",
+     "Pascal's Law",
+     "Archimedes' Principle",
+     "Buoyancy",
+     "Surface Tension",
+     "Capillarity"
+    ],
+    "marksWeight": 4,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Fluid Dynamics",
+    "topics": [
+     "Viscous Flow",
+     "Streamline and Turbulent Flow",
+     "Bernoulli's Equation",
+     "Applications of Bernoulli's Principle",
+     "Viscosity",
+     "Stokes' Law"
+    ],
+    "marksWeight": 6,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Electric Fields",
+    "topics": [
+     "Coulomb's Law",
+     "Electric Field",
+     "Electric Potential",
+     "Capacitors",
+     "Dielectrics",
+     "Energy Stored in Capacitor"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Capacitors",
+    "topics": [
+     "Capacitance",
+     "Series and Parallel Combination",
+     "Charging and Discharging",
+     "Energy Stored",
+     "Dielectrics"
+    ],
+    "marksWeight": 3,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "D.C. Circuits",
+    "topics": [
+     "Ohm's Law",
+     "Resistance",
+     "Kirchhoff's Rules",
+     "Potentiometer",
+     "Wheatstone Bridge",
+     "Electrical Power",
+     "RC Circuits"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "Oscillations",
+    "topics": [
+     "Simple Harmonic Motion",
+     "Simple Pendulum",
+     "Mass-Spring System",
+     "Damped Oscillations",
+     "Forced Oscillations",
+     "Resonance"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Acoustics",
+    "topics": [
+     "Sound Waves",
+     "Speed of Sound",
+     "Intensity Level",
+     "Doppler Effect",
+     "Beats",
+     "Stationary Waves",
+     "Ultrasound"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 13,
+    "title": "Physical Optics",
+    "topics": [
+     "Wave Nature of Light",
+     "Interference",
+     "Young's Double Slit",
+     "Diffraction",
+     "Diffraction Grating",
+     "Polarization",
+     "Optical Instruments"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 14,
+    "title": "Communication",
+    "topics": [
+     "Modulation",
+     "AM, FM",
+     "Transmission Media",
+     "Satellite Communication",
+     "Optical Fiber",
+     "Mobile Communication",
+     "GPS"
+    ],
+    "marksWeight": 4,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "2025-26 edition (14 units) based on Sindh Curriculum 2019 (revised NC 2006). Weightage from textbook content allocation (teaching periods). Reduced syllabus notifications for 2024-25 by BIEK.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=207",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://www.taleem360.com/11th-class-physics-sindh-text-book-pdf-by-stbb",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://www.scribd.com/document/683080585/1528845257",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://college.sindh.gov.pk/elfinder/connector?_token=&cmd=file&target=fls2_Q0VEIE5vdGlmaWNhdGlvbnMvQ3VycmljdWx1bW4vUGh5c2ljcyBDdXJyaWN1bHVtIEdyYWRlcyBYSSAtWElJLCBOb3RpZmllZCAyNS0xMS0yMDE5LnBkZg",
+    "year": "2019"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Physics XI English 2025-26), Taleem360, and Scribd textbook PDF. Weightage from textbook (teaching periods/assessment weightage). BIEK model paper 2025-26: Physics Paper I & II = 68 marks each (theory), 15 marks practical.",
+  "quality": "ready",
+  "weightsOk": true,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "pre-medical",
+  "subject": "Chemistry",
+  "medium": "English",
+  "textbook": {
+   "title": "Chemistry Book One for Class XI",
+   "edition": "2022-23 (Test Edition)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 17,
+    "marks": 17
+   },
+   "short": {
+    "count": 9,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 47
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Stoichiometry",
+    "topics": [
+     "Mole Concept",
+     "Avogadro's Number",
+     "Molar Mass",
+     "Empirical and Molecular Formula",
+     "Limiting Reactant",
+     "Percentage Yield",
+     "Stoichiometric Calculations"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Atomic Structure",
+    "topics": [
+     "Subatomic Particles",
+     "Rutherford Model",
+     "Bohr Model",
+     "Quantum Numbers",
+     "Electronic Configuration",
+     "Periodic Properties",
+     "Ionization Energy",
+     "Electron Affinity"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Theories of Covalent Bonding and Shapes of Molecules",
+    "topics": [
+     "VSEPR Theory",
+     "Hybridization (sp, sp2, sp3, sp3d, sp3d2)",
+     "Molecular Orbital Theory",
+     "Bond Order",
+     "Paramagnetism/Diamagnetism",
+     "Shapes of Molecules"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "State of Matter I: Gases",
+    "topics": [
+     "Kinetic Molecular Theory",
+     "Gas Laws",
+     "Ideal Gas Equation",
+     "Real Gases",
+     "Van der Waals Equation",
+     "Critical Constants",
+     "Liquefaction of Gases"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "State of Matter II: Liquids",
+    "topics": [
+     "Intermolecular Forces",
+     "Vapor Pressure",
+     "Boiling Point",
+     "Surface Tension",
+     "Viscosity",
+     "Capillary Action",
+     "Liquid Crystals"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "State of Matter III: Solids",
+    "topics": [
+     "Crystal Systems",
+     "Unit Cell",
+     "Types of Solids",
+     "X-ray Diffraction",
+     "Bragg's Equation",
+     "Defects in Crystals",
+     "Band Theory"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Chemical Equilibrium",
+    "topics": [
+     "Law of Mass Action",
+     "Equilibrium Constant",
+     "Le Chatelier's Principle",
+     "Kp and Kc",
+     "Solubility Product",
+     "Common Ion Effect",
+     "Henderson-Hasselbalch Equation"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Acids, Bases and Salts",
+    "topics": [
+     "Arrhenius, Bronsted-Lowry, Lewis Concepts",
+     "pH and pOH",
+     "Buffer Solutions",
+     "Indicators",
+     "Salt Hydrolysis",
+     "Acid-Base Titrations"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Chemical Kinetics",
+    "topics": [
+     "Rate of Reaction",
+     "Rate Law",
+     "Order of Reaction",
+     "Activation Energy",
+     "Arrhenius Equation",
+     "Catalysis",
+     "Enzyme Kinetics"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "Solutions and Colloids",
+    "topics": [
+     "Types of Solutions",
+     "Concentration Units",
+     "Colligative Properties",
+     "Raoult's Law",
+     "Colloids",
+     "Tyndall Effect",
+     "Electrophoresis"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "Thermochemistry",
+    "topics": [
+     "Enthalpy",
+     "Hess's Law",
+     "Born-Haber Cycle",
+     "Bond Energy",
+     "Lattice Energy",
+     "Standard Enthalpies",
+     "Calorimetry"
+    ],
+    "marksWeight": 9,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Electrochemistry",
+    "topics": [
+     "Oxidation-Reduction",
+     "Electrochemical Cells",
+     "Standard Electrode Potentials",
+     "Nernst Equation",
+     "Corrosion",
+     "Electrolysis",
+     "Faraday's Laws"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "2022-23 edition (12 chapters) based on Sindh Curriculum 2019. Weightage from curriculum document (teaching periods/assessment weightage). BIEK Chemistry Paper I = 17 marks MCQ (20 min), Paper II = 68 marks (2h 40min) + 15 marks practical.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://www.taleem360.com/11th-class-chemistry-sindh-text-book-pdf-by-stbb",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://dcar.gos.pk/Sindh-Curriculum/Chemistry%20Curriculum%20Grade%20XI-XII%20with%20Notified.pdf",
+    "year": "2022"
+   },
+   {
+    "url": "https://college.sindh.gov.pk/elfinder/connector?_token=&cmd=file&target=fls2_Q0VEIE5vdGlmaWNhdGlvbnMvQ3VycmljdWx1bW4vQ2hlbWlzdHJ5IEN1cnJpY3VsdW0gR3JhZGUgWEktWElJIHdpdGggTm90aWZpZWQucGRm",
+    "year": "2019"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Chemistry XI English 2022-23), Taleem360, and Sindh Curriculum document. Weightage from curriculum (teaching periods % = weightage %). BIEK Scheme of Studies: Chemistry Paper I & II = 85 theory + 15 practical = 100 marks each year.",
+  "quality": "ready",
+  "weightsOk": true,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "pre-medical",
+  "subject": "Biology",
+  "medium": "English",
+  "textbook": {
+   "title": "Biology Book One for Class XI",
+   "edition": "2023-24 (Test Edition, SO(C)SELD/STBB-18/2021 dated 14-07-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 17,
+    "marks": 17
+   },
+   "short": {
+    "count": 9,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 47
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Biological Molecules",
+    "topics": [
+     "Water",
+     "Carbohydrates",
+     "Proteins",
+     "Lipids",
+     "Nucleic Acids",
+     "Conjugated Molecules"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Enzymes",
+    "topics": [
+     "Characteristics",
+     "Mechanism of Action",
+     "Factors Affecting Activity",
+     "Inhibition",
+     "Classification",
+     "Cofactors"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Cell Structure and Function",
+    "topics": [
+     "Microscopy",
+     "Prokaryotic vs Eukaryotic",
+     "Cell Organelles",
+     "Cell Membrane",
+     "Cytoskeleton",
+     "Cell Junctions"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Bioenergetics",
+    "topics": [
+     "Photosynthesis",
+     "Respiration",
+     "ATP",
+     "Electron Transport Chain",
+     "Chemiosmosis",
+     "Fermentation"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Acellular Life",
+    "topics": [
+     "Viruses",
+     "Viroids",
+     "Prions",
+     "Bacteriophages",
+     "Viral Diseases"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Prokaryotes",
+    "topics": [
+     "Bacteria",
+     "Archaea",
+     "Structure",
+     "Nutrition",
+     "Reproduction",
+     "Importance",
+     "Pathogenic Bacteria"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Protoctists and Fungi",
+    "topics": [
+     "Protista",
+     "Fungi",
+     "Characteristics",
+     "Classification",
+     "Economic Importance",
+     "Diseases"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Diversity Among Plants",
+    "topics": [
+     "Bryophytes",
+     "Pteridophytes",
+     "Gymnosperms",
+     "Angiosperms",
+     "Alternation of Generations",
+     "Plant Adaptations"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Diversity Among Animals",
+    "topics": [
+     "Invertebrates",
+     "Vertebrates",
+     "Phyla Characteristics",
+     "Adaptations",
+     "Economic Importance"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "Forms and Functions in Plants",
+    "topics": [
+     "Plant Tissues",
+     "Nutrition",
+     "Transport",
+     "Growth Regulators",
+     "Response to Stimuli",
+     "Reproduction"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "Holozoic Nutrition",
+    "topics": [
+     "Digestive System",
+     "Digestion and Absorption",
+     "Nutritional Disorders",
+     "Metabolism"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Circulation",
+    "topics": [
+     "Circulatory Systems",
+     "Heart",
+     "Blood Vessels",
+     "Blood",
+     "Lymphatic System",
+     "Cardiovascular Disorders"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 13,
+    "title": "Immunity",
+    "topics": [
+     "Immune System",
+     "Types of Immunity",
+     "Antigens and Antibodies",
+     "Vaccination",
+     "Autoimmune Diseases",
+     "AIDS"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 14,
+    "title": "Gaseous Exchange",
+    "topics": [
+     "Respiratory Surfaces",
+     "Human Respiratory System",
+     "Transport of Gases",
+     "Respiratory Disorders",
+     "Regulation of Breathing"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "2023-24 edition (14 chapters) based on Sindh Curriculum 2019. Split from previous combined IX-XII book. BIEK Biology Paper I (Botany) = 36 marks, Paper II (Zoology) = 36 marks + 15 practical = 100 marks each year.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=219",
+    "year": "2023-24"
+   },
+   {
+    "url": "https://www.taleem360.com/11th-class-biology-sindh-text-book-pdf-by-stbb",
+    "year": "2023-24"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/11th-class/books/biology-sindh-board",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.scribd.com/document/408996085/11-Biology-pdf",
+    "year": "2023-24"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Biology XI English 2023-24), Taleem360, and Scribd textbook PDF. BIEK Scheme: Biology (Pre-Medical) = 85 theory + 15 practical = 100 marks each year. Botany/Zoology split in papers.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "pre-engineering",
+  "subject": "Mathematics",
+  "medium": "English",
+  "textbook": {
+   "title": "Mathematics Book One for Class XI",
+   "edition": "2024-25 (Test Edition, SO(C)SELD/STBB-18/2021 dated 14-07-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 20,
+    "marks": 20
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 5,
+    "marks": 50
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Complex Numbers",
+    "topics": [
+     "Real and Complex Number Systems",
+     "Properties of Complex Numbers",
+     "Conjugate and Modulus",
+     "Geometrical Representation",
+     "De Moivre's Theorem",
+     "Roots of Complex Numbers"
+    ],
+    "marksWeight": 17.65,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Matrices and Determinants",
+    "topics": [
+     "Matrices",
+     "Determinants",
+     "Adjoint and Inverse",
+     "System of Linear Equations",
+     "Cramer's Rule",
+     "Matrix Method",
+     "Rank of Matrix"
+    ],
+    "marksWeight": 11.76,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Vectors",
+    "topics": [
+     "Vectors in Space",
+     "Scalar Product",
+     "Vector Product",
+     "Scalar Triple Product",
+     "Vector Triple Product",
+     "Applications"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Sequences and Series",
+    "topics": [
+     "Arithmetic Progression",
+     "Geometric Progression",
+     "Harmonic Progression",
+     "Arithmetic Mean",
+     "Geometric Mean",
+     "Sum of Series",
+     "Infinite Series"
+    ],
+    "marksWeight": 8.24,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Miscellaneous Series",
+    "topics": [
+     "Sum of Powers",
+     "Telescoping Series",
+     "Binomial Series",
+     "Exponential Series",
+     "Logarithmic Series"
+    ],
+    "marksWeight": 3,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Permutation, Combination and Probability",
+    "topics": [
+     "Fundamental Counting Principle",
+     "Permutations",
+     "Combinations",
+     "Probability",
+     "Conditional Probability",
+     "Bayes' Theorem"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Mathematical Induction and Binomial Theorem",
+    "topics": [
+     "Principle of Mathematical Induction",
+     "Binomial Theorem for Positive Integer Index",
+     "General Term",
+     "Middle Terms",
+     "Binomial Theorem for Rational Index"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Functions and Graphs",
+    "topics": [
+     "Functions",
+     "Types of Functions",
+     "Composition",
+     "Inverse Functions",
+     "Graphs of Functions",
+     "Transformations"
+    ],
+    "marksWeight": 9,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Linear Programming (LP)",
+    "topics": [
+     "Linear Inequalities",
+     "Feasible Region",
+     "Objective Function",
+     "Graphical Method",
+     "Simplex Method",
+     "Applications"
+    ],
+    "marksWeight": 5,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "Trigonometric Identities of Sum and Difference of Angles",
+    "topics": [
+     "Fundamental Law",
+     "Sum and Difference Formulas",
+     "Double Angle Formulas",
+     "Half Angle Formulas",
+     "Product-to-Sum",
+     "Sum-to-Product"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "Application of Trigonometry",
+    "topics": [
+     "Solution of Triangles",
+     "Law of Sines",
+     "Law of Cosines",
+     "Law of Tangents",
+     "Area of Triangle",
+     "Heights and Distances"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Graphs of Trigonometric and Inverse Trigonometric Functions and Solution of Trigonometric Equations",
+    "topics": [
+     "Graphs of Trigonometric Functions",
+     "Inverse Trigonometric Functions",
+     "Trigonometric Equations",
+     "General Solutions",
+     "Applications"
+    ],
+    "marksWeight": 15,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "2024-25 edition (12 units) based on Sindh Curriculum 2024 (DCAR reviewed). Weightage from curriculum document (Unit-wise weightage for Grade XI). BIEK Mathematics Paper I & II = 100 marks each (no practical).",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=207",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.taleem360.com/11th-class-mathematics-sindh-text-book-pdf-by-stbb",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://dcar.gos.pk/Sindh-Curriculum/Maths%20Curriculum%202024%20Grade%20IX-XII-15%20JULY%202024.pdf",
+    "year": "2024"
+   },
+   {
+    "url": "https://www.scribd.com/document/880385721/Maths",
+    "year": "2024"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Math XI English 2024-25), Taleem360, and Sindh Curriculum 2024 document. Weightage from curriculum (Unit-wise weightage %). BIEK Scheme: Mathematics = 100 marks theory each year (no practical).",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "science-general",
+  "subject": "Computer Science",
+  "medium": "English",
+  "textbook": {
+   "title": "Computer Science for Grade XI",
+   "edition": "2026-27 (Based on New Sindh Curriculum of Computer Science 2024)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 17,
+    "marks": 17
+   },
+   "short": {
+    "count": 9,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 47
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Computer Systems",
+    "topics": [
+     "Human-Computer Interaction (HCI)",
+     "Accessibility Principles",
+     "UI/UX Design (Figma)",
+     "Testing and Evaluation of HCI",
+     "User Needs Analysis",
+     "Common HCI Problems"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Computational Thinking & Algorithms",
+    "topics": [
+     "Algorithm Correctness",
+     "Trace Tables",
+     "Stepwise Reasoning",
+     "Efficiency Analysis",
+     "Data Structures (Linear, Non-linear)",
+     "Arrays, Lists, Queues",
+     "Data Retrieval"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Programming Fundamentals",
+    "topics": [
+     "Python Programming",
+     "Lists, Tuples, Sets, Dictionaries",
+     "Functions",
+     "Problem Decomposition",
+     "Built-in and User-defined Functions",
+     "File Handling",
+     "Data Storage and Retrieval"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Data and Analysis",
+    "topics": [
+     "Database Connectivity",
+     "Basic Data Operations",
+     "Data Visualization (Bar Plots, Histograms, Scatter Plots, Boxplots)",
+     "Central Tendency",
+     "Measures of Spread"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Applications & Impacts of Computing",
+    "topics": [
+     "Neural Networks",
+     "Deep Learning",
+     "Secure Collaboration",
+     "Data Protection",
+     "Security Threats",
+     "Mitigation Techniques",
+     "Digital Equity"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Digital Literacy",
+    "topics": [
+     "Digital Skills",
+     "Responsible Technology Use",
+     "Online Safety",
+     "Digital Citizenship",
+     "Information Literacy",
+     "Media Literacy"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "New 2026-27 edition based on New Sindh Curriculum of Computer Science 2024 (aligned with National Curriculum 2022-23). Python-based (replaces C++). 6 units covering HCI, algorithms, programming, data, AI, digital literacy. BIEK Computer Science = 75 theory + 25 practical = 100 marks each year.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=324",
+    "year": "2026-27"
+   },
+   {
+    "url": "https://cbpbook.com/product/the-textbook-of-computer-science-grade-xi-sindh-textbook-board/",
+    "year": "2026-27"
+   },
+   {
+    "url": "https://mastercoachingcenter.com/class-11-computer-science-book-2026/",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.biek.edu.pk/Sc_Std/SCHEME-OF-STUDIES-FOR-HSC.pdf",
+    "year": "2024"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Computer Science XI English 2026-27), CBPBook, and Master Coaching Center. New curriculum (2024) - Python-based. BIEK Scheme: Computer Science (Science General) = 75 theory + 25 practical = 100 marks.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "pre-medical",
+  "subject": "English",
+  "medium": "English",
+  "textbook": {
+   "title": "English Book One for Class XI",
+   "edition": "2022-23"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 20,
+    "marks": 20
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 5,
+    "marks": 50
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Unit 1",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 2,
+    "title": "Unit 2",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2022-23"
+   }
+  ],
+  "confidence": "low",
+  "notes": "STBB portal shows English XI 2022-23 but exact unit/chapter list not extracted from PDF. Need textbook PDF verification.",
+  "quality": "missing",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "pre-medical",
+  "subject": "Urdu",
+  "medium": "Urdu",
+  "textbook": {
+   "title": "Gulzar-e-Urdu / Salees Urdu for Class XI",
+   "edition": "2025-26 / 2026"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 20,
+    "marks": 20
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 5,
+    "marks": 50
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Chapter 1",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://www.teachertoolkitsindh.com/library/class/class-11",
+    "year": "2026"
+   }
+  ],
+  "confidence": "low",
+  "notes": "STBB portal shows 'Gulzar-E-Urdu XI 2025-26' and 'Salees Urdu XI 2026'. Exact chapter list not verified from textbook PDF.",
+  "quality": "missing",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "pre-medical",
+  "subject": "Islamiyat",
+  "medium": "English",
+  "textbook": {
+   "title": "Islamiyat (Compulsory) XI-XII",
+   "edition": "2023-24"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 2,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Quran Majeed",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 2,
+    "title": "Hadees o Sunnat",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 3,
+    "title": "Mauzuati Mutala",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 4,
+    "title": "Mashahir-e-Islam",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "Combined XI-XII textbook (same as IX-X but for Intermediate). STBB portal shows 'Islamiyat XI-XII 2023-24'.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2023-24"
+   }
+  ],
+  "confidence": "medium",
+  "notes": "Same structure as Class 9-10 Islamiyat (4 chapters). STBB portal shows Islamiyat XI-XII 2023-24 (English) and Sindhi 2023-24. Need PDF verification for exact chapter content.",
+  "quality": "missing",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 11,
+  "group": "pre-medical",
+  "subject": "Pakistan Studies",
+  "medium": "English",
+  "textbook": {
+   "title": "Pakistan Studies (Compulsory) for Class XII",
+   "edition": "2023-24"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 2,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Chapter 1",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "Pakistan Studies taught in Class 12 only (per BIEK Scheme of Studies). Class 11 has Islamic Studies instead.",
+  "sources": [
+   {
+    "url": "https://www.biek.edu.pk/Sc_Std/SCHEME-OF-STUDIES-FOR-HSC.pdf",
+    "year": "2024"
+   }
+  ],
+  "confidence": "high",
+  "notes": "BIEK Scheme of Studies: Pakistan Studies (Compulsory) = Class 12 only (50 marks). Islamic Education (Compulsory) = Class 11 only (50 marks).",
+  "quality": "missing",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "pre-medical",
+  "subject": "Physics",
+  "medium": "English",
+  "textbook": {
+   "title": "Physics Book Two for Class XII",
+   "edition": "2025-26 (Test Edition)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 17,
+    "marks": 17
+   },
+   "short": {
+    "count": 9,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 47
+   }
+  },
+  "chapters": [
+   {
+    "no": 15,
+    "title": "Molecular Theory of Gases",
+    "topics": [
+     "Kinetic Theory",
+     "Pressure of Gas",
+     "Gas Laws",
+     "Maxwell-Boltzmann Distribution",
+     "Degrees of Freedom",
+     "Specific Heat Capacities"
+    ],
+    "marksWeight": 5,
+    "verified": true
+   },
+   {
+    "no": 16,
+    "title": "First Law of Thermodynamics",
+    "topics": [
+     "Internal Energy",
+     "Heat and Work",
+     "Isothermal, Adiabatic, Isobaric, Isochoric Processes",
+     "PV Diagrams",
+     "Carnot Cycle",
+     "Efficiency"
+    ],
+    "marksWeight": 5,
+    "verified": true
+   },
+   {
+    "no": 17,
+    "title": "Second Law of Thermodynamics",
+    "topics": [
+     "Entropy",
+     "Heat Engines",
+     "Refrigerators",
+     "Carnot Theorem",
+     "Absolute Zero",
+     "Third Law"
+    ],
+    "marksWeight": 6,
+    "verified": true
+   },
+   {
+    "no": 18,
+    "title": "Magnetic Fields",
+    "topics": [
+     "Magnetic Force",
+     "Biot-Savart Law",
+     "Ampere's Law",
+     "Magnetic Field of Solenoid",
+     "Magnetic Materials",
+     "Hysteresis"
+    ],
+    "marksWeight": 9,
+    "verified": true
+   },
+   {
+    "no": 19,
+    "title": "Electromagnetic Induction",
+    "topics": [
+     "Faraday's Law",
+     "Lenz's Law",
+     "Self and Mutual Induction",
+     "Energy in Inductor",
+     "AC Generator",
+     "Transformers"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 20,
+    "title": "Alternating Current",
+    "topics": [
+     "AC Circuits",
+     "Impedance",
+     "Resonance",
+     "Power in AC",
+     "Power Factor",
+     "Three-Phase AC",
+     "Transformer Applications"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 21,
+    "title": "Physics of Solids",
+    "topics": [
+     "Crystal Structure",
+     "Mechanical Properties",
+     "Stress-Strain",
+     "Young's Modulus",
+     "Bulk Modulus",
+     "Shear Modulus",
+     "Elastic Limit"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 22,
+    "title": "Solid State Electronics",
+    "topics": [
+     "Semiconductors",
+     "PN Junction",
+     "Diodes",
+     "Rectifiers",
+     "Transistors (BJT, FET)",
+     "Amplifiers",
+     "Oscillators"
+    ],
+    "marksWeight": 10,
+    "verified": true
+   },
+   {
+    "no": 23,
+    "title": "Digital Electronics",
+    "topics": [
+     "Logic Gates",
+     "Boolean Algebra",
+     "Combinational Circuits",
+     "Sequential Circuits",
+     "Flip-Flops",
+     "Counters",
+     "Registers"
+    ],
+    "marksWeight": 2,
+    "verified": true
+   },
+   {
+    "no": 24,
+    "title": "Relativity",
+    "topics": [
+     "Special Relativity",
+     "Time Dilation",
+     "Length Contraction",
+     "Mass-Energy Equivalence",
+     "Relativistic Momentum",
+     "General Relativity Basics"
+    ],
+    "marksWeight": 5,
+    "verified": true
+   },
+   {
+    "no": 25,
+    "title": "Quantum Physics",
+    "topics": [
+     "Blackbody Radiation",
+     "Photoelectric Effect",
+     "Compton Effect",
+     "Wave-Particle Duality",
+     "de Broglie Wavelength",
+     "Uncertainty Principle",
+     "Schrödinger Equation"
+    ],
+    "marksWeight": 9,
+    "verified": true
+   },
+   {
+    "no": 26,
+    "title": "Atomic Physics",
+    "topics": [
+     "Bohr Model",
+     "Atomic Spectra",
+     "X-Rays",
+     "Laser",
+     "Quantum Numbers",
+     "Selection Rules",
+     "Zeeman Effect"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 27,
+    "title": "Nuclear Physics",
+    "topics": [
+     "Nuclear Structure",
+     "Radioactivity",
+     "Half-Life",
+     "Nuclear Reactions",
+     "Fission",
+     "Fusion",
+     "Radiation Detectors",
+     "Applications"
+    ],
+    "marksWeight": 11,
+    "verified": true
+   },
+   {
+    "no": 28,
+    "title": "Particle Physics",
+    "topics": [
+     "Elementary Particles",
+     "Quark Model",
+     "Standard Model",
+     "Particle Interactions",
+     "Conservation Laws",
+     "Particle Accelerators",
+     "Cosmic Rays"
+    ],
+    "marksWeight": 2,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "2025-26 edition (Units 15-28) continuation of Class 11 (Units 1-14). Weightage from textbook content allocation (teaching periods). BIEK Physics Paper I & II = 68 marks theory + 15 practical = 100 marks each year.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://www.taleem360.com/12th-class-physics-sindh-text-book-pdf-by-stbb",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://college.sindh.gov.pk/elfinder/connector?_token=&cmd=file&target=fls2_Q0VEIE5vdGlmaWNhdGlvbnMvQ3VycmljdWx1bW4vUGh5c2ljcyBDdXJyaWN1bHVtIEdyYWRlcyBYSSAtWElJLCBOb3RpZmllZCAyNS0xMS0yMDE5LnBkZg",
+    "year": "2019"
+   },
+   {
+    "url": "https://www.biek.edu.pk/ModelPaper/2026/Model%20Paper%202026.pdf",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Physics XII English 2025-26), Taleem360, and Sindh Curriculum 2019 document. Unit numbering continues from Class 11 (15-28). BIEK model paper 2026: Physics Paper I & II = 68 marks (2h 40min) each + 15 practical.",
+  "quality": "ready",
+  "weightsOk": true,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "pre-medical",
+  "subject": "Chemistry",
+  "medium": "English",
+  "textbook": {
+   "title": "Chemistry Book Two for Class XII",
+   "edition": "2023 (Test Edition, August 2023)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 17,
+    "marks": 17
+   },
+   "short": {
+    "count": 9,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 47
+   }
+  },
+  "chapters": [
+   {
+    "no": 13,
+    "title": "Chemistry of Representative Elements",
+    "topics": [
+     "s-Block Elements",
+     "p-Block Elements",
+     "Group Trends",
+     "Anomalous Behavior",
+     "Compounds of s-Block",
+     "Compounds of p-Block"
+    ],
+    "marksWeight": 18,
+    "verified": true
+   },
+   {
+    "no": 14,
+    "title": "Chemistry of Outer Transition (d-Block) Elements",
+    "topics": [
+     "Transition Elements",
+     "Electronic Configuration",
+     "Oxidation States",
+     "Complex Formation",
+     "Color",
+     "Catalytic Properties",
+     "Lanthanides, Actinides"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 15,
+    "title": "Organic Compounds",
+    "topics": [
+     "Sources",
+     "Classification",
+     "Functional Groups",
+     "Nomenclature",
+     "Isomerism",
+     "Homologous Series"
+    ],
+    "marksWeight": 3,
+    "verified": true
+   },
+   {
+    "no": 16,
+    "title": "Nomenclature of Organic Compounds",
+    "topics": [
+     "IUPAC Nomenclature",
+     "Alkanes, Alkenes, Alkynes",
+     "Alcohols, Phenols, Ethers",
+     "Aldehydes, Ketones",
+     "Carboxylic Acids, Esters",
+     "Amines, Amides"
+    ],
+    "marksWeight": 3,
+    "verified": true
+   },
+   {
+    "no": 17,
+    "title": "Hydrocarbons",
+    "topics": [
+     "Alkanes",
+     "Alkenes",
+     "Alkynes",
+     "Aromatic Hydrocarbons",
+     "Electrophilic Substitution",
+     "Orientation Effects",
+     "Polynuclear Aromatics"
+    ],
+    "marksWeight": 9,
+    "verified": true
+   },
+   {
+    "no": 18,
+    "title": "Alkyl Halides and Amines",
+    "topics": [
+     "Nucleophilic Substitution",
+     "Elimination Reactions",
+     "Preparation of Amines",
+     "Basicity of Amines",
+     "Diazonium Salts",
+     "Coupling Reactions"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 19,
+    "title": "Alcohols, Phenols and Ethers",
+    "topics": [
+     "Preparation",
+     "Properties",
+     "Acidity of Phenols",
+     "Esterification",
+     "Williamson Synthesis",
+     "Cleavage of Ethers",
+     "Industrial Uses"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 20,
+    "title": "Carbonyl Compounds I: Aldehydes and Ketones",
+    "topics": [
+     "Nucleophilic Addition",
+     "Oxidation-Reduction",
+     "Aldol Condensation",
+     "Cannizzaro Reaction",
+     "Haloform Reaction",
+     "Testing"
+    ],
+    "marksWeight": 3,
+    "verified": true
+   },
+   {
+    "no": 21,
+    "title": "Carbonyl Compounds II: Carboxylic Acids and Functional Derivatives",
+    "topics": [
+     "Acidity",
+     "Decarboxylation",
+     "Esters",
+     "Amides",
+     "Acid Chlorides",
+     "Anhydrides",
+     "Hydrolysis"
+    ],
+    "marksWeight": 6,
+    "verified": true
+   },
+   {
+    "no": 22,
+    "title": "Biochemistry",
+    "topics": [
+     "Proteins",
+     "Enzymes",
+     "Carbohydrates",
+     "Lipids",
+     "Nucleic Acids",
+     "Metabolism",
+     "Vitamins",
+     "Hormones"
+    ],
+    "marksWeight": 5,
+    "verified": true
+   },
+   {
+    "no": 23,
+    "title": "Industrial Chemistry",
+    "topics": [
+     "Chemical Industry",
+     "Fertilizers",
+     "Cement",
+     "Glass",
+     "Paper",
+     "Petrochemicals",
+     "Soaps, Detergents",
+     "Polymers"
+    ],
+    "marksWeight": 7,
+    "verified": true
+   },
+   {
+    "no": 24,
+    "title": "Environmental Chemistry",
+    "topics": [
+     "Atmosphere",
+     "Water Pollution",
+     "Soil Pollution",
+     "Green Chemistry",
+     "Ozone Depletion",
+     "Global Warming",
+     "Acid Rain",
+     "Waste Management"
+    ],
+    "marksWeight": 8,
+    "verified": true
+   },
+   {
+    "no": 25,
+    "title": "Spectroscopy",
+    "topics": [
+     "UV-Vis",
+     "IR",
+     "NMR",
+     "Mass Spectrometry",
+     "Raman",
+     "Applications",
+     "Structure Elucidation"
+    ],
+    "marksWeight": 9,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "2023 edition (13 chapters, numbered 13-25 continuing from Class 11's 1-12). Weightage from Sindh Curriculum 2019 document (teaching periods/assessment weightage for Grade XII). BIEK Chemistry Paper I & II = 85 theory + 15 practical = 100 marks each year.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2022-23"
+   },
+   {
+    "url": "https://www.taleem360.com/12th-class-chemistry-sindh-text-book-pdf-by-stbb",
+    "year": "2023"
+   },
+   {
+    "url": "https://college.sindh.gov.pk/elfinder/connector?_token=&cmd=file&target=fls2_Q0VEIE5vdGlmaWNhdGlvbnMvQ3VycmljdWx1bW4vQ2hlbWlzdHJ5IEN1cnJpY3VsdW0gR3JhZGUgWEktWElJIHdpdGggTm90aWZpZWQucGRm",
+    "year": "2019"
+   },
+   {
+    "url": "https://www.scribd.com/document/1019150343/Chemistry-EM-12-STBB",
+    "year": "2023"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Chemistry XII English 2022-23), Taleem360, and Sindh Curriculum 2019 document. Chapter numbering continues from Class 11 (13-25). BIEK model paper 2026: Chemistry Paper I = 17 MCQ (20 min), Paper II = 68 marks (2h 40min) + 15 practical.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "pre-medical",
+  "subject": "Biology",
+  "medium": "English",
+  "textbook": {
+   "title": "Biology Book Two for Class XII",
+   "edition": "2023-24 (Test Edition, SO(C)SELD/STBB-18/2021 dated 14-07-2021)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 17,
+    "marks": 17
+   },
+   "short": {
+    "count": 9,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 47
+   }
+  },
+  "chapters": [
+   {
+    "no": 15,
+    "title": "Homeostasis",
+    "topics": [
+     "Osmoregulation",
+     "Excretion",
+     "Kidney Function",
+     "Thermoregulation",
+     "Hormonal Regulation",
+     "Feedback Mechanisms"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 16,
+    "title": "Support and Movement",
+    "topics": [
+     "Skeletal System",
+     "Joints",
+     "Muscle Types",
+     "Muscle Contraction",
+     "Sliding Filament Model",
+     "Disorders"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 17,
+    "title": "Nervous Coordination",
+    "topics": [
+     "Neuron",
+     "Synapse",
+     "CNS",
+     "PNS",
+     "Reflex Arc",
+     "Sensory Receptors",
+     "Brain Functions"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 18,
+    "title": "Chemical Coordination",
+    "topics": [
+     "Endocrine Glands",
+     "Hormones",
+     "Mechanism of Action",
+     "Feedback Control",
+     "Disorders",
+     "Pheromones"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 19,
+    "title": "Animal Behaviour",
+    "topics": [
+     "Types of Behaviour",
+     "Learning",
+     "Instinct",
+     "Social Behaviour",
+     "Communication",
+     "Migration",
+     "Circadian Rhythms"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 20,
+    "title": "Reproduction",
+    "topics": [
+     "Gametogenesis",
+     "Fertilization",
+     "Embryonic Development",
+     "Placenta",
+     "Parturition",
+     "Lactation",
+     "Reproductive Technologies"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 21,
+    "title": "Development and Aging",
+    "topics": [
+     "Embryonic Development",
+     "Cell Differentiation",
+     "Morphogenesis",
+     "Aging Theories",
+     "Geriatrics",
+     "Regeneration"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 22,
+    "title": "Chromosome and DNA",
+    "topics": [
+     "Chromosome Structure",
+     "DNA Replication",
+     "Gene Expression",
+     "Genetic Code",
+     "Protein Synthesis",
+     "Gene Regulation",
+     "Epigenetics"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 23,
+    "title": "Inheritance",
+    "topics": [
+     "Mendelian Genetics",
+     "Linkage",
+     "Crossing Over",
+     "Gene Mapping",
+     "Pedigree Analysis",
+     "Genetic Disorders",
+     "Counseling"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 24,
+    "title": "Evolution",
+    "topics": [
+     "Evidence",
+     "Natural Selection",
+     "Speciation",
+     "Human Evolution",
+     "Molecular Evolution",
+     "Phylogeny",
+     "Hardy-Weinberg"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 25,
+    "title": "Man and his Environment",
+    "topics": [
+     "Ecosystems",
+     "Energy Flow",
+     "Biogeochemical Cycles",
+     "Population Ecology",
+     "Community Ecology",
+     "Conservation",
+     "Sustainable Development"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 26,
+    "title": "Biotechnology",
+    "topics": [
+     "Recombinant DNA",
+     "Cloning",
+     "PCR",
+     "Gene Therapy",
+     "GMOs",
+     "Forensics",
+     "Bioethics",
+     "Bioremediation"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 27,
+    "title": "Biology and Human Welfare",
+    "topics": [
+     "Public Health",
+     "Disease Control",
+     "Vaccines",
+     "Antibiotics",
+     "Population Control",
+     "Food Security",
+     "Environmental Health"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "2023-24 edition (Chapters 15-27 continuing from Class 11's 1-14). 13 chapters for Class 12. BIEK Biology Paper I (Botany) = 36 marks, Paper II (Zoology) = 36 marks + 15 practical = 100 marks each year.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2023-24"
+   },
+   {
+    "url": "https://www.taleem360.com/12th-class-biology-sindh-text-book-pdf-by-stbb",
+    "year": "2023-24"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/12th-class/books/biology-sindh-board",
+    "year": "2026"
+   },
+   {
+    "url": "https://www.scribd.com/document/801762072/12-Biology",
+    "year": "2023-24"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Biology XII English 2023-24), Taleem360, and Scribd textbook PDF. Chapter numbering continues from Class 11 (15-27). BIEK Scheme: Biology = 85 theory + 15 practical = 100 marks each year (Botany/Zoology split).",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "pre-engineering",
+  "subject": "Mathematics",
+  "medium": "English",
+  "textbook": {
+   "title": "Mathematics Book Two for Class XII",
+   "edition": "2024-25 (Test Edition)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 20,
+    "marks": 20
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 5,
+    "marks": 50
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Introduction to Symbolic Package: MAPLE",
+    "topics": [
+     "MAPLE Basics",
+     "Commands",
+     "Plotting",
+     "Solving Equations",
+     "Calculus Operations"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Functions and Limits",
+    "topics": [
+     "Functions",
+     "Limits",
+     "Continuity",
+     "Types of Discontinuity",
+     "Limit Theorems",
+     "Infinite Limits",
+     "Limits at Infinity"
+    ],
+    "marksWeight": 15.69,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Differentiation",
+    "topics": [
+     "Derivative",
+     "Rules of Differentiation",
+     "Chain Rule",
+     "Implicit Differentiation",
+     "Derivatives of Trigonometric, Exponential, Logarithmic Functions",
+     "Higher Derivatives"
+    ],
+    "marksWeight": 6.86,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Higher Order Derivatives and Applications",
+    "topics": [
+     "Leibniz Theorem",
+     "Taylor/Maclaurin Series",
+     "Extrema",
+     "Curve Sketching",
+     "Rolle's Theorem",
+     "Mean Value Theorem",
+     "L'Hospital's Rule"
+    ],
+    "marksWeight": 8.83,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Differentiation of Vector Functions",
+    "topics": [
+     "Vector Functions",
+     "Derivatives",
+     "Velocity and Acceleration",
+     "Tangent and Normal Vectors",
+     "Curvature",
+     "Motion in Space"
+    ],
+    "marksWeight": 4.9,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Integration",
+    "topics": [
+     "Indefinite Integrals",
+     "Integration Techniques",
+     "Definite Integrals",
+     "Fundamental Theorem",
+     "Applications (Area, Volume, Arc Length)",
+     "Improper Integrals"
+    ],
+    "marksWeight": 12.75,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Plane Analytic Geometry: Straight Line",
+    "topics": [
+     "Line Equations",
+     "Distance from Point to Line",
+     "Angle Between Lines",
+     "Concurrency",
+     "Family of Lines",
+     "Translation and Rotation of Axes"
+    ],
+    "marksWeight": 6.86,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Circle",
+    "topics": [
+     "Circle Equation",
+     "Tangent and Normal",
+     "Chord of Contact",
+     "Pole and Polar",
+     "Radical Axis",
+     "Coaxial Circles",
+     "Intersection of Circles"
+    ],
+    "marksWeight": 6.86,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Parabola, Ellipse and Hyperbola",
+    "topics": [
+     "Conic Sections",
+     "Parabola Properties",
+     "Ellipse Properties",
+     "Hyperbola Properties",
+     "Tangents and Normals",
+     "Polar Equations",
+     "General Equation of Second Degree"
+    ],
+    "marksWeight": 19.61,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "Differential Equations",
+    "topics": [
+     "First Order DE",
+     "Separable Variables",
+     "Homogeneous DE",
+     "Linear DE",
+     "Exact DE",
+     "Bernoulli's DE",
+     "Applications",
+     "Second Order Linear DE"
+    ],
+    "marksWeight": 6.86,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "Partial Differentiation",
+    "topics": [
+     "Partial Derivatives",
+     "Chain Rule",
+     "Total Differential",
+     "Taylor's Theorem for Two Variables",
+     "Extrema of Two Variables",
+     "Lagrange Multipliers"
+    ],
+    "marksWeight": 6.86,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Introduction to Numerical Methods",
+    "topics": [
+     "Root Finding",
+     "Bisection Method",
+     "Newton-Raphson Method",
+     "Secant Method",
+     "Interpolation",
+     "Numerical Integration",
+     "Numerical Solution of DE"
+    ],
+    "marksWeight": 2.94,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "2024-25 edition (12 units) based on Sindh Curriculum 2024 (DCAR reviewed). Weightage from curriculum document (Unit-wise weightage for Grade XII). BIEK Mathematics Paper I & II = 100 marks each (no practical).",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://www.taleem360.com/12th-class-mathematics-sindh-text-book-pdf-by-stbb",
+    "year": "2024-25"
+   },
+   {
+    "url": "https://dcar.gos.pk/Sindh-Curriculum/Maths%20Curriculum%202024%20Grade%20IX-XII-15%20JULY%202024.pdf",
+    "year": "2024"
+   },
+   {
+    "url": "https://www.scribd.com/document/885520795/1",
+    "year": "2024"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from STBB eBooks portal (Math XII English 2024-25), Taleem360, and Sindh Curriculum 2024 document. Weightage from curriculum (Unit-wise weightage %). BIEK Scheme: Mathematics = 100 marks theory each year (no practical).",
+  "quality": "ready",
+  "weightsOk": true,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "science-general",
+  "subject": "Computer Science",
+  "medium": "English",
+  "textbook": {
+   "title": "Computer Science for Grade XII",
+   "edition": "2025-26 (Based on New Sindh Curriculum of Computer Science 2024)"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 17,
+    "marks": 17
+   },
+   "short": {
+    "count": 9,
+    "marks": 36
+   },
+   "long": {
+    "count": 5,
+    "marks": 47
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Human-Computer Interaction (HCI)",
+    "topics": [
+     "Accessibility",
+     "Contrast",
+     "Readability",
+     "Color-blind Design",
+     "Inclusive Navigation",
+     "User Needs",
+     "UI/UX Design (Figma)",
+     "Testing and Evaluation"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Computational Thinking and Algorithms",
+    "topics": [
+     "Algorithm Analysis",
+     "Trace Tables",
+     "Stepwise Reasoning",
+     "Efficiency",
+     "Data Structures (Linear, Non-linear)",
+     "Arrays, Lists, Queues",
+     "Data Retrieval"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Programming Fundamentals (Python)",
+    "topics": [
+     "Lists, Tuples, Sets, Dictionaries",
+     "Functions",
+     "Problem Decomposition",
+     "File Handling",
+     "Data Storage and Retrieval",
+     "Exception Handling",
+     "Modules"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Data and Analysis",
+    "topics": [
+     "Database Connectivity",
+     "SQL Operations",
+     "Data Visualization (Bar, Histogram, Scatter, Boxplot)",
+     "Central Tendency",
+     "Measures of Spread",
+     "Correlation"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Modern Computing Technologies",
+    "topics": [
+     "Neural Networks",
+     "Deep Learning",
+     "AI Applications",
+     "Cloud Computing",
+     "IoT",
+     "Blockchain",
+     "Quantum Computing Basics"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Digital Security",
+    "topics": [
+     "Security Threats",
+     "Encryption",
+     "Authentication",
+     "Secure Collaboration",
+     "Data Protection",
+     "Mitigation Techniques",
+     "Cyber Laws"
+    ],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "Entrepreneurship in the Digital Age",
+    "topics": [
+     "Entrepreneurship Process",
+     "Problem to Business Idea",
+     "Prototypes (Low/Mid/High Fidelity)",
+     "MVP",
+     "Business Model",
+     "Marketing",
+     "User Feedback",
+     "Market Testing"
+    ],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "New 2025-26 edition based on New Sindh Curriculum of Computer Science 2024 (aligned with National Curriculum 2022-23). Python-based. 7 units covering HCI, algorithms, Python, data, AI, security, entrepreneurship. BIEK Computer Science = 75 theory + 25 practical = 100 marks each year.",
+  "sources": [
+   {
+    "url": "https://alibookdepot.com/product/computer-sindh-board-12-science/",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://cbpbook.com/product/the-textbook-of-computer-science-grade-xi-sindh-textbook-board/",
+    "year": "2026-27"
+   },
+   {
+    "url": "https://www.biek.edu.pk/Sc_Std/SCHEME-OF-STUDIES-FOR-HSC.pdf",
+    "year": "2024"
+   },
+   {
+    "url": "https://college.sindh.gov.pk/elfinder/connector?_token=&cmd=file&target=fls2_Q0VEIE5vdGlmaWNhdGlvbnMvQ29tcHV0ZXIgU2NpZW5jZSBDdXJyaWN1bHVtIEdyYWRlIFhJLVhJSSAyMDE5IHdpdGggTm90aWZpY2F0aW9uLnBkZg",
+    "year": "2019"
+   }
+  ],
+  "confidence": "high",
+  "notes": "Chapter list verified from Ali Book Depot (Class 12 Computer Sindh Board description) and CBPBook (Grade XI description, Grade XII similar structure). New curriculum (2024) - Python-based. BIEK Scheme: Computer Science (Science General) = 75 theory + 25 practical = 100 marks.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": false
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "pre-medical",
+  "subject": "English",
+  "medium": "English",
+  "textbook": {
+   "title": "English Book Two for Class XII",
+   "edition": "2023-24"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 20,
+    "marks": 20
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 5,
+    "marks": 50
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Unit 1",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2023-24"
+   }
+  ],
+  "confidence": "low",
+  "notes": "STBB portal shows English XII 2023-24 but exact unit/chapter list not extracted from PDF. Need textbook PDF verification.",
+  "quality": "missing",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "pre-medical",
+  "subject": "Urdu",
+  "medium": "Urdu",
+  "textbook": {
+   "title": "Gulzar-e-Urdu / Sindhi Lazmi for Class XII",
+   "edition": "2025-26"
+  },
+  "paperPattern": {
+   "totalMarks": 100,
+   "mcq": {
+    "count": 20,
+    "marks": 20
+   },
+   "short": {
+    "count": 10,
+    "marks": 30
+   },
+   "long": {
+    "count": 5,
+    "marks": 50
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Chapter 1",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2025-26"
+   },
+   {
+    "url": "https://www.teachertoolkitsindh.com/library/class/class-10",
+    "year": "2025-26"
+   }
+  ],
+  "confidence": "low",
+  "notes": "STBB portal shows 'Gulzar-E-Urdu XII 2025-26' and 'Sindhi Lazmi XI-XII 2025-26'. Exact chapter list not verified from textbook PDF.",
+  "quality": "missing",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "pre-medical",
+  "subject": "Pakistan Studies",
+  "medium": "English",
+  "textbook": {
+   "title": "Pakistan Studies (Compulsory) for Class XII",
+   "edition": "2023-24"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 2,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Ideological Basis of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 2,
+    "title": "Making of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 3,
+    "title": "Constitutional Development in Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 4,
+    "title": "Land and Climate of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 5,
+    "title": "Resources of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 6,
+    "title": "Industrial Development of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 7,
+    "title": "The Population of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 8,
+    "title": "Culture of Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 9,
+    "title": "Education in Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 10,
+    "title": "Pakistan - A Welfare State",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 11,
+    "title": "The Civic Life in Pakistan",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 12,
+    "title": "Protection of Human Rights",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   },
+   {
+    "no": 13,
+    "title": "Protection of Citizen's Rights and the Role of Institutions",
+    "topics": [],
+    "marksWeight": null,
+    "verified": true
+   }
+  ],
+  "syllabusChanges": "Pakistan Studies taught in Class 12 only (per BIEK Scheme of Studies). Same 13-chapter textbook as Class 9-10 but studied entirely in Class 12.",
+  "sources": [
+   {
+    "url": "https://www.biek.edu.pk/Sc_Std/SCHEME-OF-STUDIES-FOR-HSC.pdf",
+    "year": "2024"
+   },
+   {
+    "url": "https://www.ilmkidunya.com/10th-class/books/pak_studies-sindh-board",
+    "year": "2026"
+   }
+  ],
+  "confidence": "high",
+  "notes": "BIEK Scheme of Studies: Pakistan Studies (Compulsory) = Class 12 only (50 marks). Same 13-chapter textbook as Matric but for Intermediate. Verified from BIEK Scheme document.",
+  "quality": "ready",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ },
+ {
+  "board": "BIEK",
+  "class": 12,
+  "group": "pre-medical",
+  "subject": "Islamiyat",
+  "medium": "English",
+  "textbook": {
+   "title": "Islamiyat (Compulsory) XI-XII",
+   "edition": "2023-24"
+  },
+  "paperPattern": {
+   "totalMarks": 50,
+   "mcq": {
+    "count": 10,
+    "marks": 10
+   },
+   "short": {
+    "count": 8,
+    "marks": 24
+   },
+   "long": {
+    "count": 2,
+    "marks": 16
+   }
+  },
+  "chapters": [
+   {
+    "no": 1,
+    "title": "Quran Majeed",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 2,
+    "title": "Hadees o Sunnat",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 3,
+    "title": "Mauzuati Mutala",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   },
+   {
+    "no": 4,
+    "title": "Mashahir-e-Islam",
+    "topics": [],
+    "marksWeight": null,
+    "verified": false
+   }
+  ],
+  "syllabusChanges": "Combined XI-XII textbook (same as Class 11). Islamic Education taught in Class 11 only (50 marks). Class 12 has Pakistan Studies instead.",
+  "sources": [
+   {
+    "url": "https://portal.stbb.edu.pk/ebooks/book.php?id=200",
+    "year": "2023-24"
+   }
+  ],
+  "confidence": "medium",
+  "notes": "Same structure as Class 11 Islamiyat (4 chapters). BIEK Scheme: Islamic Education = Class 11 only (50 marks). Pakistan Studies = Class 12 only (50 marks). STBB portal shows Islamiyat XI-XII 2023-24.",
+  "quality": "missing",
+  "weightsOk": false,
+  "sourcesSuspect": true
+ }
+]

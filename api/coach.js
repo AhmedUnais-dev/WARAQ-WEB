@@ -1,0 +1,153 @@
+// POST /api/coach — Exam Coach question sheet (Vercel).
+// Writer agent writes the paper from the student's plan, checker agent
+// re-solves every answer, anything that does not survive is dropped and
+// counted in meta.rejected (the shape ExamCoach's normalizeSheet expects).
+//
+// Guards: Firebase ID token -> verified email -> 5 sheets/hour/user.
+// Keys stay server-side; nothing here is reachable from the browser.
+
+import { readAuth, readBody, sendError, rateLimitUser, requireVerifiedEmail, geminiToolArgs } from "./_utils.js";
+import { readFileSync } from "node:fs";
+import {
+  SHEET_TOOL,
+  CHECKER_TOOL,
+  buildWriterPrompt,
+  buildCheckerPrompt,
+  pickChapters,
+  flattenForChecker,
+  applyChecker,
+} from "./coach-agents.js";
+
+// The repo's Sindh syllabus (data/waraq-syllabus.json). readFileSync keeps the
+// server build simple and still bundles the file into the function.
+const syllabus = JSON.parse(readFileSync(new URL("../data/waraq-syllabus.json", import.meta.url), "utf8"));
+
+export const config = { runtime: "nodejs", region: "auto", maxDuration: 60 };
+
+const SHEETS_PER_HOUR = 5;
+const CALL_BUDGET_MS = 25000; // two calls + fallbacks must fit inside maxDuration
+const VALID_GRADES = ["9", "10", "11", "12"];
+const MAX_SHORTS = 60;
+const MAX_LONGS = 30;
+const MAX_PARTS = 6;
+const MAX_TEXT = 700;
+
+const str = (v) => (typeof v === "string" ? v.trim() : "");
+
+/** Bound + tidy the writer's arguments before they go anywhere near the page. */
+function sanitizeSheet(args) {
+  const shorts = (Array.isArray(args?.shorts) ? args.shorts : []).slice(0, MAX_SHORTS).map((s) => ({
+    subject: str(s?.subject).slice(0, 60),
+    chapter: str(s?.chapter).slice(0, 120),
+    q: str(s?.q).slice(0, MAX_TEXT),
+    a: str(s?.a).slice(0, MAX_TEXT),
+  })).filter((s) => s.q && s.a && s.subject);
+
+  const longs = (Array.isArray(args?.longs) ? args.longs : []).slice(0, MAX_LONGS).map((l) => ({
+    subject: str(l?.subject).slice(0, 60),
+    chapter: str(l?.chapter).slice(0, 120),
+    parts: (Array.isArray(l?.parts) ? l.parts : []).slice(0, MAX_PARTS).map((p) => ({
+      q: str(p?.q).slice(0, MAX_TEXT),
+      a: str(p?.a).slice(0, MAX_TEXT),
+      m: Number.isInteger(p?.m) && p.m > 0 && p.m <= 20 ? p.m : 2,
+    })).filter((p) => p.q && p.a),
+  })).filter((l) => l.parts.length > 0 && l.subject);
+
+  return { shorts, longs };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return sendError(res, 405, "Method not allowed");
+
+  const auth = await readAuth(req);
+  if (!auth) return sendError(res, 401, "Unauthorized");
+  if (!requireVerifiedEmail(auth, res)) return;
+
+  const burst = await rateLimitUser(`coach:${auth.uid}`, { max: SHEETS_PER_HOUR, windowMs: 60 * 60 * 1000 });
+  if (!burst.ok) {
+    return res.status(429).json({
+      ok: false,
+      error: `You have made ${SHEETS_PER_HOUR} sheets this hour. Try again a little later.`,
+      retryAfterMs: burst.retryAfterMs || 60 * 60 * 1000,
+    });
+  }
+
+  let body;
+  try {
+    body = await readBody(req, 64 * 1024);
+  } catch {
+    return sendError(res, 413, "Payload too large");
+  }
+
+  const grade = str(body?.grade);
+  if (!VALID_GRADES.includes(grade)) return sendError(res, 400, "Tell the coach which class you are in.");
+
+  const study = Array.isArray(body?.plan?.study) ? body.plan.study : [];
+  if (study.length === 0) return sendError(res, 400, "Your plan has no chapters to write questions for.");
+
+  const board = str(body?.board) || "BSEK";
+  const chapters = pickChapters(syllabus, grade, study);
+  if (chapters.length === 0) {
+    // Nothing in the plan comes from a ready syllabus entry — never invent one.
+    return sendError(res, 400, "None of those chapters are in the ready syllabus yet.");
+  }
+
+  try {
+    // ── Agent 1: the writer ───────────────────────────────────────────────
+    const written = await geminiToolArgs({
+      system: "You are WARAQ's exam paper writer. Follow the requested function call exactly.",
+      contents: buildWriterPrompt({ grade, board, chapters }),
+      tool: SHEET_TOOL,
+      temperature: 0.4,
+      maxOutputTokens: 4096,
+      timeoutMs: CALL_BUDGET_MS,
+    });
+    if (!written) {
+      return sendError(res, 502, "The coach could not reach the writer right now. Try again.");
+    }
+    const raw = sanitizeSheet(written.args);
+    if (raw.shorts.length === 0 && raw.longs.length === 0) {
+      return sendError(res, 502, "The coach could not write any questions for that plan. Try again.");
+    }
+
+    // ── Agent 2: the checker (re-solves blind) ───────────────────────────
+    const rows = flattenForChecker(raw);
+    const checked = await geminiToolArgs({
+      system: "You are WARAQ's checker agent. Re-solve what you are given and call the function.",
+      contents: buildCheckerPrompt({ grade, board, rows }),
+      tool: CHECKER_TOOL,
+      temperature: 0.2,
+      maxOutputTokens: 4096,
+      timeoutMs: CALL_BUDGET_MS,
+    }).catch((err) => {
+      console.error("[WARAQ] coach checker error:", err?.message || err);
+      return null;
+    });
+
+    const verdicts = checked?.args?.answers;
+    const result = applyChecker(raw, verdicts);
+    if (!result.complete) {
+      // The second call failed or came back empty: keep the paper rather than
+      // throwing away a good one, and say so in the log.
+      console.warn(`[WARAQ] coach checker skipped (${rows.length} rows, ${Array.isArray(verdicts) ? verdicts.length : 0} verdicts)`);
+    } else if (result.rejected > 0) {
+      console.log(`[WARAQ] coach checker dropped ${result.rejected} of ${rows.length} items`);
+    }
+
+    return res.status(200).json({
+      ok: true,
+      shorts: result.sheet.shorts,
+      longs: result.sheet.longs,
+      meta: {
+        rejected: result.sheet.meta?.rejected ?? 0,
+        checked: result.complete,
+        provider: written.provider,
+        chapters: chapters.length,
+      },
+    });
+  } catch (err) {
+    // Never leak a stack trace or a key to the page.
+    console.error("[WARAQ] /api/coach error:", err?.message || err);
+    return sendError(res, 502, "The coach hit a problem writing your paper. Try again.");
+  }
+}

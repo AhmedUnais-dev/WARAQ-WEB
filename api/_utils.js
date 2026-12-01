@@ -304,8 +304,142 @@ export async function readBody(req, maxBytes = 16 * 1024) {
 
 const abort = (ms) => AbortSignal.timeout(ms);
 
+// ── Gemini over Vertex AI ──────────────────────────────────────────────────
+// Owner rule: Gemini runs through Vertex AI (`GEMINI_VERTEX_KEY`, vertexai:
+// true) so usage bills to the linked Cloud project (the DevFest credits) and
+// the AI Studio endpoint is NOT called. `GEMINI_KEY` remains only for setups
+// where no Vertex key has been configured yet. `@google/genai` is imported
+// lazily, so a missing package just makes the helper return null.
+
+const MODEL = () => process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const SYSTEM_PART = (system) => (system ? { parts: [{ text: system }] } : undefined);
+// contents as a plain string is only understood by the SDK; both routes get
+// the same explicit Content[] body.
+const CONTENTS = (contents) =>
+  Array.isArray(contents) ? contents : [{ role: "user", parts: [{ text: String(contents ?? "") }] }];
+
+/** Race a promise against a hard deadline. The loser's late rejection is
+ *  already attached to the race, so it never surfaces as an unhandled one. */
+async function raceTimeout(promise, ms) {
+  let timer;
+  const guard = new Promise((resolve) => { timer = setTimeout(() => resolve(null), ms); });
+  try { return await Promise.race([promise, guard]); } finally { clearTimeout(timer); }
+}
+
+/** Gemini 3.x can prepend thought parts — take the first non-thought text. */
+function textOf(res) {
+  const parts = res?.candidates?.[0]?.content?.parts || [];
+  const text = parts.find((p) => p && p.thought !== true && typeof p.text === "string")?.text;
+  return typeof text === "string" && text.trim() ? text : null;
+}
+
+function callOf(res, name) {
+  const parts = res?.candidates?.[0]?.content?.parts || [];
+  const fc = parts.find((p) => p && p.functionCall)?.functionCall;
+  if (!fc || (name && fc.name !== name) || !fc.args) return null;
+  return fc.args;
+}
+
+/** Model sometimes answers a function call in plain JSON text — accept that too. */
+function jsonOf(res) {
+  const raw = textOf(res);
+  if (!raw) return null;
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try { return JSON.parse(m[0]); } catch { return null; }
+}
+
+/** Vertex AI generateContent -> parsed response | null. Never throws. */
+async function vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs = 8000 }) {
+  if (!process.env.GEMINI_VERTEX_KEY) return null;
+  try {
+    const { GoogleGenAI } = await import("@google/genai");
+    const ai = new GoogleGenAI({ vertexai: true, apiKey: process.env.GEMINI_VERTEX_KEY });
+    // Build the config explicitly: undefined keys must not reach the SDK.
+    const config = { ...(generationConfig || {}) };
+    if (system) config.systemInstruction = SYSTEM_PART(system);
+    if (tools && tools.length) config.tools = tools;
+    if (toolConfig) config.toolConfig = toolConfig;
+    const res = await raceTimeout(
+      ai.models.generateContent({
+        model: MODEL(),
+        contents: CONTENTS(contents),
+        config,
+      }),
+      timeoutMs
+    );
+    return res || null;
+  } catch (err) {
+    console.error("[WARAQ] vertexGenerate error:", err?.message || err);
+    return null;
+  }
+}
+
+/** Same call on the AI Studio endpoint (raw fetch, key #1) -> response | null. */
+async function studioGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs = 8000 }) {
+  const key = process.env.GEMINI_KEY;
+  if (!key) return null;
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL()}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          ...(system ? { systemInstruction: SYSTEM_PART(system) } : {}),
+          contents: CONTENTS(contents),
+          ...(tools ? { tools } : {}),
+          ...(toolConfig ? { toolConfig } : {}),
+          ...(generationConfig ? { generationConfig } : {}),
+        }),
+        signal: abort(timeoutMs),
+      }
+    );
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    console.error("[WARAQ] studioGenerate error:", err?.name === "AbortError" ? `timeout (${timeoutMs}ms)` : err?.message || err);
+    return null;
+  }
+}
+
+/**
+ * One function-calling round trip. Vertex only when GEMINI_VERTEX_KEY is set
+ * (the owner's rule: Gemini goes through Vertex so usage bills to the credit
+ * project — the AI Studio endpoint stays untouched in that case). Returns
+ * { args, provider } or null — never throws, so the caller can answer with a
+ * clean retryable error.
+ */
+export async function geminiToolArgs({ system, contents, tool, temperature, maxOutputTokens, timeoutMs = 25000 }) {
+  const generationConfig = { temperature, maxOutputTokens };
+  const tools = [{ functionDeclarations: [tool] }];
+  const toolConfig = { functionCallingConfig: { mode: "ANY" } };
+
+  if (process.env.GEMINI_VERTEX_KEY) {
+    const onVertex = await vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs });
+    const vertexArgs = onVertex ? (callOf(onVertex, tool.name) || jsonOf(onVertex)) : null;
+    return vertexArgs ? { args: vertexArgs, provider: "vertex" } : null;
+  }
+
+  // No Vertex key configured (fresh local setup) — legacy AI Studio leg.
+  const onStudio = await studioGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs });
+  const studioArgs = onStudio ? (callOf(onStudio, tool.name) || jsonOf(onStudio)) : null;
+  return studioArgs ? { args: studioArgs, provider: "studio" } : null;
+}
+
 /** Gemini call -> text | null. Never throws; failures return null so callers can fall back. */
-export async function geminiText(prompt, { temperature, maxOutputTokens }) {
+export async function geminiText(prompt, { temperature, maxOutputTokens } = {}) {
+  // Vertex when GEMINI_VERTEX_KEY is set — same model, same shape, bills to
+  // the linked Cloud project, and the AI Studio endpoint is not touched.
+  if (process.env.GEMINI_VERTEX_KEY) {
+    const onVertex = await vertexGenerate({
+      contents: prompt,
+      generationConfig: { temperature, maxOutputTokens },
+      timeoutMs: 8000,
+    });
+    return onVertex ? textOf(onVertex) : null;
+  }
+
   const key = process.env.GEMINI_KEY;
   if (!key) return null;
   try {

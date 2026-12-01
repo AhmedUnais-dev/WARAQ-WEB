@@ -28,7 +28,10 @@ service cloud.firestore {
           "name", "school", "board", "grade", "stream", "avatar", "schoolEdited",
           "points", "quizzesCompleted", "correctAnswers",
           "currentStreak", "longestStreak", "lastActiveDate", "weeklyActivity",
-          "lastQuizHistory", "email", "createdAt"
+          "lastQuizHistory", "email", "createdAt",
+          // Exam Coach reminders (INTEGRATE step 5): coarse activity signal
+          // (ms number) and the email opt-out switch (false = opted out).
+          "lastActiveAt", "emailReminders", "lastReminder"
         ]);
       }
 
@@ -147,9 +150,47 @@ service cloud.firestore {
                         || request.resource.data.lastActiveDate is string)
                     && (!("weeklyActivity" in changedKeys())
                         || (request.resource.data.weeklyActivity is list
-                            && request.resource.data.weeklyActivity.size() <= 7));
+                            && request.resource.data.weeklyActivity.size() <= 7))
+                    // Exam Coach reminders: ms timestamp, on/off switch, and
+                    // the last reminder the admin job recorded (server-shaped).
+                    && (!("lastActiveAt" in changedKeys())
+                        || (request.resource.data.lastActiveAt is int
+                            && request.resource.data.lastActiveAt >= 0))
+                    && (!("emailReminders" in changedKeys())
+                        || request.resource.data.emailReminders is bool)
+                    && (!("lastReminder" in changedKeys())
+                        || request.resource.data.lastReminder is map);
 
       allow delete: if false;
+
+      // ── Exam Coach study plans ───────────────────────────────────────────────
+      // One plan per student: the object from toStoredPlan() in the planner,
+      // plus the Agent-log rows (events) and the overnight switch. The nightly
+      // cron and the reminder email read it with the admin SDK (rules don't
+      // apply there); the client may only touch its own doc, never delete it.
+      match /studyPlans/{planUid} {
+        function planAllowedKeys() {
+          return request.resource.data.keys().hasOnly([
+            "v", "createdAt", "examDay", "days", "study", "skim",
+            "events", "overnight", "lastNightlyAt"
+          ]);
+        }
+        function planValidTypes() {
+          return ("v" in request.resource.data ? request.resource.data.v is int : true)
+            && ("createdAt" in request.resource.data ? request.resource.data.createdAt is int : true)
+            && ("examDay" in request.resource.data ? request.resource.data.examDay is int : true)
+            && ("days" in request.resource.data ? request.resource.data.days is list : true)
+            && ("study" in request.resource.data ? request.resource.data.study is list : true)
+            && ("skim" in request.resource.data ? request.resource.data.skim is list : true)
+            && ("events" in request.resource.data ? request.resource.data.events is list : true)
+            && ("overnight" in request.resource.data ? request.resource.data.overnight is bool : true)
+            && ("lastNightlyAt" in request.resource.data ? request.resource.data.lastNightlyAt is int : true);
+        }
+        allow read: if signedInAs(planUid);
+        allow create: if signedInAs(planUid) && planAllowedKeys() && planValidTypes();
+        allow update: if signedInAs(planUid) && planAllowedKeys() && planValidTypes();
+        allow delete: if false;
+      }
 
       // ── Quiz History (subcollection under each user) ────────────────────────
       // Owner can READ/list their own history (list capped at 200). Creates are
