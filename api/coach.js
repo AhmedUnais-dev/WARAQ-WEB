@@ -24,7 +24,14 @@ const syllabus = JSON.parse(readFileSync(new URL("../data/waraq-syllabus.json", 
 
 export const config = { runtime: "nodejs", region: "auto", maxDuration: 60 };
 
-const SHEETS_PER_HOUR = 5;
+// ⚠️ TEMPORARY — set to 0 (unlimited) on 3 Dec 2026 so the owner can burn the
+// one-off DevFest credit for billing proof before it expires at 10:47 AM.
+// RESTORE ONE OF THESE WAYS, both need no judgement call:
+//   • Vercel → Settings → Environment Variables → COACH_SHEETS_PER_HOUR = 5
+//   • or change the default below back to 5 and push.
+// Unlimited is NOT safe long term: once the credit is gone every extra sheet
+// spends the owner's own money, and nothing caps a scripted client.
+const SHEETS_PER_HOUR = Number(process.env.COACH_SHEETS_PER_HOUR ?? 0);
 // Timing budget, measured against one shared clock so the two calls cannot
 // overrun the client's 55s abort or the 60s function limit.
 //   - the writer is allowed up to 30s (no writer, no paper — this is the
@@ -109,15 +116,18 @@ export default async function handler(req, res) {
 
   // Every request past this point reaches the writer and can spend the Cloud
   // credit, so this is where the allowance is taken. Validation failures above
-  // cost nothing and therefore do not count.
-  const burst = await rateLimitUser(`coach:${auth.uid}`, { max: SHEETS_PER_HOUR, windowMs: 60 * 60 * 1000 });
-  if (!burst.ok) {
-    const retryAfterMs = burst.retryAfterMs || 60 * 60 * 1000;
-    return res.status(429).json({
-      ok: false,
-      error: `You have made ${SHEETS_PER_HOUR} sheets this hour. Try again in ${waitPhrase(retryAfterMs)}.`,
-      retryAfterMs,
-    });
+  // cost nothing and therefore do not count. SHEETS_PER_HOUR === 0 skips the
+  // limiter entirely (see the TEMPORARY note at the top of this file).
+  if (SHEETS_PER_HOUR > 0) {
+    const burst = await rateLimitUser(`coach:${auth.uid}`, { max: SHEETS_PER_HOUR, windowMs: 60 * 60 * 1000 });
+    if (!burst.ok) {
+      const retryAfterMs = burst.retryAfterMs || 60 * 60 * 1000;
+      return res.status(429).json({
+        ok: false,
+        error: `You have made ${SHEETS_PER_HOUR} sheets this hour. Try again in ${waitPhrase(retryAfterMs)}.`,
+        retryAfterMs,
+      });
+    }
   }
 
   try {
