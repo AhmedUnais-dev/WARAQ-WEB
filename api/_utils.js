@@ -390,7 +390,7 @@ function jsonOf(res) {
 }
 
 /** Vertex AI generateContent -> parsed response | null. Never throws. */
-async function vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs = 8000, label }) {
+async function vertexGenerate({ system, contents, tools, toolConfig, generationConfig, thinkingLevel, timeoutMs = 8000, label }) {
   if (!process.env.GEMINI_VERTEX_KEY) {
     console.error("[WARAQ] vertexGenerate: GEMINI_VERTEX_KEY is not set");
     return null;
@@ -403,6 +403,15 @@ async function vertexGenerate({ system, contents, tools, toolConfig, generationC
     if (system) config.systemInstruction = SYSTEM_PART(system);
     if (tools && tools.length) config.tools = tools;
     if (toolConfig) config.toolConfig = toolConfig;
+    // Gemini 3 thinks on by default and those tokens are spent INSIDE
+    // maxOutputTokens, so an unset level meant the writer either ran out of
+    // tokens before emitting its function call (finish=MAX_TOKENS, empty
+    // output) or thought for the whole 30s budget. thinkingLevel pins it.
+    // Only for Gemini 3+: on 2.5 thinkingLevel is a 400, and thinkingBudget
+    // is deprecated there.
+    if (thinkingLevel && /^gemini-[34]/.test(MODEL())) {
+      config.thinkingConfig = { thinkingLevel };
+    }
     const res = await raceTimeout(
       ai.models.generateContent({
         model: MODEL(),
@@ -454,7 +463,7 @@ async function studioGenerate({ system, contents, tools, toolConfig, generationC
  * { args, provider } or null — never throws, so the caller can answer with a
  * clean retryable error.
  */
-export async function geminiToolArgs({ system, contents, tool, temperature, maxOutputTokens, timeoutMs = 25000, label }) {
+export async function geminiToolArgs({ system, contents, tool, temperature, maxOutputTokens, thinkingLevel, timeoutMs = 25000, label }) {
   const generationConfig = { temperature, maxOutputTokens };
   const tools = [{ functionDeclarations: [tool] }];
   const toolConfig = { functionCallingConfig: { mode: "ANY" } };
@@ -469,7 +478,7 @@ export async function geminiToolArgs({ system, contents, tool, temperature, maxO
       const left = deadline - Date.now();
       if (left < 3000) break;
       const onVertex = await vertexGenerate({
-        system, contents, tools, toolConfig, generationConfig,
+        system, contents, tools, toolConfig, generationConfig, thinkingLevel,
         timeoutMs: left,
         label: attempt === 1 ? label : `${label || 'call'}-retry`,
       });
