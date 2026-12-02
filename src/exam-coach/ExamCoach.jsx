@@ -9,7 +9,7 @@ import { ResultView } from './ResultView.jsx';
 const STEP_MS = 900;
 const REDUCED_STEP_MS = 250;
 const OFFLINE_STEPS = 4; // quizzes, syllabus, ranking and timetable need no network
-const DEFAULT_PICKED = 3;
+const DEFAULT_PICKED = 0; // nothing pre-selected — the student picks their subjects
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -65,6 +65,15 @@ export default function ExamCoach({
     () => picked.filter((name) => subjects.some((s) => s.name === name && s.chapters.length > 0)),
     [picked, subjects],
   );
+
+  // If a picked subject later becomes disabled or disappears (grade or
+  // syllabus change), drop it from the selection — not only from the view.
+  useEffect(() => {
+    setPicked((list) => {
+      const kept = list.filter((name) => subjects.some((s) => s.name === name && s.chapters.length > 0));
+      return kept.length === list.length ? list : kept;
+    });
+  }, [subjects]);
 
   const isOvernight = overnight ?? overnightLocal;
   const setOvernight = (value) => {

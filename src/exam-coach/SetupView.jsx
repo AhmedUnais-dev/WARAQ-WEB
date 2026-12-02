@@ -96,7 +96,13 @@ export function SetupView({ subjects, days, hours, picked, error, overnight, onD
           </div>
 
           <button type="button" className="xc-go" disabled={!ready} onClick={onStart}>
-            Build my {days}-day plan <ArrowIcon />
+            {ready ? (
+              <>
+                Build my {days}-day plan <ArrowIcon />
+              </>
+            ) : (
+              'Pick a subject to start'
+            )}
           </button>
           <p className="xc-hint" role={error ? 'alert' : undefined}>
             {error ||

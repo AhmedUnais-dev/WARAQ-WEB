@@ -304,12 +304,13 @@ export async function readBody(req, maxBytes = 16 * 1024) {
 
 const abort = (ms) => AbortSignal.timeout(ms);
 
-// ── Gemini over Vertex AI ──────────────────────────────────────────────────
-// Owner rule: Gemini runs through Vertex AI (`GEMINI_VERTEX_KEY`, vertexai:
-// true) so usage bills to the linked Cloud project (the DevFest credits) and
-// the AI Studio endpoint is NOT called. `GEMINI_KEY` remains only for setups
-// where no Vertex key has been configured yet. `@google/genai` is imported
-// lazily, so a missing package just makes the helper return null.
+// ── Gemini over Vertex AI (Exam Coach routes only) ─────────────────────────
+// Owner rule (Option A): only the Exam Coach paths — /api/coach and the
+// nightly job — go through Vertex AI (`GEMINI_VERTEX_KEY`, vertexai: true) so
+// their usage bills to the linked Cloud project (the DevFest credits).
+// geminiText (AI Tutor / AI MCQ) stays exactly on the AI Studio endpoint with
+// `GEMINI_KEY`. `@google/genai` is imported lazily, so a missing package just
+// makes the Vertex helpers return null.
 
 const MODEL = () => process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const SYSTEM_PART = (system) => (system ? { parts: [{ text: system }] } : undefined);
@@ -428,18 +429,7 @@ export async function geminiToolArgs({ system, contents, tool, temperature, maxO
 }
 
 /** Gemini call -> text | null. Never throws; failures return null so callers can fall back. */
-export async function geminiText(prompt, { temperature, maxOutputTokens } = {}) {
-  // Vertex when GEMINI_VERTEX_KEY is set — same model, same shape, bills to
-  // the linked Cloud project, and the AI Studio endpoint is not touched.
-  if (process.env.GEMINI_VERTEX_KEY) {
-    const onVertex = await vertexGenerate({
-      contents: prompt,
-      generationConfig: { temperature, maxOutputTokens },
-      timeoutMs: 8000,
-    });
-    return onVertex ? textOf(onVertex) : null;
-  }
-
+export async function geminiText(prompt, { temperature, maxOutputTokens }) {
   const key = process.env.GEMINI_KEY;
   if (!key) return null;
   try {
