@@ -38,6 +38,12 @@ const WRITER_BUDGET_MS = 30000;
 const CHECKER_MAX_MS = 25000;
 const CHECKER_MIN_MS = 12000;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+
+/** Human wait from the limiter's retryAfterMs — "about a minute" / "about 42 minutes". */
+const waitPhrase = (ms) => {
+  const mins = Math.ceil((Number(ms) || 0) / 60000);
+  return mins <= 1 ? "about a minute" : `about ${mins} minutes`;
+};
 const VALID_GRADES = ["9", "10", "11", "12"];
 const MAX_SHORTS = 60;
 const MAX_LONGS = 30;
@@ -75,14 +81,11 @@ export default async function handler(req, res) {
   if (!auth) return sendError(res, 401, "Unauthorized");
   if (!requireVerifiedEmail(auth, res)) return;
 
-  const burst = await rateLimitUser(`coach:${auth.uid}`, { max: SHEETS_PER_HOUR, windowMs: 60 * 60 * 1000 });
-  if (!burst.ok) {
-    return res.status(429).json({
-      ok: false,
-      error: `You have made ${SHEETS_PER_HOUR} sheets this hour. Try again a little later.`,
-      retryAfterMs: burst.retryAfterMs || 60 * 60 * 1000,
-    });
-  }
+  // NOTE: the sheet allowance is taken BELOW, after the request has proved it
+  // is a real, valid sheet. Charging it here meant a 400 — bad grade, empty
+  // plan, chapters not in the syllabus — silently burned one of the five, so a
+  // student debugging their plan could lock themselves out without ever
+  // reaching the model.
 
   let body;
   try {
@@ -102,6 +105,19 @@ export default async function handler(req, res) {
   if (chapters.length === 0) {
     // Nothing in the plan comes from a ready syllabus entry — never invent one.
     return sendError(res, 400, "None of those chapters are in the ready syllabus yet.");
+  }
+
+  // Every request past this point reaches the writer and can spend the Cloud
+  // credit, so this is where the allowance is taken. Validation failures above
+  // cost nothing and therefore do not count.
+  const burst = await rateLimitUser(`coach:${auth.uid}`, { max: SHEETS_PER_HOUR, windowMs: 60 * 60 * 1000 });
+  if (!burst.ok) {
+    const retryAfterMs = burst.retryAfterMs || 60 * 60 * 1000;
+    return res.status(429).json({
+      ok: false,
+      error: `You have made ${SHEETS_PER_HOUR} sheets this hour. Try again in ${waitPhrase(retryAfterMs)}.`,
+      retryAfterMs,
+    });
   }
 
   try {
