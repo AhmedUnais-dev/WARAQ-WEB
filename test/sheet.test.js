@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSheet, minutesForMarks, paperCode } from '../src/exam-coach/sheet.js';
+import { normalizeSheet, minutesForMarks, paperCode, matchSubject } from '../src/exam-coach/sheet.js';
 
 const order = ['Physics', 'Chemistry', 'Mathematics'];
 const raw = {
@@ -51,6 +51,37 @@ test('handles empty and missing input', () => {
     assert.equal(s.total, 0);
     assert.equal(s.rejected, null);
   }
+});
+
+test('matches drifted subject names back onto the plan', () => {
+  const order = ['Pak Studies', 'Mathematics'];
+  // exact, case/punctuation drift, wording drift
+  assert.equal(matchSubject('Pak Studies', order), 'Pak Studies');
+  assert.equal(matchSubject('pak-studies', order), 'Pak Studies');
+  assert.equal(matchSubject('Pakistan Studies', order), 'Pak Studies');
+  assert.equal(matchSubject('  Mathematics  ', order), 'Mathematics');
+  // genuinely unknown subjects are never guessed at
+  assert.equal(matchSubject('Biology', order), null);
+  assert.equal(matchSubject('', order), null);
+  assert.equal(matchSubject(null, order), null);
+});
+
+test('a drifted subject no longer empties the whole paper', () => {
+  const s = normalizeSheet(
+    {
+      shorts: [{ subject: 'Pakistan Studies', chapter: 'Ideology', q: 'Q1', a: 'A1' }],
+      longs: [],
+    },
+    ['Pak Studies'],
+  );
+  assert.equal(s.count, 1);
+  assert.equal(s.shorts[0].subject, 'Pak Studies');
+  assert.equal(s.unmatched, 0);
+});
+
+test('counts items dropped for an unknown subject', () => {
+  const s = normalizeSheet(raw, order);
+  assert.equal(s.unmatched, 1); // the Biology short question
 });
 
 test('time is a multiple of 5 and at least 20 minutes', () => {

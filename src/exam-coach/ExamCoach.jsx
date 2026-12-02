@@ -120,7 +120,16 @@ export default function ExamCoach({
       .then((raw) => Promise.all([normalizeSheet(raw, plan.subjectOrder), minimumWait]))
       .then(([ready]) => {
         if (cancelled) return;
-        if (ready.count === 0) throw new Error('The coach did not return any usable questions.');
+        if (ready.count === 0) {
+          // Say which way the paper became empty instead of a dead-end message.
+          throw new Error(
+            ready.unmatched > 0
+              ? `The coach wrote ${ready.unmatched} question${
+                  ready.unmatched === 1 ? '' : 's'
+                } for subjects that are not in your plan, so none could be used. Try building the plan again.`
+              : 'The coach did not return any usable questions.',
+          );
+        }
         setSheet(ready);
         setStep(OFFLINE_STEPS + 1);
         later(() => setStep(OFFLINE_STEPS + 2), stepMs * 0.7);

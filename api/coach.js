@@ -134,12 +134,21 @@ export default async function handler(req, res) {
       console.log(`[WARAQ] coach checker dropped ${result.rejected} of ${rows.length} items`);
     }
 
+    // The checker can also succeed and reject everything (bad verdict match,
+    // model drift). Never ship an empty paper as a 200 — fall back to the
+    // writer's sheet, exactly as the failed-checker path above does.
+    let sheet = result.sheet;
+    if (sheet.shorts.length === 0 && sheet.longs.length === 0) {
+      console.warn(`[WARAQ] coach checker rejected all ${rows.length} items — returning the writer's sheet untouched`);
+      sheet = { ...raw, meta: { ...(raw.meta || {}), rejected: 0 } };
+    }
+
     return res.status(200).json({
       ok: true,
-      shorts: result.sheet.shorts,
-      longs: result.sheet.longs,
+      shorts: sheet.shorts,
+      longs: sheet.longs,
       meta: {
-        rejected: result.sheet.meta?.rejected ?? 0,
+        rejected: sheet.meta?.rejected ?? 0,
         checked: result.complete,
         provider: written.provider,
         chapters: chapters.length,
