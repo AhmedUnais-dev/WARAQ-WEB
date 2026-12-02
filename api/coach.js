@@ -139,7 +139,10 @@ export default async function handler(req, res) {
       contents: buildWriterPrompt({ grade, board, chapters }),
       tool: SHEET_TOOL,
       temperature: 0.4,
-      maxOutputTokens: 4096,
+      // Gemini 3 thinking tokens count against this cap, and the writer's
+      // answer arrives with little room to spare — 4096 could be spent before
+      // the function call was emitted. 8192 leaves the call its space.
+      maxOutputTokens: 8192,
       timeoutMs: WRITER_BUDGET_MS,
       label: "writer",
     });
@@ -161,7 +164,7 @@ export default async function handler(req, res) {
       contents: buildCheckerPrompt({ grade, board, rows }),
       tool: CHECKER_TOOL,
       temperature: 0.2,
-      maxOutputTokens: 4096,
+      maxOutputTokens: 8192,
       timeoutMs: checkerBudget,
       label: "checker",
     }).catch((err) => {

@@ -359,6 +359,27 @@ function callOf(res, name) {
   return fc.args;
 }
 
+/** One line explaining WHY a response had no usable function call: finish
+ *  reason, which part kinds came back, token spend (thinking counts against
+ *  maxOutputTokens on Gemini 3, so a MAX_TOKENS finish with a big thought
+ *  column is the smoking gun) and a head of any text it wrote instead. */
+function whyNot(res) {
+  const cand = res?.candidates?.[0];
+  const u = res?.usageMetadata || {};
+  const parts = cand?.content?.parts || [];
+  const kinds = parts
+    .map((p) => (p.thought ? 'thought' : p.functionCall ? 'functionCall' : typeof p.text === 'string' ? 'text' : '?'))
+    .join(',');
+  const block = res?.promptFeedback?.blockReason;
+  const head = textOf(res);
+  return (
+    `finish=${cand?.finishReason || '?'} parts=[${kinds || 'empty'}]` +
+    ` out=${u.candidatesTokenCount ?? '?'} thought=${u.thoughtsTokenCount ?? u.thoughtTokenCount ?? 0}` +
+    (block ? ` blocked=${block}` : '') +
+    (head ? ` textHead=${JSON.stringify(head.slice(0, 160))}` : '')
+  );
+}
+
 /** Model sometimes answers a function call in plain JSON text — accept that too. */
 function jsonOf(res) {
   const raw = textOf(res);
@@ -439,16 +460,30 @@ export async function geminiToolArgs({ system, contents, tool, temperature, maxO
   const toolConfig = { functionCallingConfig: { mode: "ANY" } };
 
   if (process.env.GEMINI_VERTEX_KEY) {
-    const onVertex = await vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs, label });
-    const vertexArgs = onVertex ? (callOf(onVertex, tool.name) || jsonOf(onVertex)) : null;
-    if (!vertexArgs) {
+    // Two attempts share ONE deadline, so a retry can never push the route
+    // past its total budget: attempt 2 only gets the time attempt 1 left.
+    // Gemini 3 sometimes answers with prose or an exhausted token budget
+    // instead of the required call; a fresh sample usually complies.
+    const deadline = Date.now() + timeoutMs;
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const left = deadline - Date.now();
+      if (left < 3000) break;
+      const onVertex = await vertexGenerate({
+        system, contents, tools, toolConfig, generationConfig,
+        timeoutMs: left,
+        label: attempt === 1 ? label : `${label || 'call'}-retry`,
+      });
+      const vertexArgs = onVertex ? (callOf(onVertex, tool.name) || jsonOf(onVertex)) : null;
+      if (vertexArgs) return { args: vertexArgs, provider: "vertex" };
       // Every 502 the caller sends must have a reason line above it in the
       // Vercel log: no args means the call failed or returned no usable JSON.
       console.error(
-        `[WARAQ] geminiToolArgs: vertex returned ${onVertex ? "a response but no usable function call" : "nothing"} (tool ${tool?.name || "?"})`
+        `[WARAQ] geminiToolArgs ${label || 'call'} attempt ${attempt}/2: ` +
+          `${onVertex ? "a response but no usable function call" : "nothing"} (tool ${tool?.name || '?'})` +
+          (onVertex ? ` — ${whyNot(onVertex)}` : "")
       );
     }
-    return vertexArgs ? { args: vertexArgs, provider: "vertex" } : null;
+    return null;
   }
 
   // No Vertex key configured (fresh local setup) — legacy AI Studio leg.
