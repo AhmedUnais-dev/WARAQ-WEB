@@ -25,7 +25,11 @@ const syllabus = JSON.parse(readFileSync(new URL("../data/waraq-syllabus.json", 
 export const config = { runtime: "nodejs", region: "auto", maxDuration: 60 };
 
 const SHEETS_PER_HOUR = 5;
-const CALL_BUDGET_MS = 25000; // two calls + fallbacks must fit inside maxDuration
+// Two calls must fit inside maxDuration (60s) and still beat the client's
+// 55s abort. The writer gets the larger half — if it fails there is no paper —
+// while the checker can time out and the route keeps the writer's sheet.
+const WRITER_BUDGET_MS = 30000;
+const CHECKER_BUDGET_MS = 20000;
 const VALID_GRADES = ["9", "10", "11", "12"];
 const MAX_SHORTS = 60;
 const MAX_LONGS = 30;
@@ -100,7 +104,7 @@ export default async function handler(req, res) {
       tool: SHEET_TOOL,
       temperature: 0.4,
       maxOutputTokens: 4096,
-      timeoutMs: CALL_BUDGET_MS,
+      timeoutMs: WRITER_BUDGET_MS,
     });
     if (!written) {
       return sendError(res, 502, "The coach could not reach the writer right now. Try again.");
@@ -118,7 +122,7 @@ export default async function handler(req, res) {
       tool: CHECKER_TOOL,
       temperature: 0.2,
       maxOutputTokens: 4096,
-      timeoutMs: CALL_BUDGET_MS,
+      timeoutMs: CHECKER_BUDGET_MS,
     }).catch((err) => {
       console.error("[WARAQ] coach checker error:", err?.message || err);
       return null;

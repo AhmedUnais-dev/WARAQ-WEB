@@ -320,11 +320,23 @@ const CONTENTS = (contents) =>
   Array.isArray(contents) ? contents : [{ role: "user", parts: [{ text: String(contents ?? "") }] }];
 
 /** Race a promise against a hard deadline. The loser's late rejection is
- *  already attached to the race, so it never surfaces as an unhandled one. */
-async function raceTimeout(promise, ms) {
+ *  already attached to the race, so it never surfaces as an unhandled one.
+ *  A timeout is logged — otherwise a slow model looks like a silent null. */
+async function raceTimeout(promise, ms, label = "call") {
   let timer;
-  const guard = new Promise((resolve) => { timer = setTimeout(() => resolve(null), ms); });
-  try { return await Promise.race([promise, guard]); } finally { clearTimeout(timer); }
+  let timedOut = false;
+  const guard = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      resolve(null);
+    }, ms);
+  });
+  try {
+    return await Promise.race([promise, guard]);
+  } finally {
+    clearTimeout(timer);
+    if (timedOut) console.error(`[WARAQ] ${label} timed out after ${ms}ms`);
+  }
 }
 
 /** Gemini 3.x can prepend thought parts — take the first non-thought text. */
@@ -352,7 +364,10 @@ function jsonOf(res) {
 
 /** Vertex AI generateContent -> parsed response | null. Never throws. */
 async function vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs = 8000 }) {
-  if (!process.env.GEMINI_VERTEX_KEY) return null;
+  if (!process.env.GEMINI_VERTEX_KEY) {
+    console.error("[WARAQ] vertexGenerate: GEMINI_VERTEX_KEY is not set");
+    return null;
+  }
   try {
     const { GoogleGenAI } = await import("@google/genai");
     const ai = new GoogleGenAI({ vertexai: true, apiKey: process.env.GEMINI_VERTEX_KEY });
@@ -367,7 +382,8 @@ async function vertexGenerate({ system, contents, tools, toolConfig, generationC
         contents: CONTENTS(contents),
         config,
       }),
-      timeoutMs
+      timeoutMs,
+      "vertexGenerate"
     );
     return res || null;
   } catch (err) {
@@ -419,6 +435,13 @@ export async function geminiToolArgs({ system, contents, tool, temperature, maxO
   if (process.env.GEMINI_VERTEX_KEY) {
     const onVertex = await vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs });
     const vertexArgs = onVertex ? (callOf(onVertex, tool.name) || jsonOf(onVertex)) : null;
+    if (!vertexArgs) {
+      // Every 502 the caller sends must have a reason line above it in the
+      // Vercel log: no args means the call failed or returned no usable JSON.
+      console.error(
+        `[WARAQ] geminiToolArgs: vertex returned ${onVertex ? "a response but no usable function call" : "nothing"} (tool ${tool?.name || "?"})`
+      );
+    }
     return vertexArgs ? { args: vertexArgs, provider: "vertex" } : null;
   }
 
