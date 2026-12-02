@@ -321,10 +321,12 @@ const CONTENTS = (contents) =>
 
 /** Race a promise against a hard deadline. The loser's late rejection is
  *  already attached to the race, so it never surfaces as an unhandled one.
- *  A timeout is logged — otherwise a slow model looks like a silent null. */
+ *  Every run logs how long it took and what budget it had, so a slow model is
+ *  visible in the Vercel log instead of looking like a silent null. */
 async function raceTimeout(promise, ms, label = "call") {
   let timer;
   let timedOut = false;
+  const started = Date.now();
   const guard = new Promise((resolve) => {
     timer = setTimeout(() => {
       timedOut = true;
@@ -332,10 +334,14 @@ async function raceTimeout(promise, ms, label = "call") {
     }, ms);
   });
   try {
-    return await Promise.race([promise, guard]);
+    const res = await Promise.race([promise, guard]);
+    // On a timeout the guard wins the race, so skip the "finished" line —
+    // the finally below already reports it as a timeout.
+    if (!timedOut) console.log(`[WARAQ] ${label} finished in ${Date.now() - started}ms (budget ${ms}ms)`);
+    return res;
   } finally {
     clearTimeout(timer);
-    if (timedOut) console.error(`[WARAQ] ${label} timed out after ${ms}ms`);
+    if (timedOut) console.error(`[WARAQ] ${label} TIMED OUT after ${Date.now() - started}ms (budget ${ms}ms)`);
   }
 }
 
@@ -363,7 +369,7 @@ function jsonOf(res) {
 }
 
 /** Vertex AI generateContent -> parsed response | null. Never throws. */
-async function vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs = 8000 }) {
+async function vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs = 8000, label }) {
   if (!process.env.GEMINI_VERTEX_KEY) {
     console.error("[WARAQ] vertexGenerate: GEMINI_VERTEX_KEY is not set");
     return null;
@@ -383,7 +389,7 @@ async function vertexGenerate({ system, contents, tools, toolConfig, generationC
         config,
       }),
       timeoutMs,
-      "vertexGenerate"
+      `vertexGenerate(${label || "unnamed"})`
     );
     return res || null;
   } catch (err) {
@@ -427,13 +433,13 @@ async function studioGenerate({ system, contents, tools, toolConfig, generationC
  * { args, provider } or null — never throws, so the caller can answer with a
  * clean retryable error.
  */
-export async function geminiToolArgs({ system, contents, tool, temperature, maxOutputTokens, timeoutMs = 25000 }) {
+export async function geminiToolArgs({ system, contents, tool, temperature, maxOutputTokens, timeoutMs = 25000, label }) {
   const generationConfig = { temperature, maxOutputTokens };
   const tools = [{ functionDeclarations: [tool] }];
   const toolConfig = { functionCallingConfig: { mode: "ANY" } };
 
   if (process.env.GEMINI_VERTEX_KEY) {
-    const onVertex = await vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs });
+    const onVertex = await vertexGenerate({ system, contents, tools, toolConfig, generationConfig, timeoutMs, label });
     const vertexArgs = onVertex ? (callOf(onVertex, tool.name) || jsonOf(onVertex)) : null;
     if (!vertexArgs) {
       // Every 502 the caller sends must have a reason line above it in the

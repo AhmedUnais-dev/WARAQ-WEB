@@ -25,11 +25,19 @@ const syllabus = JSON.parse(readFileSync(new URL("../data/waraq-syllabus.json", 
 export const config = { runtime: "nodejs", region: "auto", maxDuration: 60 };
 
 const SHEETS_PER_HOUR = 5;
-// Two calls must fit inside maxDuration (60s) and still beat the client's
-// 55s abort. The writer gets the larger half — if it fails there is no paper —
-// while the checker can time out and the route keeps the writer's sheet.
+// Timing budget, measured against one shared clock so the two calls cannot
+// overrun the client's 55s abort or the 60s function limit.
+//   - the writer is allowed up to 30s (no writer, no paper — this is the
+//     budget that fixed the earlier 502);
+//   - the checker gets whatever is left of TOTAL_BUDGET_MS after the writer,
+//     clamped to [CHECKER_MIN_MS, CHECKER_MAX_MS]. A fast writer therefore
+//     hands the checker its full 25s — the value that succeeded in the log —
+//     instead of paying for a fixed split it did not need.
+const TOTAL_BUDGET_MS = 50000;
 const WRITER_BUDGET_MS = 30000;
-const CHECKER_BUDGET_MS = 20000;
+const CHECKER_MAX_MS = 25000;
+const CHECKER_MIN_MS = 12000;
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const VALID_GRADES = ["9", "10", "11", "12"];
 const MAX_SHORTS = 60;
 const MAX_LONGS = 30;
@@ -97,6 +105,8 @@ export default async function handler(req, res) {
   }
 
   try {
+    const startedAt = Date.now();
+
     // ── Agent 1: the writer ───────────────────────────────────────────────
     const written = await geminiToolArgs({
       system: "You are WARAQ's exam paper writer. Follow the requested function call exactly.",
@@ -105,6 +115,7 @@ export default async function handler(req, res) {
       temperature: 0.4,
       maxOutputTokens: 4096,
       timeoutMs: WRITER_BUDGET_MS,
+      label: "writer",
     });
     if (!written) {
       return sendError(res, 502, "The coach could not reach the writer right now. Try again.");
@@ -115,6 +126,9 @@ export default async function handler(req, res) {
     }
 
     // ── Agent 2: the checker (re-solves blind) ───────────────────────────
+    // Whatever the writer left of the total budget, never more than the
+    // checker has ever needed and never less than a fair attempt.
+    const checkerBudget = clamp(TOTAL_BUDGET_MS - (Date.now() - startedAt), CHECKER_MIN_MS, CHECKER_MAX_MS);
     const rows = flattenForChecker(raw);
     const checked = await geminiToolArgs({
       system: "You are WARAQ's checker agent. Re-solve what you are given and call the function.",
@@ -122,7 +136,8 @@ export default async function handler(req, res) {
       tool: CHECKER_TOOL,
       temperature: 0.2,
       maxOutputTokens: 4096,
-      timeoutMs: CHECKER_BUDGET_MS,
+      timeoutMs: checkerBudget,
+      label: "checker",
     }).catch((err) => {
       console.error("[WARAQ] coach checker error:", err?.message || err);
       return null;
