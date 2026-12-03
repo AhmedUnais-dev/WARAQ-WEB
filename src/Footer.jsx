@@ -34,9 +34,9 @@ export default function Footer({ supportEmail = 'supportwaraq.app@gmail.com', st
         <div className="wqf-top">
           <div className="wqf-brand">
             <a className="wqf-logo" href="#top" aria-label="Waraq home" onClick={scrollToId('top')}>
-              <img className="wqf-mark" src="/logo-full-dark.svg" alt="" aria-hidden="true" />
+              <img className="wqf-mark" src="/logo-footer-dark.svg" alt="" aria-hidden="true" />
             </a>
-            <p>Pakistan’s board exam prep app. AI tutor, past papers and live rankings, all free.</p>
+            <p>Sindh’s board exam prep app. AI tutor, past papers and live rankings, all free.</p>
             <span className="wqf-live"><i /><span><b>{studentsOnline.toLocaleString('en-US')}+</b> students studying right now</span></span>
           </div>
 

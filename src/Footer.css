@@ -26,7 +26,7 @@
 .wqf-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, 1.35fr) minmax(0, .8fr); gap: 40px clamp(24px, 3vw, 48px); }
 
 .wqf-logo { display: inline-flex; align-items: center; }
-.wqf-logo .wqf-mark { height: 84px; width: auto; display: block; flex: none; }
+.wqf-logo .wqf-mark { width: 300px; max-width: 100%; height: auto; display: block; flex: none; }
 .wqf-brand p { margin-top: 18px; max-width: 22em; font-size: 16px; line-height: 1.6; color: #B4B2DC; }
 
 .wqf-live { margin-top: 22px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid #2E2D63; border-radius: 99px; font-size: 14px; color: #B4B2DC; }
