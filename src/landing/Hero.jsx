@@ -159,7 +159,7 @@ export default function Hero({ subjects, onStart, signedIn }) {
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.2A9 9 0 1 0 16.5 20.8A7.3 7.3 0 0 1 16.5 3.2Z" fill="#3F34C9" /><polygon points="18.5,8.5 19.4,10.9 21.9,10.9 19.9,12.4 20.6,14.9 18.5,13.4 16.4,14.9 17.1,12.4 15.1,10.9 17.6,10.9" fill="#3F34C9" /></svg>
             Made for Pakistan
           </span>
-          <h1>Pakistan’s board exam prep, <mark>done right.</mark></h1>
+          <h1>Sindh’s board exam prep, <mark>done right.</mark></h1>
           <p className="lead">Chapters ranked by exam frequency, an AI tutor that actually explains things, and a live leaderboard against students across Sindh — all in one place.</p>
           <div className="cta-row">
             {/* WIRE: onStart opens your sign-up / sign-in screen. The label tracks
