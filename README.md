@@ -7,7 +7,7 @@
 
 <h1 align="center">WARAQ</h1>
 
-<p align="center"><b>Pakistan's board exam prep, done right.</b></p>
+<p align="center"><b>Sindh's board exam prep, done right.</b></p>
 
 <p align="center">
   Chapters ranked by exam frequency, an <b>Exam Coach</b> that builds your plan,<br>
@@ -101,14 +101,18 @@ Come back every day and keep the chain going.
 
 | | |
 | --- | --- |
-| **Frontend** | React + Vite, single-page app |
-| **Backend** | Vercel serverless functions in `api/` |
+| **Frontend** | React 19 + Vite, single-page app, code-split so the Exam Coach ships as its own chunk |
+| **Backend** | 9 serverless functions in `api/` (`/api/coach`, `/api/ai-chat`, `/api/ai-mcq`, `/api/save-quiz`, `/api/unsubscribe`, …) |
+| **Auth** | Every endpoint verifies the Firebase ID token server-side; Google sign-in only |
+| **Rate limiting** | Per-user quotas on AI routes, plus an hourly cap on Exam Coach sheets |
 | **AI** | Gemini on **Vertex AI** for the Exam Coach; Gemini (AI Studio) for the AI Tutor & MCQ practice |
 | **Agents** | Writer + Checker pair for question sheets, plus a nightly planning agent |
-| **Data** | **Google Cloud Firestore** with `firestore.rules` field whitelists |
-| **Auth** | Google sign-in via Firebase Auth |
-| **Cron** | Nightly agent 2:00 AM PKT · email reminders 6:00 PM PKT |
-| **Mail** | Reminder + unsubscribe emails |
+| **Timeouts** | Hard time budgets per agent step with a fallback path, so a slow model never hangs a request |
+| **Data** | **Google Cloud Firestore** — `firestore.rules` field whitelists, `createdAt == request.time`, no public write paths |
+| **Security** | CSP + `frame-ancestors 'none'` headers, verified-email gate on AI routes, admin allowlist on internal jobs |
+| **Cron** | 2 scheduled functions — nightly plan rebuild 2:00 AM PKT, email reminders 6:00 PM PKT |
+| **Mail** | Reminder + one-click unsubscribe emails |
+| **Testing** | 65 tests over the planner, sheet writer, reminders, nightly rules and coach agents |
 
 **Not a mockup. Deployed and working** → [waraq-web-ten.vercel.app](https://waraq-web-ten.vercel.app)
 
@@ -147,6 +151,6 @@ and are never committed.
 ---
 
 <p align="center">
-  <b>Start with the chapters that matter.</b><br>
-  <a href="https://waraq-web-ten.vercel.app">waraq-web-ten.vercel.app</a>
+  <a href="https://waraq-web-ten.vercel.app"><b>Start with the chapters that matter →</b></a><br>
+  <sub>waraq-web-ten.vercel.app · free, no card needed</sub>
 </p>
