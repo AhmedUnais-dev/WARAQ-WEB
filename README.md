@@ -1,7 +1,8 @@
 <p align="center">
-  <a href="https://waraq-web-ten.vercel.app">
-    <img src="public/logo-full.svg" width="150" alt="Waraq">
-  </a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-full-dark.svg">
+    <img src="public/logo-full.svg" width="168" alt="Waraq">
+  </picture>
 </p>
 
 <h1 align="center">WARAQ</h1>
@@ -9,7 +10,7 @@
 <p align="center"><b>Pakistan's board exam prep, done right.</b></p>
 
 <p align="center">
-  Chapters ranked by exam frequency, an AI tutor that actually explains things,<br>
+  Chapters ranked by exam frequency, an <b>Exam Coach</b> that actually does the work,<br>
   and a live leaderboard against students across Sindh — all in one place.
 </p>
 
@@ -20,9 +21,7 @@
     ·   Free, no card needed
 </p>
 
-<p align="center">
-  <i>Built for <b>Agents of Change — DevFest Pakistan 2026</b></i>
-</p>
+<p align="center"><i>Built for <b>Agents of Change — DevFest Pakistan 2026</b></i></p>
 
 ![Waraq landing page](assets/landing.png)
 
@@ -56,16 +55,50 @@ it wrote**.
 
 ## Everything else, in one place
 
-| | |
-| :---: | :---: |
-| ![Subjects](assets/subjects.png) | ![AI Tutor](assets/ai-tutor.png) |
-| **Subjects** — your syllabus ranked by exam frequency | **AI Tutor** — *a tutor who writes in your margin* |
-| ![Past papers](assets/past-papers.png) | ![Weak Spot Radar](assets/weak-spot-radar.png) |
-| **Past Papers** — *ten years of papers, read for you* | **Weak Spot Radar** — the chapters costing you marks |
-| ![Leaderboard](assets/leaderboard.png) | ![Streak](assets/streak.png) |
-| **Leaderboard** — *you're not studying alone* | **Daily Streak** — show up, keep the chain alive |
+### Dashboard
 
 ![Dashboard](assets/dashboard.png)
+
+Your whole prep in one screen — today's chapters, streak, points, and what the coach
+changed overnight.
+
+### Subjects
+
+![Subjects](assets/subjects.png)
+
+Your syllabus ranked by exam frequency, so you know which chapters actually show up
+on the paper.
+
+### AI Tutor
+
+![AI Tutor](assets/ai-tutor.png)
+
+A tutor who writes in your margin — explains the exact thing you're stuck on, in the
+moment, instead of dumping a wall of text.
+
+### Past Papers
+
+![Past Papers](assets/past-papers.png)
+
+Ten years of BSEK and BIEK papers, read for you and sorted by chapter.
+
+### Weak Spot Radar
+
+![Weak Spot Radar](assets/weak-spot-radar.png)
+
+The chapters quietly costing you marks — surfaced before the exam does.
+
+### Leaderboard
+
+![Leaderboard](assets/leaderboard.png)
+
+You're not studying alone. Live rankings against students across Sindh.
+
+### Daily Streak
+
+![Streak](assets/streak.png)
+
+Show up, keep the chain. Small daily reps beat one heroic night before the paper.
 
 ---
 
