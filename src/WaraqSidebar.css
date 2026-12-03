@@ -19,6 +19,9 @@
   --s-disp: 'Bricolage Grotesque', sans-serif;
   --s-sans: 'Instrument Sans', system-ui, sans-serif;
   --s-mono: 'IBM Plex Mono', monospace;
+  /* Full Waraq lockup. The wordmark is navy #0C2340 on light paper and white
+     on dark, so the file itself is swapped per theme (see the dark block). */
+  --wqs-logo: url('/logo-full.svg');
 }
 /* ---------- tokens (dark) ---------- */
 .wqs.wqs-dark,
@@ -36,6 +39,7 @@ body.dark-mode .wqs {
   --s-edge: #8b84ff;
   --s-hand: #b0aaff;
   --s-tgoff: rgba(255, 255, 255, 0.18);
+  --wqs-logo: url('/logo-full-dark.svg');
 }
 
 .wqs *,
@@ -102,36 +106,15 @@ body.dark-mode .wqs {
   display: flex;
   align-items: center;
   gap: 11px;
-  height: 44px;
-  margin-bottom: 6px;
+  margin-bottom: 12px;
 }
-.wqs-lg {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: var(--s-ink);
-  display: grid;
-  place-items: center;
+/* Full Waraq lockup, painted from --wqs-logo so each theme gets the matching
+   wordmark. Big enough that "WaRaq" reads as a word, not a smudge. */
+.wqs-mark {
+  width: 89px;
+  height: 76px;
   flex: none;
-}
-.wqs.wqs-dark .wqs-lg,
-[data-theme='dark'] .wqs .wqs-lg,
-[data-t='dark'] .wqs .wqs-lg,
-.dark .wqs .wqs-lg,
-body.dark-mode .wqs .wqs-lg {
-  background: var(--s-indigo);
-}
-/* Final Waraq leaf mark (public/logo-leaf.svg). Sits inside .wqs-lg, which
-   keeps its rounded plate so the collapsed rail still reads as a logo. */
-.wqs-lg .wqs-mark {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
-  display: block;
-}
-.wqs-wm {
-  font: 800 21px var(--s-disp);
-  letter-spacing: 0.01em;
+  background: var(--wqs-logo) center / contain no-repeat;
 }
 .wqs-fold {
   margin-left: auto;
@@ -507,6 +490,12 @@ body.dark-mode .wqs .wqs-mo {
 .wqs-c .wqs-brand {
   justify-content: center;
   position: relative;
+}
+/* Collapsed rail is 84px wide with 22px/12px padding — 50px of room.
+   Height follows the lockup's 3360x2876 ratio so it never letterboxes. */
+.wqs-c .wqs-mark {
+  width: 50px;
+  height: 43px;
 }
 .wqs-c .wqs-brand .wqs-fold {
   display: grid;

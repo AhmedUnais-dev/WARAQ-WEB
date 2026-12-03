@@ -188,10 +188,7 @@ export default function WaraqSidebar({
     <div className={'wqs' + (collapsed ? ' wqs-c' : '')}>
       <aside className="wqs-sb" aria-label="Sidebar">
         <div className="wqs-brand">
-          <div className="wqs-lg">
-            <img className="wqs-mark" src="/logo-leaf.svg" alt="" aria-hidden="true" />
-          </div>
-          <div className="wqs-wm">WARAQ</div>
+          <span className="wqs-mark" role="img" aria-label="Waraq" />
           <button
             type="button"
             className="wqs-fold"
