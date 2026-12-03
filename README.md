@@ -10,7 +10,7 @@
 <p align="center"><b>Pakistan's board exam prep, done right.</b></p>
 
 <p align="center">
-  Chapters ranked by exam frequency, an <b>Exam Coach</b> that actually does the work,<br>
+  Chapters ranked by exam frequency, an <b>Exam Coach</b> that builds your plan,<br>
   and a live leaderboard against students across Sindh — all in one place.
 </p>
 
@@ -29,10 +29,8 @@
 
 ## The Exam Coach — two agents, one paper
 
-Most study apps hand you a schedule and wish you luck. WARAQ's **Exam Coach** is an
-agent that does the work: it reads your past quizzes, decides what to study and what
-to skip, builds the timetable, then **writes a question sheet and checks every answer
-it wrote**.
+Tell the coach when your exam is. It builds your days, picks what to study and what
+to skip, then **writes a question sheet and checks every answer**.
 
 <p align="center"><b>A second agent re-solves each answer.</b> Bad ones are thrown out before you ever see them.</p>
 
@@ -53,28 +51,25 @@ it wrote**.
 
 ---
 
-## Everything else, in one place
+## Everything else
 
 ### Dashboard
 
 ![Dashboard](assets/dashboard.png)
 
-Your whole prep in one screen — today's chapters, streak, points, and what the coach
-changed overnight.
+Chapters, streak and points for today, plus whatever the coach changed overnight.
 
 ### Subjects
 
 ![Subjects](assets/subjects.png)
 
-Your syllabus ranked by exam frequency, so you know which chapters actually show up
-on the paper.
+The whole syllabus, sorted by how often each chapter turns up on the paper.
 
 ### AI Tutor
 
 ![AI Tutor](assets/ai-tutor.png)
 
-A tutor who writes in your margin — explains the exact thing you're stuck on, in the
-moment, instead of dumping a wall of text.
+A tutor who writes in your margin.
 
 ### Past Papers
 
@@ -86,19 +81,19 @@ Ten years of BSEK and BIEK papers, read for you and sorted by chapter.
 
 ![Weak Spot Radar](assets/weak-spot-radar.png)
 
-The chapters quietly costing you marks — surfaced before the exam does.
+The chapters that keep costing you marks.
 
 ### Leaderboard
 
 ![Leaderboard](assets/leaderboard.png)
 
-You're not studying alone. Live rankings against students across Sindh.
+See where you stand against students across Sindh.
 
 ### Daily Streak
 
 ![Streak](assets/streak.png)
 
-Show up, keep the chain. Small daily reps beat one heroic night before the paper.
+Come back every day and keep the chain going.
 
 ---
 
