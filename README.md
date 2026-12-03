@@ -102,7 +102,7 @@ Come back every day and keep the chain going.
 | | |
 | --- | --- |
 | **Frontend** | React 19 + Vite, single-page app, code-split so the Exam Coach ships as its own chunk |
-| **Backend** | 9 serverless functions in `api/` (`/api/coach`, `/api/ai-chat`, `/api/ai-mcq`, `/api/save-quiz`, `/api/unsubscribe`, …) |
+| **Backend** | Serverless functions in `api/` — `/api/coach`, `/api/ai-chat`, `/api/ai-mcq`, `/api/save-quiz`, `/api/unsubscribe`, plus 2 cron jobs |
 | **Auth** | Every endpoint verifies the Firebase ID token server-side; Google sign-in only |
 | **Rate limiting** | Per-user quotas on AI routes, plus an hourly cap on Exam Coach sheets |
 | **AI** | Gemini on **Vertex AI** for the Exam Coach; Gemini (AI Studio) for the AI Tutor & MCQ practice |
