@@ -34,9 +34,8 @@ export default function Footer({ supportEmail = 'supportwaraq.app@gmail.com', st
         <div className="wqf-top">
           <div className="wqf-brand">
             <a className="wqf-logo" href="#top" aria-label="Waraq home" onClick={scrollToId('top')}>
-              WAR
-              <svg viewBox="0 0 28 22" aria-hidden="true"><polygon points="10,22 19,4 28,22" fill="#9B8DFF" /><polygon points="0,22 9,6 18,22" fill="#6E63F5" /></svg>
-              Q
+              <img className="wqf-mark" src="/logo-leaf.svg" alt="" aria-hidden="true" />
+              WARAQ
             </a>
             <p>Pakistan’s board exam prep app. AI tutor, past papers and live rankings, all free.</p>
             <span className="wqf-live"><i /><span><b>{studentsOnline.toLocaleString('en-US')}+</b> students studying right now</span></span>

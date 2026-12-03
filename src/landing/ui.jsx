@@ -23,9 +23,8 @@ export function Stag({ left, right }) {
 export function Logo({ onClick }) {
   return (
     <a className="logo" href="#top" aria-label="Waraq home" onClick={onClick}>
-      WAR
-      <svg viewBox="0 0 28 22" aria-hidden="true"><polygon points="10,22 19,4 28,22" fill="#7C6BF2" /><polygon points="0,22 9,6 18,22" fill="#3F34C9" /></svg>
-      Q
+      <img className="logo-mark" src="/logo-leaf.svg" alt="" aria-hidden="true" />
+      WARAQ
     </a>
   );
 }

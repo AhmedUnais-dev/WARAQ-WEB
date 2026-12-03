@@ -23,8 +23,8 @@
 .wql .mono{font-family:var(--mono)}
 .wql main{overflow-x:clip}
 .wql{overflow-x:clip}
-.wql .logo{display:inline-flex;align-items:baseline;font-weight:700;font-size:22px;line-height:1;letter-spacing:.16em;color:#1E1B5E}
-.wql .logo svg{height:.74em;width:auto;margin:0 .1em 0 .02em}
+.wql .logo{display:inline-flex;align-items:center;font-weight:700;font-size:22px;line-height:1;letter-spacing:.16em;color:#1E1B5E}
+.wql .logo .logo-mark{width:1.45em;height:1.45em;object-fit:contain;display:block;flex:none;margin-right:.36em}
 .wql .nav{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
 .wql .nav-in{height:72px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .wql .nav-r{display:flex;align-items:center;gap:clamp(16px,3vw,36px)}

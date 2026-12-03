@@ -189,9 +189,7 @@ export default function WaraqSidebar({
       <aside className="wqs-sb" aria-label="Sidebar">
         <div className="wqs-brand">
           <div className="wqs-lg">
-            <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 18l5-9 3 5 3-6 7 10z" fill="#fff" />
-            </svg>
+            <img className="wqs-mark" src="/logo-leaf.svg" alt="" aria-hidden="true" />
           </div>
           <div className="wqs-wm">WARAQ</div>
           <button

@@ -121,6 +121,14 @@ body.dark-mode .wqs {
 body.dark-mode .wqs .wqs-lg {
   background: var(--s-indigo);
 }
+/* Final Waraq leaf mark (public/logo-leaf.svg). Sits inside .wqs-lg, which
+   keeps its rounded plate so the collapsed rail still reads as a logo. */
+.wqs-lg .wqs-mark {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
 .wqs-wm {
   font: 800 21px var(--s-disp);
   letter-spacing: 0.01em;
