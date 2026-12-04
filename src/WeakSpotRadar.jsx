@@ -268,12 +268,14 @@ export default function WeakSpotRadar({ user, onNavigate }) {
       <div className="card rcard">
         {loadError ? (
           <div className="empty">Couldn't load your quiz history — check your connection and try again.</div>
-        ) : history.length >= 3 && axes.length >= 3 ? (
+        ) : axes.length >= 3 ? (
+          // A brand-new account sees its own empty radar (every axis "not
+          // started") instead of a placeholder — the shape fills in per quiz.
           <Radar axes={axes} k={k} hover={hover} setHover={setHover} />
         ) : (
-          <div className="empty">Take at least 3 quizzes to see your radar chart.</div>
+          <div className="empty">Pick your subjects to see your radar chart.</div>
         )}
-        {!loadError && history.length >= 3 && (
+        {!loadError && axes.length >= 3 && (
           <div className="legend">Red ring = <b>50%</b>. Hover a subject to find it.</div>
         )}
         {isEmpty && !loadError && (
