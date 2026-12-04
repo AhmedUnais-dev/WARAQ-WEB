@@ -6,6 +6,7 @@ import { saveQuizResult, getAuthIdToken, getSharedPool, backfillSharedPool, getU
 import { timeoutSignal } from "./timeoutSignal";
 import { MCQ_POOL } from "./mcqPool";
 import MascotLoader from "./MascotLoader";
+import { getJob, subscribeJob, startJob, patchJob, consumeJob, clearJob } from "./mcqJob";
 import "./MCQPractice.css";
 
 const STREAMS = THEME_STREAMS.map((id) => {
@@ -433,6 +434,52 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
     return () => clearInterval(id);
   }, [step, genDone, genTotal]);
 
+  // Adopt a run that outlived an unmount (the student opened another tab while
+  // the questions were still being written). Runs once, on mount.
+  useEffect(() => {
+    const adopt = (j) => {
+      if (!j || !j.params) return false;
+      if (j.status === 'error') return false; // a dead run must not reopen a loading screen
+      const p = j.params;
+      setSelectedClass(p.classId);
+      setSelectedSubject(p.subject);
+      setSelectedDifficulty(p.difficulty);
+      setSelectedCount(p.count);
+      if (j.status === 'ready' && j.questions?.length) {
+        setQuestions(j.questions);
+        setShortfall(j.shortfall || 0);
+        setGenProgress(100);
+        setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(QUESTION_SECONDS);
+        setStep("quiz");
+        return true;
+      }
+      setGenTotal(j.genTotal || p.count || 0);
+      setGenDone(j.genDone || 0);
+      setGenText(j.genText || "Still writing your questions…");
+      setGenProgress(j.progress || 0);
+      setStep("generating");
+      return j.status === 'ready';
+    };
+
+    const j = getJob();
+    if (j && j.uid && user?.uid && j.uid !== user.uid) clearJob();
+    else if (adopt(j)) consumeJob();
+    // Progress from the old (now unmounted) component keeps arriving here.
+    return subscribeJob((next) => {
+      if (!next) return;
+      if (next.status === 'ready' && next.questions?.length) {
+        adopt(next);
+        consumeJob();
+        return;
+      }
+      if (next.status === 'running') {
+        setGenDone(next.genDone || 0);
+        setGenTotal(next.genTotal || next.params?.count || 0);
+        if (next.genText) setGenText(next.genText);
+      }
+    });
+  }, [user?.uid]);
+
   const startQuiz = async (count) => {
     const numQ = count ?? selectedCount;
     // Run-scoped cancel token: cancelRef alone was reset by the NEXT startQuiz,
@@ -448,6 +495,14 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
     setGenProgress(0);
     setGenDone(0);
     setGenTotal(numQ);
+    // Publish the run so a tab switch does not throw the work away.
+    startJob({
+      uid: user?.uid,
+      params: { classId: selectedClass, subject: selectedSubject, difficulty: selectedDifficulty, count: numQ, board: user?.board || "BSEK" },
+      genTotal: numQ,
+      genDone: 0,
+      genText: `Contacting ${MCQ_MODELS[selectedModel]?.name || "AI"}…`,
+    });
     setGenText(`Contacting ${MCQ_MODELS[selectedModel]?.name || "AI"}…`);
     const chapters = getChaptersForSubject(selectedSubject, selectedClass);
     const noChapters = !chapters || chapters.length === 0;
@@ -495,6 +550,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
             q.chapter = ch.name;
             generated.push(q);
             setGenDone(generated.length);
+            patchJob({ genDone: generated.length });
             // No rememberSeen here — questions are only marked seen when they
             // are actually served (nextQuestion), so cancelling a generation
             // no longer burns them out of the rotation forever.
@@ -507,8 +563,12 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
           }
         }
         setGenText(`Writing question ${Math.min(i + BATCH, numQ)} of ${numQ}…`);
+        patchJob({ genText: `Writing question ${Math.min(i + BATCH, numQ)} of ${numQ}…` });
       }
-      if (sawRateLimit) setGenText("AI rate limit hit — finishing from the question bank…");
+      if (sawRateLimit) {
+        setGenText("AI rate limit hit — finishing from the question bank…");
+        patchJob({ genText: "AI rate limit hit — finishing from the question bank…" });
+      }
 
       // Self-dedup: questions inside one parallel batch can't see each other
       // in the avoid list (they resolve together), so the AI can still hand
@@ -527,6 +587,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
 
       if (generated.length < numQ) {
         setGenText("Topping up from the question bank…");
+        patchJob({ genText: "Topping up from the question bank…" });
         const poolQs = await poolPromise; // usually already resolved by now
         if (cancelled()) return; // the await above is another yield point
         const available = poolQs.filter((q) => !genTexts.has(normText(q.question)));
@@ -547,6 +608,7 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
         setGenError(sawRateLimit
           ? "You've hit the AI rate limit and the question bank is empty for this subject/class. Try again in a minute."
           : `Couldn't get any ${selectedSubject} questions for Class ${selectedClass}. Check your connection and try again.`);
+        clearJob();
         setStep("count");
         return;
       }
@@ -560,19 +622,23 @@ export default function MCQPractice({ user, onNavigate, onHome, onUserUpdate }) 
       if (cancelled()) return; // cancelled during the celebration — don't swap into a dead quiz
 
       const served = Math.min(numQ, generated.length);
+      const ready = pickRandom(generated.map(shuffleOptions), served);
       setShortfall(numQ - served);
-      setQuestions(pickRandom(generated.map(shuffleOptions), served));
+      // Keep the finished quiz in the job so a remount can show it.
+      patchJob({ status: 'ready', progress: 100, questions: ready, shortfall: numQ - served });
+      setQuestions(ready);
       setCurrent(0); setScore(0); setSelected(null); setAnswers([]); setTimeLeft(QUESTION_SECONDS);
       setStep("quiz");
     } catch (err) {
       if (cancelled()) return;
       console.error("[MCQPractice] startQuiz failed:", err?.code || err?.message || err);
       setGenError("Something went wrong while writing your questions. Check your connection and try again.");
+      clearJob();
       setStep("count");
     }
   };
 
-  const cancelGeneration = () => { cancelRef.current = true; setStep("count"); };
+  const cancelGeneration = () => { cancelRef.current = true; clearJob(); setStep("count"); };
 
   const persistResult = async (uid, finalScore, earnedPoints) => {
     setSaveStatus("saving");

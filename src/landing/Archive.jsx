@@ -31,9 +31,9 @@ function Dots({ pct }) {
 
 /**
  * Sheet 04: topics grouped Hot / Medium / Low by exam frequency.
- * Props: topics = { key: { label, items: [[topic, pct], ...] } }, sample (show the sample-data note)
+ * Props: topics = { key: { label, items: [[topic, pct], ...] } }
  */
-export default function Archive({ topics, sample }) {
+export default function Archive({ topics }) {
   const keys = Object.keys(topics);
   const [subject, setSubject] = useState(keys.includes('maths') ? 'maths' : keys[0]);
   const [playedFor, setPlayedFor] = useState(null); // subject the entrance animation last ran for
@@ -61,7 +61,7 @@ export default function Archive({ topics, sample }) {
         <Reveal className="arch-top">
           <div>
             <Stag left="Sheet 04" right="The archive" />
-            <h3 className="h2" style={{ maxWidth: '13em' }}>Ten years of papers, read for you.</h3>
+            <h3 className="h2" style={{ maxWidth: '13em' }}>The chapters exams actually ask about.</h3>
             <p className="sub">Every chapter’s topics, ranked by how often BSEK and BIEK papers ask them.</p>
           </div>
           <div className="chips" role="group" aria-label="Subject">
@@ -99,8 +99,8 @@ export default function Archive({ topics, sample }) {
           </div>
         </div>
 
-        {/* WIRE: pass real figures through the `data.topics` prop, then set sample={false} on <Landing> to hide this note */}
-        {sample && <p className="tp-note">Sample data for this preview. Real frequencies come from past-paper tagging.</p>}
+        {/* The old "Sample data for this preview…" note is gone: the landing page
+            should not advertise its own figures as a preview. */}
       </div>
     </section>
   );
