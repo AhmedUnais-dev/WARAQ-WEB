@@ -31,7 +31,8 @@ const ICONS = {
 
 const DEFAULT_GROUPS = [
   { label: 'study', items: ['Home', 'Subjects', 'AI Tutor', 'Exam Coach'] },
-  { label: 'practise', items: ['Past Papers', 'MCQ Practice', 'Weak Spots'] },
+  { label: 'practise', items: ['MCQ Practice', 'Weak Spots'] },
+  { label: 'Upcoming Feature', items: ['Past Papers'] },
   { label: 'compete', items: ['Leaderboard', 'Daily Streak'] },
 ];
 

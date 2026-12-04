@@ -23,6 +23,54 @@
 
 .pastpapers-page * { box-sizing: border-box; }
 
+.pp-update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 108px;
+  margin: 0 0 20px;
+  padding: 16px 20px 16px 22px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-left: 4px solid var(--primary);
+  border-radius: 14px;
+  background-color: var(--primary-soft);
+  background-image: radial-gradient(color-mix(in srgb, var(--primary) 11%, transparent) 1px, transparent 1px);
+  background-position: right 12px top 12px;
+  background-size: 14px 14px;
+}
+.pp-update-copy { max-width: 510px; }
+.pp-update-kicker {
+  display: inline-block;
+  margin-bottom: 5px;
+  color: var(--primary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+.pp-update-copy p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.pp-update-worker {
+  width: 112px;
+  min-width: 96px;
+  height: 92px;
+  overflow: visible;
+  animation: pp-worker-bob 3.2s ease-in-out infinite;
+}
+.pp-worker-plan { transform-box: fill-box; transform-origin: center; animation: pp-plan-wiggle 3.2s ease-in-out infinite; }
+@keyframes pp-worker-bob { 0%, 100% { transform: translateY(1px) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1deg); } }
+@keyframes pp-plan-wiggle { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pp-update-worker, .pp-worker-plan { animation: none; }
+}
+
 /* ---------- Top bar ---------- */
 .pp-topbar {
   display: flex;
@@ -241,6 +289,7 @@
 
 @media (max-width: 640px) {
   .pastpapers-page { padding: 16px 14px 50px; }
+  .pp-update-banner { min-height: 96px; padding: 14px 16px 14px 18px; }
   .pp-controls { flex-direction: column; align-items: flex-start; }
   .pp-paper-row { padding-left: 16px; gap: 10px; }
   .pp-subject-header { padding: 14px 16px; }
@@ -249,6 +298,9 @@
 }
 
 @media (max-width: 480px) {
+  .pp-update-banner { gap: 8px; padding: 12px 13px 12px 15px; }
+  .pp-update-copy p { font-size: 0.8rem; }
+  .pp-update-worker { width: 78px; min-width: 72px; height: 68px; }
   .pp-topbar { flex-wrap: wrap; gap: 10px; }
   .pp-page-title { font-size: 0.9rem; }
   .pp-filters { flex-wrap: wrap; }

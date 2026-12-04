@@ -183,6 +183,28 @@ export default function PastPapers({ user }) {
 
   return (
     <>
+      <section className="pp-update-banner" aria-label="Past Papers update">
+        <div className="pp-update-copy">
+          <span className="pp-update-kicker">A little more polish</span>
+          <p>We’re refining Past Papers to make your exam preparation even better. Updates are on the way.</p>
+        </div>
+        <svg className="pp-update-worker" viewBox="0 0 128 104" role="img" aria-label="A construction worker holding a blueprint">
+          <g className="pp-worker-figure" stroke="#26235f" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M42 93h44" fill="none" />
+            <path d="M52 75v18m25-18v18" fill="none" />
+            <path d="M43 47c0-12 9-21 21-21s21 9 21 21v28H43z" fill="#fffdf7" />
+            <circle cx="64" cy="43" r="17" fill="#f6c9a5" />
+            <path d="M45 38c1-11 9-18 19-18s18 7 19 18H45z" fill="#ffd84d" />
+            <path d="M40 39h48" fill="none" />
+            <path d="M49 70 37 58m42 12 13-12" fill="none" />
+            <path className="pp-worker-plan" d="m45 55 38 2-2 22-38-2z" fill="#dfe7ff" />
+            <path className="pp-worker-plan" d="m51 62 8 1m-8 5 19 1m-19 5 13 1" fill="none" stroke="#6259d8" strokeWidth="2" />
+            <path d="M58 42h.1m12 0h.1" fill="none" strokeWidth="4" />
+            <path d="M60 49q4 3 8 0" fill="none" strokeWidth="2.5" />
+          </g>
+        </svg>
+      </section>
+
       {/* Board tabs + count */}
       <div className="ppf">
         <div className="seg">
