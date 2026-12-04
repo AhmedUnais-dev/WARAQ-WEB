@@ -4,6 +4,7 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendEmailVerification,
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
@@ -152,7 +153,56 @@ export async function signUp(email, password, profile) {
   
   await batch.commit();
   invalidateCache(profileKey(cred.user.uid));
+
+  // Prove the address is real. Firebase accepts any well-formed signup, so
+  // without this link "Qwerty@gmail.com" is as valid as a real inbox. A failed
+  // send must not undo a successful signup — the verify screen can resend.
+  await sendVerificationEmailTo(cred.user);
   return cred.user;
+}
+
+/**
+ * Mail the verification link, returning the student to this app afterwards.
+ * Firebase requires the continue URL's domain to be authorised; localhost and
+ * the deployed domain already are. Never throws — callers treat it as best
+ * effort and the verify screen can resend.
+ */
+async function sendVerificationEmailTo(user) {
+  const settings = typeof window !== "undefined" ? { url: window.location.origin } : undefined;
+  try {
+    await sendEmailVerification(user, settings);
+    return true;
+  } catch (err) {
+    console.warn("[WARAQ] verification email failed (account still created):", err?.code || err?.message || err);
+    return false;
+  }
+}
+
+/**
+ * Re-send the verification link for the signed-in account.
+ */
+export async function sendVerificationEmail() {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in again to verify your email.");
+  if (user.emailVerified) return;
+  const sent = await sendVerificationEmailTo(user);
+  if (!sent) throw new Error("We couldn't send the verification email. Try again in a moment.");
+}
+
+/**
+ * Pull the latest token/user and report whether the address is now verified.
+ * Clicking the link in another tab does not refresh this session by itself.
+ */
+export async function refreshAuthUser() {
+  const user = auth.currentUser;
+  if (!user) return null;
+  try {
+    await user.reload();
+  } catch (err) {
+    console.warn("[WARAQ] auth reload failed:", err?.code || err?.message || err);
+  }
+  await user.getIdToken(true).catch(() => {});
+  return auth.currentUser;
 }
 
 /**

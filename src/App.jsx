@@ -7,7 +7,18 @@ import MobileAppShell from "./MobileAppShell";
 import { useIsMobile } from "./useIsMobile";
 import Onboarding from "./Onboarding";
 import PrivacyPolicy from "./PrivacyPolicy";
-import { listenAuth, getUserProfile, updateUserProfile, logOut, ensurePublicProfile, handleAuthRedirect } from "./firebase";
+import VerifyEmail from "./VerifyEmail";
+import { needsEmailVerification } from "./authGate";
+import {
+  listenAuth,
+  getUserProfile,
+  updateUserProfile,
+  logOut,
+  ensurePublicProfile,
+  handleAuthRedirect,
+  sendVerificationEmail,
+  refreshAuthUser,
+} from "./firebase";
 
 function needsOnboarding(profile) {
   if (!profile) return false;
@@ -83,6 +94,9 @@ export default function App() {
   const [showPrivacy, setShowPrivacy] = useState(false); // footer /privacy link
   const expectedUidRef = useRef(null);
   const sessionEndingRef = useRef(false); // true only while an explicit logout runs
+  // Where the auth listener should land after a deliberate logout ("use a
+  // different email" goes straight back to the sign-up screen).
+  const logoutTargetRef = useRef("landing");
   const profileLoadRef = useRef(new Map()); // Track in-flight loads per UID
   const mobile = useIsMobile();
 
@@ -161,7 +175,8 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
         setAuthNotice(wasSignedIn && !explicitLogout
           ? "You've been signed out — this browser cleared the session (or it expired). Sign in again to continue."
           : "");
-        setScreen("landing");
+        setScreen(logoutTargetRef.current);
+        logoutTargetRef.current = "landing";
         return;
       }
       const uid = firebaseUser.uid;
@@ -169,6 +184,15 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
       sessionEndingRef.current = false; // a fresh sign-in clears any stale logout flag
       setAuthNotice("");
       setUser(fallbackProfile(firebaseUser));
+
+      // A password signup can type any well-formed address, so the account is
+      // kept on the verify screen until the student opens the emailed link.
+      // No Firestore reads happen for an unproven address.
+      if (needsEmailVerification(firebaseUser)) {
+        setScreen("verify");
+        return;
+      }
+
       setScreen("landing");
       beginProfileLoad(uid, firebaseUser);
     });
@@ -246,6 +270,28 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
     try { await logOut(); } catch { /* ignore */ }
   };
 
+  // ── Email verification ────────────────────────────────────────────────────
+  const handleVerifyResend = () => sendVerificationEmail();
+
+  const handleVerifyCheck = async () => {
+    const fresh = await refreshAuthUser();
+    if (!fresh) return false;
+    if (needsEmailVerification(fresh)) return false;
+    expectedUidRef.current = fresh.uid;
+    setUser((prev) => ({ ...(prev || {}), uid: fresh.uid, email: fresh.email }));
+    setScreen("landing");
+    beginProfileLoad(fresh.uid, fresh);
+    return true;
+  };
+
+  // "Wrong address?" — sign out and go straight back to sign-up.
+  const handleUseDifferentEmail = async () => {
+    logoutTargetRef.current = "auth";
+    setAuthMode("signup");
+    setAuthNotice("");
+    await handleLogout();
+  };
+
   const handleOnboarding = async (profile) => {
     await updateUserProfile(profile.uid, {
       name: profile.name,
@@ -266,6 +312,15 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
   let view;
   if (screen === "loading") view = <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui" }}><div style={{ fontSize: 14, color: "#6B7280" }}>Loading...</div></div>;
   else if (screen === "auth") view = <Auth mode={authMode} onBack={() => setScreen("landing")} onSubmit={handleAuthSubmit} onSwitchMode={switchAuthMode} />;
+  else if (screen === "verify" && user) view = (
+    <VerifyEmail
+      email={user.email}
+      onResend={handleVerifyResend}
+      onCheck={handleVerifyCheck}
+      onLogout={handleLogout}
+      onBack={handleUseDifferentEmail}
+    />
+  );
   else if (screen === "onboarding" && user) view = <Onboarding user={user} onSubmit={handleOnboarding} />;
   else if (screen === "dashboard" && user) {
     const shellProps = { user, onLogout: handleLogout, onGoHome: () => setScreen("landing"), onUserUpdate: (p) => setUser((prev) => ({ ...prev, ...p })) };
