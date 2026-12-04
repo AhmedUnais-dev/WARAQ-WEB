@@ -55,7 +55,21 @@ export function hasSkippedEmailVerification(uid) {
   }
 }
 
-/** The gate the app actually applies: needs proof AND has not skipped it. */
+/**
+ * Master switch for asking for proof at sign-in.
+ *
+ * OFF (owner's call): accounts go straight into the app. The junk-address
+ * rejection in emailCheck.js still runs at signup, so obvious mash like
+ * "gajhdhjhvg@gmail.com" is refused — that is the only lock left for now.
+ * The verification link is still mailed on signup, so opening it still unlocks
+ * the AI features (whose endpoints keep requiring a verified email).
+ *
+ * Turn this back on once mail delivery is confirmed working.
+ */
+export const EMAIL_VERIFICATION_GATE = false;
+
+/** The gate the app actually applies: enabled, needs proof, and not skipped. */
 export function shouldGateOnVerification(user) {
+  if (!EMAIL_VERIFICATION_GATE) return false;
   return needsEmailVerification(user) && !hasSkippedEmailVerification(user?.uid);
 }

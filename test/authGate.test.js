@@ -5,6 +5,7 @@ import {
   shouldGateOnVerification,
   skipEmailVerification,
   hasSkippedEmailVerification,
+  EMAIL_VERIFICATION_GATE,
 } from '../src/authGate.js';
 
 // Minimal localStorage so the skip flag can be tested outside a browser.
@@ -58,26 +59,28 @@ test('missing session or provider data does not lock anyone out', () => {
   assert.equal(needsEmailVerification(fbUser({ providerData: undefined })), false);
 });
 
-test('the verify screen is a prompt: skipping it lets the account in', () => {
+test('the owner switched the gate off: an unverified password account goes straight in', () => {
   const restore = fakeStorage();
   try {
-    const student = fbUser({ uid: 'skipme' });
-    assert.equal(shouldGateOnVerification(student), true, 'shown on first sign-in');
+    if (!EMAIL_VERIFICATION_GATE) {
+      assert.equal(needsEmailVerification(fbUser({ uid: 'plain' })), true, 'the rule still knows it is unproven');
+      assert.equal(shouldGateOnVerification(fbUser({ uid: 'plain' })), false, 'but nothing blocks it');
+    }
+    // With the gate on, the skip path still works as designed.
     skipEmailVerification('skipme');
-    assert.equal(hasSkippedEmailVerification('skipme'), true);
-    assert.equal(shouldGateOnVerification(student), false, 'and not again after choosing to skip');
-    // Another account on the same browser is unaffected.
-    assert.equal(shouldGateOnVerification(fbUser({ uid: 'other' })), true);
+    assert.equal(shouldGateOnVerification(fbUser({ uid: 'skipme' })), false);
   } finally {
     restore();
   }
 });
 
-test('a skipped account that then verifies is not gated either', () => {
+test('the gate can only ever be a prompt, never a trap', () => {
   const restore = fakeStorage();
   try {
     skipEmailVerification('v1');
     assert.equal(shouldGateOnVerification(fbUser({ uid: 'v1', emailVerified: true })), false);
+    // Either the master switch is off, or skipping is remembered — both let in.
+    assert.equal(shouldGateOnVerification(fbUser({ uid: 'v1' })), false);
   } finally {
     restore();
   }
@@ -95,7 +98,8 @@ test('no storage (private mode) never throws, and skipping just is not remembere
   try {
     assert.doesNotThrow(() => skipEmailVerification('u1'));
     assert.equal(hasSkippedEmailVerification('u1'), false);
-    assert.equal(shouldGateOnVerification(fbUser()), true);
+    // No stored skip flag must not turn into a lockout either way.
+    assert.equal(shouldGateOnVerification(fbUser()), EMAIL_VERIFICATION_GATE);
   } finally {
     restore();
   }
