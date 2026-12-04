@@ -1,6 +1,7 @@
 // src/Auth.jsx — Sign up / Sign in with Firebase Auth
 import { useEffect, useRef, useState } from "react";
 import { T, STREAMS, btnPrimary } from "./theme";
+import { emailProblem } from "./emailCheck";
 import { signUp, signIn, signInWithGoogle } from "./firebase";
 import PrivacyPolicy from "./PrivacyPolicy";
 
@@ -79,8 +80,10 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
     const e = {};
     if (isSignUp && !name.trim()) e.name = "Enter your full name";
     else if (isSignUp && name.trim().length > 100) e.name = "Name must be under 100 characters";
-    if (!email.trim()) e.email = "Enter your email";
-    else if (email.trim().length > 254) e.email = "Email must be under 254 characters";
+    // Firebase and the browser both accept any well-formed address, so an
+    // obvious keyboard mash used to sign up fine. Check it here instead.
+    const emailMsg = emailProblem(email);
+    if (emailMsg) e.email = emailMsg;
     if (!pass.trim()) e.pass = "Enter a password";
     else if (pass.length < 8) e.pass = "Password must be at least 8 characters";
     if (isSignUp && !school.trim()) e.school = "Enter your school name";
@@ -134,7 +137,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: 360, margin: "auto", background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 28, touchAction: "manipulation" }}>
+      <div style={{ width: "100%", maxWidth: 420, margin: "auto", background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 30, touchAction: "manipulation" }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <img src="/logo.svg" alt="WARAQ" style={{ height: 34, width: "auto", display: "block", margin: "0 auto 10px" }} />
           <div style={{ fontSize: 16, fontWeight: 700, color: T.text }}>{isSignUp ? "Create your account" : "Welcome back"}</div>
@@ -231,9 +234,12 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
           By continuing, you agree to our <span style={{ color: T.primary, cursor: "pointer", fontWeight: 600 }} onClick={() => setShowPrivacy(true)}>Privacy Policy</span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0" }}>
+        {/* Section label sits above the Google button, as requested. */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "20px 0 10px" }}>
           <div style={{ flex: 1, height: 1, background: T.border }} />
-          <div style={{ fontSize: 11, color: T.muted }}>or</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.sub, letterSpacing: 0.2, whiteSpace: "nowrap" }}>
+            {isSignUp ? "Sign up with Google" : "Sign in with Google"}
+          </div>
           <div style={{ flex: 1, height: 1, background: T.border }} />
         </div>
 
@@ -280,19 +286,20 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
           }}
           style={{
             width: "100%",
-            minHeight: 46,
-            padding: "12px 0",
-            borderRadius: 8,
-            border: `1px solid ${T.border}`,
+            minHeight: 58,
+            padding: "15px 0",
+            borderRadius: 10,
+            border: `1.5px solid ${T.border}`,
             background: "#FFFFFF",
             color: T.text,
-            fontSize: 13,
-            fontWeight: 600,
+            fontSize: 15,
+            fontWeight: 700,
+            boxShadow: "0 1px 2px rgba(17, 17, 34, 0.06)",
             cursor: googleLoading ? "not-allowed" : "pointer",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            gap: 8,
+            gap: 10,
             marginTop: 6,
             position: "relative",
             zIndex: 2,
@@ -303,12 +310,14 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
             WebkitTapHighlightColor: "transparent",
           }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
             <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
           </svg>
+          {/* The heading above already says "Sign in with Google"; repeating it
+              inside the button read as a duplicate. */}
           {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
         </button>
 
