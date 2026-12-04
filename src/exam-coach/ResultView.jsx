@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PlanTab } from './PlanTab.jsx';
 import { SkipTab } from './SkipTab.jsx';
 import { SheetTab } from './SheetTab.jsx';
 import { LogTab } from './LogTab.jsx';
+import PaperPdfBuilder from './PaperPdfBuilder.jsx';
 
 const TABS = [
   ['plan', 'Plan'],
@@ -64,16 +65,50 @@ function Summary({ plan, sheet }) {
   );
 }
 
-export function ResultView({ plan, sheet, user, grade, events, overnight, onOvernight, onReset, footerNote }) {
-  const [tab, setTab] = useState('plan');
-  const [ticked, setTicked] = useState(() => new Set());
-  const toggleTick = (id) =>
-    setTicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+export function ResultView({
+  plan,
+  sheet,
+  user,
+  grade,
+  events,
+  overnight,
+  onOvernight,
+  onReset,
+  footerNote,
+  viewState,
+  onViewChange,
+  paperMetadata,
+  pdfBlob,
+  pdfError,
+  onPdfReady,
+  onPdfError,
+}) {
+  // A restored tab name could predate a rename — fall back to Plan.
+  const [tab, setTab] = useState(() =>
+    TABS.some(([id]) => id === viewState?.tab) ? viewState.tab : 'plan',
+  );
+  const [ticked, setTicked] = useState(() => new Set(viewState?.ticked || []));
+  const [dayNo, setDayNo] = useState(viewState?.dayNo || 1);
+  const pdfPaperProps = useMemo(
+    () => paperMetadata ? { ...paperMetadata, sheet } : null,
+    [paperMetadata, sheet],
+  );
+  const saveView = (next) => onViewChange?.(next);
+  const selectTab = (nextTab) => {
+    setTab(nextTab);
+    saveView({ tab: nextTab, ticked: [...ticked], dayNo });
+  };
+  const selectDay = (nextDay) => {
+    setDayNo(nextDay);
+    saveView({ tab, ticked: [...ticked], dayNo: nextDay });
+  };
+  const toggleTick = (id) => {
+    const next = new Set(ticked);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setTicked(next);
+    saveView({ tab, ticked: [...next], dayNo });
+  };
 
   const subjectNames = plan.bySubject.map((s) => s.name).join(', ');
   return (
@@ -98,18 +133,32 @@ export function ResultView({ plan, sheet, user, grade, events, overnight, onOver
             role="tab"
             aria-selected={tab === id}
             className={tab === id ? 'is-on' : ''}
-            onClick={() => setTab(id)}
+            onClick={() => selectTab(id)}
           >
             {label}
           </button>
         ))}
       </div>
       <div className="xc-fade" key={tab} role="tabpanel">
-        {tab === 'plan' && <PlanTab plan={plan} ticked={ticked} onTick={toggleTick} />}
+        {tab === 'plan' && <PlanTab plan={plan} ticked={ticked} onTick={toggleTick} dayNo={dayNo} onDayChange={selectDay} />}
         {tab === 'skip' && <SkipTab plan={plan} />}
-        {tab === 'sheet' && <SheetTab plan={plan} sheet={sheet} user={user} grade={grade} footerNote={footerNote} />}
+        {tab === 'sheet' && (
+          <SheetTab
+            plan={plan}
+            sheet={sheet}
+            user={user}
+            grade={grade}
+            footerNote={footerNote}
+            paperMetadata={paperMetadata}
+            pdfBlob={pdfBlob}
+            pdfError={pdfError}
+          />
+        )}
         {tab === 'log' && <LogTab events={events} overnight={overnight} onOvernight={onOvernight} />}
       </div>
+      {pdfPaperProps && !pdfBlob && !pdfError && (
+        <PaperPdfBuilder paperProps={pdfPaperProps} onReady={onPdfReady} onError={onPdfError} />
+      )}
     </>
   );
 }

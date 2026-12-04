@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { formatClock } from './planner.js';
 import { CheckIcon } from './icons.jsx';
 
@@ -97,8 +96,7 @@ function Checklist({ day, ticked, onTick }) {
   );
 }
 
-export function PlanTab({ plan, ticked, onTick }) {
-  const [dayNo, setDayNo] = useState(1);
+export function PlanTab({ plan, ticked, onTick, dayNo = 1, onDayChange }) {
   const day = plan.days.find((d) => d.n === dayNo) ?? plan.days[0];
   const notToday = [...plan.skim].sort((a, b) => a.priority - b.priority).slice(0, 2);
   return (
@@ -111,7 +109,7 @@ export function PlanTab({ plan, ticked, onTick }) {
               type="button"
               className={`xc-day${d.n === day.n ? ' is-on' : ''}`}
               aria-pressed={d.n === day.n}
-              onClick={() => setDayNo(d.n)}
+              onClick={() => onDayChange?.(d.n)}
             >
               <b>{d.kind === 'final' ? 'Final day' : `Day ${d.n}`}</b>
               <span>{d.focus}</span>

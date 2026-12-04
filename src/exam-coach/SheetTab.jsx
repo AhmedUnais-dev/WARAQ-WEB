@@ -1,29 +1,32 @@
 import { useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Paper } from './Paper.jsx';
-import { paperCode } from './sheet.js';
+import { buildPaperMetadata } from './paperMetadata.js';
 import { DownloadIcon } from './icons.jsx';
 
 const PRINT_ROOT_ID = 'xc-print';
 
-export function SheetTab({ plan, sheet, user, grade, footerNote }) {
-  const { subjects, code, title, colors } = useMemo(() => {
-    const names = [...new Set([...sheet.shorts, ...sheet.longs].map((q) => q.subject))];
-    return {
-      subjects: names,
-      code: paperCode(`${names.join('|')}|${plan.input.days}|${sheet.total}`, grade),
-      title: `Class ${grade} · ${names.join(', ')}`,
-      colors: Object.fromEntries(plan.bySubject.map((s) => [s.name, s.color])),
-    };
-  }, [plan, sheet, grade]);
-
-  const preparedOn = useMemo(
-    () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-    [],
+export function SheetTab({ plan, sheet, user, grade, footerNote, paperMetadata, pdfBlob, pdfError }) {
+  const metadata = useMemo(
+    () => paperMetadata || buildPaperMetadata({ plan, sheet, user, grade, footerNote }),
+    [paperMetadata, plan, sheet, user, grade, footerNote],
   );
-  const paperProps = { sheet, title, code, preparedOn, colors, footerNote, studentName: user?.name ?? '' };
+  const { subjects, code } = metadata;
+  const paperProps = { ...metadata, sheet };
 
-  const download = () => {
+  const downloadPdf = () => {
+    if (!pdfBlob) return;
+    const url = URL.createObjectURL(pdfBlob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `WARAQ-${code}.pdf`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+
+  const print = () => {
     // The browser names the saved PDF after the page title.
     const previous = document.title;
     const restore = () => {
@@ -47,11 +50,15 @@ export function SheetTab({ plan, sheet, user, grade, footerNote }) {
             {subjects.length === 1 ? '' : 's'}.
           </span>
         </div>
-        <button type="button" className="xc-download" onClick={download}>
-          <DownloadIcon />
-          Download PDF
-        </button>
+        <div className="xc-sheet-actions">
+          <button type="button" className="xc-download" onClick={downloadPdf} disabled={!pdfBlob}>
+            <DownloadIcon />
+            {pdfBlob ? 'Download PDF' : pdfError ? 'PDF unavailable' : 'Preparing PDF…'}
+          </button>
+          <button type="button" className="xc-btn" onClick={print}>Print sheet</button>
+        </div>
       </div>
+      {pdfError && <p className="xc-pdf-error" role="status">The saved PDF could not be prepared. You can still print this sheet.</p>}
 
       <div className="xc-pages">
         <Paper {...paperProps} />

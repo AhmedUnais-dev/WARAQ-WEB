@@ -1054,6 +1054,33 @@
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--xc-ink);
 }
+.xc-download:disabled {
+  opacity: 0.55;
+  cursor: progress;
+  transform: none;
+  box-shadow: 0 3px 0 var(--xc-ink);
+}
+.xc-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.xc-sheet-actions .xc-btn {
+  height: 48px;
+  padding: 0 20px !important;
+  border-radius: 13px;
+  font: 600 15px var(--xc-sans);
+}
+.xc-pdf-error {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1.5px solid #f3c9c4;
+  border-radius: 12px;
+  background: #fef0ee;
+  font-size: 13.5px;
+  color: #b42318;
+}
 .xc-pages {
   display: grid;
   gap: 26px;
@@ -1061,6 +1088,79 @@
   padding: 28px 16px;
   border-radius: 22px;
   background: var(--xc-soft);
+}
+
+/* ---- PDF staging: the paper at true A4, off-screen, captured by html2pdf.
+   Same compact type as the print stylesheet so two pages stay two pages. ---- */
+/* The frame holds the pages out of the layout, off-screen; the staging block
+   inside it is what html2pdf captures (a static target — html2canvas returns a
+   blank page when the captured element is position:fixed). */
+.xc-pdf-frame {
+  position: absolute;
+  top: 0;
+  left: -20000px;
+  width: 210mm;
+  pointer-events: none;
+}
+.xc-pdf-staging {
+  width: 210mm;
+  background: #fff;
+}
+.xc-pdf-staging .xp {
+  width: 210mm;
+  max-width: none;
+  /* A hair under A4: at exactly 297 mm, mm→px rounding pushes a 1-px sliver
+     onto an extra, almost blank third page. */
+  min-height: 296mm;
+  padding: 11mm 16mm 10mm;
+  border-radius: 0;
+  box-shadow: none;
+  break-after: page;
+  page-break-after: always;
+}
+.xc-pdf-staging .xp:last-of-type {
+  break-after: auto;
+  page-break-after: auto;
+}
+.xc-pdf-staging .xp-title {
+  margin: 14px 0 12px !important;
+  font-size: 24px;
+}
+.xc-pdf-staging .xp-meta > div {
+  padding: 7px 12px;
+}
+.xc-pdf-staging .xp-sec {
+  margin: 14px 0 6px !important;
+  padding: 4px 12px;
+}
+.xc-pdf-staging .xp-sub {
+  margin-top: 8px !important;
+}
+.xc-pdf-staging .xp-q {
+  padding: 4px 0;
+}
+.xc-pdf-staging .xp-q p {
+  font-size: 13px;
+  line-height: 1.38;
+}
+.xc-pdf-staging .xp-q em {
+  margin-top: 0;
+  font-size: 10.5px;
+}
+.xc-pdf-staging .xp-who {
+  margin: 12px 0 2px;
+}
+.xc-pdf-staging .xp-instr {
+  margin: 8px 0 2px !important;
+}
+.xc-pdf-staging .xp-ak {
+  padding: 6px 0;
+}
+.xc-pdf-staging .xp-ak p {
+  font-size: 13.5px;
+}
+.xc-pdf-staging .xp-end {
+  margin-top: 12px !important;
 }
 
 /* ---- agent log ---- */
