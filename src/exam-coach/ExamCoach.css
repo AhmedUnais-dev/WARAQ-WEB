@@ -1046,6 +1046,11 @@
   color: #fff;
   transition: transform 0.15s, box-shadow 0.15s;
 }
+/* `.xc button { color: inherit }` is more specific than `.xc-download`, so the
+   label and its icon were inheriting the muted body colour: grey on indigo. */
+.xc .xc-download {
+  color: #fff;
+}
 .xc-download:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 0 var(--xc-ink);
