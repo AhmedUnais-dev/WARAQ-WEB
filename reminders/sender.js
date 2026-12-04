@@ -11,6 +11,11 @@ function getTransport(env) {
 /**
  * Sends one email through Gmail SMTP. Swap this file out to use another provider;
  * nothing else in the reminder code knows how mail is sent.
+ *
+ * `unsubscribeUrl` is optional: reminders pass one (they carry a one-click
+ * unsubscribe), transactional mail such as the email-verification link does
+ * not — a `List-Unsubscribe: <undefined>` header would advertise a link that
+ * goes nowhere.
  */
 export async function sendEmail({ to, subject, html, text, unsubscribeUrl }, env = process.env) {
   await getTransport(env).sendMail({
@@ -19,6 +24,6 @@ export async function sendEmail({ to, subject, html, text, unsubscribeUrl }, env
     subject,
     html,
     text,
-    headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` },
+    ...(unsubscribeUrl ? { headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` } } : {}),
   });
 }

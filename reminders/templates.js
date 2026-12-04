@@ -7,11 +7,12 @@
  *   exam   exam in 1-2 days  a short list, nothing else
  */
 
-const COLORS = { indigo: '#4F46E5', ink: '#13123B', body: '#4B4A75', mute: '#7C7BA8', line: '#E4E4F3', bg: '#F4F4FB', hl: '#FFD84D' };
-const SANS = "'Instrument Sans','Segoe UI',Helvetica,Arial,sans-serif";
-const DISPLAY = "'Bricolage Grotesque','Segoe UI',Helvetica,Arial,sans-serif";
-const HAND = "'Caveat','Segoe Print','Bradley Hand',cursive";
-const MONO = "'IBM Plex Mono',Menlo,Consolas,monospace";
+// Shared with verificationEmail.js so every WARAQ email is the same paper.
+export const COLORS = { indigo: '#4F46E5', ink: '#13123B', body: '#4B4A75', mute: '#7C7BA8', line: '#E4E4F3', bg: '#F4F4FB', hl: '#FFD84D' };
+export const SANS = "'Instrument Sans','Segoe UI',Helvetica,Arial,sans-serif";
+export const DISPLAY = "'Bricolage Grotesque','Segoe UI',Helvetica,Arial,sans-serif";
+export const HAND = "'Caveat','Segoe Print','Bradley Hand',cursive";
+export const MONO = "'IBM Plex Mono',Menlo,Consolas,monospace";
 
 export const REMINDER_KINDS = ['miss1', 'miss3', 'miss7', 'exam'];
 

@@ -162,19 +162,61 @@ export async function signUp(email, password, profile) {
 }
 
 /**
+ * Ask /api/send-verification to mail the link from WARAQ's own address with
+ * WARAQ's own layout. The server mints the Firebase action link, so the token
+ * is still Firebase's and clicking it verifies the account exactly as before.
+ * Returns { ok } or { ok: false, blocked, message } when retrying elsewhere
+ * would either bypass a rate limit or fail the same way.
+ */
+async function relayVerificationEmail(user) {
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch("/api/send-verification", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      signal: timeoutSignal(15000),
+    });
+    if (res.ok) return { ok: true, via: "waraq" };
+    // Throttled or no address on the account: the built-in sender would either
+    // bypass the cap or fail identically, so report it instead of retrying.
+    if (res.status === 429 || res.status === 400) {
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, blocked: true, message: data?.error || "Give it a minute, then try again." };
+    }
+    return { ok: false };
+  } catch (err) {
+    console.warn("[WARAQ] verification relay unreachable:", err?.message || err);
+    return { ok: false };
+  }
+}
+
+/**
  * Mail the verification link, returning the student to this app afterwards.
  * Firebase requires the continue URL's domain to be authorised; localhost and
  * the deployed domain already are. Never throws — callers treat it as best
  * effort and the verify screen can resend.
+ *
+ * WARAQ's own relay is tried first (branded sender, branded layout); Firebase's
+ * built-in sender is the fallback so a mail outage or a dev machine without the
+ * Vercel env can never stop someone creating and verifying an account.
  */
 async function sendVerificationEmailTo(user) {
+  const relay = await relayVerificationEmail(user);
+  if (relay.ok) return { sent: true, via: relay.via };
+  if (relay.blocked) return { sent: false, message: relay.message };
+
   const settings = typeof window !== "undefined" ? { url: window.location.origin } : undefined;
   try {
     await sendEmailVerification(user, settings);
-    return true;
+    return { sent: true, via: "firebase" };
   } catch (err) {
     console.warn("[WARAQ] verification email failed (account still created):", err?.code || err?.message || err);
-    return false;
+    return {
+      sent: false,
+      message: err?.code === "auth/too-many-requests"
+        ? "Too many emails sent to this address. Try again later."
+        : "We couldn't send the verification email. Try again in a moment.",
+    };
   }
 }
 
@@ -185,8 +227,8 @@ export async function sendVerificationEmail() {
   const user = auth.currentUser;
   if (!user) throw new Error("Sign in again to verify your email.");
   if (user.emailVerified) return;
-  const sent = await sendVerificationEmailTo(user);
-  if (!sent) throw new Error("We couldn't send the verification email. Try again in a moment.");
+  const result = await sendVerificationEmailTo(user);
+  if (!result.sent) throw new Error(result.message || "We couldn't send the verification email. Try again in a moment.");
 }
 
 /**
