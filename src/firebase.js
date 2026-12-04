@@ -30,6 +30,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { timeoutSignal } from "./timeoutSignal";
+import { describeRelayFailure } from "./verificationRelay";
 // App Check intentionally NOT used — reCAPTCHA Enterprise was removed. Firestore
 // is protected by the rules (bounded stat/history writes, own-doc reads,
 // bounded lists) and per-endpoint token auth + rate limiting on the APIs.
@@ -177,13 +178,12 @@ async function relayVerificationEmail(user) {
       signal: timeoutSignal(15000),
     });
     if (res.ok) return { ok: true, via: "waraq" };
+    const data = await res.json().catch(() => null);
+    const failure = describeRelayFailure(res.status, data);
+    console.warn("[WARAQ] verification relay said no:", res.status, failure.step || data?.step || "");
     // Throttled or no address on the account: the built-in sender would either
     // bypass the cap or fail identically, so report it instead of retrying.
-    if (res.status === 429 || res.status === 400) {
-      const data = await res.json().catch(() => ({}));
-      return { ok: false, blocked: true, message: data?.error || "Give it a minute, then try again." };
-    }
-    return { ok: false };
+    return { ok: false, blocked: failure.blocked, message: failure.message };
   } catch (err) {
     console.warn("[WARAQ] verification relay unreachable:", err?.message || err);
     return { ok: false };
@@ -211,12 +211,12 @@ async function sendVerificationEmailTo(user) {
     return { sent: true, via: "firebase" };
   } catch (err) {
     console.warn("[WARAQ] verification email failed (account still created):", err?.code || err?.message || err);
-    return {
-      sent: false,
-      message: err?.code === "auth/too-many-requests"
-        ? "Too many emails sent to this address. Try again later."
-        : "We couldn't send the verification email. Try again in a moment.",
-    };
+    // Name the real cause. Firebase's throttle used to overwrite a relay
+    // failure here, so "our mail server refused" surfaced as "too many emails".
+    if (err?.code === "auth/too-many-requests" && !relay.message) {
+      return { sent: false, message: "Too many verification emails were requested for this address. Wait about 15 minutes, then try again." };
+    }
+    return { sent: false, message: relay.message || "We couldn't send the verification email. Try again in a moment." };
   }
 }
 
