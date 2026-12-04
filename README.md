@@ -71,11 +71,6 @@ The whole syllabus, sorted by how often each chapter turns up on the paper.
 
 A tutor who writes in your margin.
 
-### Past Papers
-
-![Past Papers](assets/past-papers.png)
-
-Ten years of BSEK and BIEK papers, read for you and sorted by chapter.
 
 ### Weak Spot Radar
 
