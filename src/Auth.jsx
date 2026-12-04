@@ -137,7 +137,7 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", padding: 24, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: 420, margin: "auto", background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 30, touchAction: "manipulation" }}>
+      <div style={{ width: "100%", maxWidth: 480, margin: "auto", background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 34, touchAction: "manipulation" }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <img src="/logo.svg" alt="WARAQ" style={{ height: 34, width: "auto", display: "block", margin: "0 auto 10px" }} />
           <div style={{ fontSize: 16, fontWeight: 700, color: T.text }}>{isSignUp ? "Create your account" : "Welcome back"}</div>
@@ -321,14 +321,9 @@ export default function Auth({ mode, onBack, onSubmit, onSwitchMode }) {
           {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
         </button>
 
-        {isSignUp && (
-          <div style={{ textAlign: "center", marginTop: 20, fontSize: 12, color: T.sub, padding: "9px 0", userSelect: "none", touchAction: "manipulation" }}>
-            Already have an account?{" "}
-            <span onClick={() => { setAuthError(""); setErrors({}); onSwitchMode?.(); }} style={{ color: T.primary, fontWeight: 600, cursor: "pointer", padding: "6px 2px" }}>
-              Sign in
-            </span>
-          </div>
-        )}
+        {/* The sign-up screen used to end with "Already have an account? Sign
+            in"; it was removed on request. Switching still works from the
+            sign-in screen and from the landing nav. */}
         {!isSignUp && (
           <div style={{ textAlign: "center", marginTop: 20, fontSize: 12, color: T.sub, padding: "9px 0", userSelect: "none", touchAction: "manipulation" }}>
             Don't have an account?{" "}
