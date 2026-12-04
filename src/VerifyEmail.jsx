@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { T } from "./theme";
 
-export default function VerifyEmail({ email, onResend, onCheck, onLogout, onBack }) {
+export default function VerifyEmail({ email, onResend, onCheck, onLogout, onBack, onSkip }) {
   const [message, setMessage] = useState("");
   const [tone, setTone] = useState("info"); // info | ok | error
   const [busy, setBusy] = useState(""); // "" | resend | check
@@ -109,6 +109,19 @@ export default function VerifyEmail({ email, onResend, onCheck, onLogout, onBack
         >
           {busy === "resend" ? "Sending..." : "Resend the email"}
         </button>
+
+        {/* Escape hatch on purpose: a broken mail relay must never lock a
+            student out of an app they already have a password for. The AI
+            features stay server-locked until the link is opened. */}
+        <div
+          onClick={onSkip}
+          style={{ textAlign: "center", marginTop: 16, fontSize: 13, color: T.primary, fontWeight: 600, cursor: "pointer" }}
+        >
+          Continue without verifying
+          <div style={{ fontSize: 11.5, fontWeight: 400, color: T.sub, marginTop: 3 }}>
+            The AI Tutor, MCQ practice and Exam Coach stay locked until you do.
+          </div>
+        </div>
 
         <div style={{ textAlign: "center", marginTop: 16, fontSize: 12.5, color: T.sub }}>
           Wrong address?{" "}

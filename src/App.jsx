@@ -8,7 +8,7 @@ import { useIsMobile } from "./useIsMobile";
 import Onboarding from "./Onboarding";
 import PrivacyPolicy from "./PrivacyPolicy";
 import VerifyEmail from "./VerifyEmail";
-import { needsEmailVerification } from "./authGate";
+import { needsEmailVerification, shouldGateOnVerification, skipEmailVerification } from "./authGate";
 import {
   listenAuth,
   getUserProfile,
@@ -186,9 +186,11 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
       setUser(fallbackProfile(firebaseUser));
 
       // A password signup can type any well-formed address, so the account is
-      // kept on the verify screen until the student opens the emailed link.
-      // No Firestore reads happen for an unproven address.
-      if (needsEmailVerification(firebaseUser)) {
+      // shown the verify screen first. It is a prompt, not a wall: once the
+      // student chooses "Continue without verifying" the account is remembered
+      // and reloads go straight in (the AI endpoints still 403 until the link
+      // is opened, which is where proof actually matters).
+      if (shouldGateOnVerification(firebaseUser)) {
         setScreen("verify");
         return;
       }
@@ -273,6 +275,18 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
   // ── Email verification ────────────────────────────────────────────────────
   const handleVerifyResend = () => sendVerificationEmail();
 
+  // "Continue without verifying" — enter the app unverified rather than being
+  // stranded by a mail relay that is not delivering.
+  const handleVerifySkip = async () => {
+    const fresh = await refreshAuthUser();
+    if (!fresh) return;
+    skipEmailVerification(fresh.uid);
+    expectedUidRef.current = fresh.uid;
+    setUser((prev) => ({ ...(prev || {}), uid: fresh.uid, email: fresh.email }));
+    setScreen("landing");
+    beginProfileLoad(fresh.uid, fresh);
+  };
+
   const handleVerifyCheck = async () => {
     const fresh = await refreshAuthUser();
     if (!fresh) return false;
@@ -319,6 +333,7 @@ const beginProfileLoad = useCallback((uid, fbUser) => {
       onCheck={handleVerifyCheck}
       onLogout={handleLogout}
       onBack={handleUseDifferentEmail}
+      onSkip={handleVerifySkip}
     />
   );
   else if (screen === "onboarding" && user) view = <Onboarding user={user} onSubmit={handleOnboarding} />;
